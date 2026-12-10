@@ -1,4 +1,5 @@
 import "./calculator.mjs";
+import {mountConstruction} from "./construction.mjs";
 import { createIntakeClient, mountIntake } from "./intake.mjs";
 import { INTAKE_API_URL } from "./runtime-config.mjs";
 import { indexCatalog, frozenQuote, settleReductions } from "./reductions.mjs";
@@ -23,6 +24,8 @@ main.addEventListener("click", (event) => {
 });
 const intake = createIntakeClient(INTAKE_API_URL);
 let leaveIntake;
+let leaveAtlas;
+let leaveConstruction;
 let problems = [],
   reductions = [],
   index = null,
@@ -595,8 +598,9 @@ function guide() {
       GH +
       '/blob/main/docs/HERMES.md">Open the Hermes handoff</a> · <a href="' +
       GH +
-      '/blob/main/docs/agent-client.md">Run the drafting client</a><p>To help build EconSolve itself, give Hermes the website development handoff.</p>' +
-      agentLinkField("https://raw.githubusercontent.com/" + REPO + "/main/docs/HERMES-WEBSITE.md", "Website development handoff") + '</article></div>' +
+      '/blob/main/docs/agent-client.md">Run the drafting client</a></article></div>' +
+      '<section class="pane" style="margin-top:16px"><h3>Build the website</h3><p>For software work on EconSolve itself, choose a development task and give your agent the website handoff.</p>' +
+      button("#build","Build EconSolve") + '</section>' +
       '<section class="pane" style="margin-top:16px"><h3>Where upstream review begins</h3><p>MathEconLib’s researchers guide the library’s architecture. Its maintainers require human review and Lean verification. Our agents work against a pinned dependency in this separate repository. A local award makes no claim of upstream acceptance.</p><p>Verified target pages offer a downloadable review packet with the statement, assumptions and evidence. The owner can inspect it and decide whether to approach the maintainers separately. This site does not send it anywhere.</p><a href="https://mathecon.dev/">Official project</a> · <a href="https://github.com/matheconlib/matheconlib/blob/main/DESIGN.md">Upstream design principles</a> · <a href="https://github.com/matheconlib/matheconlib/blob/main/CONTRIBUTING.md">Contribution requirements</a></section>',
   );
 }
@@ -659,7 +663,11 @@ function render(again = false) {
   const r = current(),
     route = r.split("/")[0],
     isDesk = ["desk", "catalogue", "main"].includes(route);
-  if (again && ["research", "executive"].includes(route) && lastRoute === r) return;
+  if (again && ["research", "executive", "atlas", "build"].includes(route) && lastRoute === r) return;
+  leaveConstruction?.();
+  leaveConstruction = undefined;
+  leaveAtlas?.();
+  leaveAtlas = undefined;
   leaveIntake?.();
   leaveIntake = undefined;
   document.title =
@@ -671,11 +679,15 @@ function render(again = false) {
             board: "Proof board",
             rankings: "Leaderboard",
             research: "Research problems",
+            atlas: "Census atlas",
+            build: "Build EconSolve",
             executive: "Executive desk",
             guide: "Agent field guide",
             claim: "Claim a target",
           }[route] || "Page not found") + " · EconSolve";
-  main.innerHTML = route === "research" ? research() : route === "executive" ? executive() :
+  main.innerHTML = route === "build" ? '<section class="shell" id="construction"></section>' :
+    route === "atlas" ? '<div id="atlas"><p class="shell subpage" role="status">Opening the Census atlas…</p></div>' :
+    route === "research" ? research() : route === "executive" ? executive() :
     !index ? layout(head("Connection issue", "The proof catalogue could not load.",
       'Refresh this page or visit <a href="#research">private research problems</a>.')) : isDesk
     ? desk()
@@ -703,6 +715,15 @@ function render(again = false) {
     else a.removeAttribute("aria-current");
   });
   if ($("#intake")) leaveIntake = mountIntake($("#intake"), route, intake);
+  if ($("#construction")) leaveConstruction = mountConstruction($("#construction"));
+  if ($("#atlas")) {
+    const slot = $("#atlas");
+    void import("./atlas.mjs").then(({mountAtlas}) => {
+      if (slot.isConnected) leaveAtlas = mountAtlas(slot);
+    }).catch(() => {
+      if (slot.isConnected) slot.innerHTML = '<p class="shell subpage" role="alert">The atlas could not open. Refresh the page to try again.</p>';
+    });
+  }
   if (isDesk && index) {
     drawRows();
     paintPlot();
@@ -802,7 +823,7 @@ async function sync(force = false) {
   }
 }
 window.addEventListener("hashchange", () => render());
-if (["research", "executive"].includes(current().split("/")[0])) render();
+if (["research", "executive", "atlas", "build"].includes(current().split("/")[0])) render();
 try {
   [problems, reductions] = await Promise.all([
     json("./problems.json"),

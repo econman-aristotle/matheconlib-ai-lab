@@ -1,0 +1,9 @@
+.builder-workspace{padding-top:clamp(2.5rem,6vw,5rem);padding-bottom:4rem}
+.builder-workspace h1{font-size:clamp(3rem,7vw,5.6rem);line-height:.98;letter-spacing:-.055em;margin:.35em 0 .3em}
+.builder-workspace h1 em{color:#196450}.builder-intro{font-size:1.13rem;max-width:64ch;line-height:1.6}
+.builder-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:2rem 0}
+.builder-panel,.build-request{border:1px solid #cedbd3;border-radius:12px;background:#fff;padding:clamp(1.25rem,3vw,2rem);min-width:0}
+.builder-panel h2,.builder-queue h2{margin:.5rem 0;font-size:clamp(1.45rem,3vw,2.1rem)}
+.builder-panel p,.builder-queue p{line-height:1.6;max-width:78ch}.builder-queue{padding-top:1.2rem}
+.build-request{margin:1rem 0}.build-request h3{overflow-wrap:anywhere}.builder-workspace .agent-share{min-width:0}
+@media(max-width:760px){.builder-grid{grid-template-columns:1fr}.builder-panel,.build-request{padding:1rem}}

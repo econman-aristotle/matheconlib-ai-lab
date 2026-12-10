@@ -30,3 +30,13 @@ Get-FileHash -Algorithm SHA256 'out/aws/econsolve.zip'
 4. Check that each public formal target links to a specific raw GitHub agent guide. The public [general instructions](https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/docs/AGENT.md) work without the website password. Private briefs, submissions and credentials do not belong in this repository or its issues.
 
 The GitHub Pages workflow deploys a generic redirect from the old address. Its only published file is `index.html` and it forwards the original URL fragment to AWS. The application build is uploaded only to the protected Amplify branch.
+
+## Releases with the Census Atlas
+
+For an Atlas release, first build the data archive described in [Census Atlas data and coverage](census-data.md). Run `npm test` and `npm run build:aws`. Use `scripts/package-atlas.py` in place of the basic ZIP command above. It checks the static asset list, verifies the county partitions and includes the national GIS and survey downloads. Supply the three public `ApiUrl` stack outputs. They contain no access keys.
+
+~~~sh
+python scripts/package-atlas.py --site out/aws/site --archive out/census/atlas-data --destination out/aws/econsolve-atlas.zip --intake INTAKE_API_URL --census CENSUS_API_URL --bulk BULK_API_URL
+~~~
+
+The stack names are `econsolve-private-intake`, `econsolve-census`, and `econsolve-census-bulk`, respectively. Upload this ZIP to the existing protected branch. Check a county GeoJSON file while signed out, then sign in and verify the same county's map, estimates, and CSV export. GitHub does not host the Census archive or the intake database.
