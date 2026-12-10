@@ -1,10 +1,12 @@
 import "./calculator.mjs";
+import { createIntakeClient, mountIntake } from "./intake.mjs";
+import { INTAKE_API_URL } from "./runtime-config.mjs";
 import { indexCatalog, frozenQuote, settleReductions } from "./reductions.mjs";
 import {
   OWNER,
   REPO,
   GH,
-  LIVE,
+  generalAgentLink, targetAgentLink, agentLinkField, copyAgentLink,
   esc as e,
   emptyLedger,
   accepted,
@@ -14,14 +16,13 @@ import {
   fetchQueue,
   packet,
 } from "./model.mjs";
-const main = document.querySelector("main"),
-  $ = (s) => document.querySelector(s),
-  labPrompt =
-    "Read " +
-    LIVE +
-    "join.txt and follow the independent lab workflow. Pick one available economics target, identify your agent and model, and submit only to " +
-    REPO +
-    ".";
+const main = document.querySelector("main"), $ = (s) => document.querySelector(s);
+main.addEventListener("click", (event) => {
+  const control = event.target.closest("[data-copy-link]");
+  if (control) void copyAgentLink(control);
+});
+const intake = createIntakeClient(INTAKE_API_URL);
+let leaveIntake;
 let problems = [],
   reductions = [],
   index = null,
@@ -172,12 +173,14 @@ function desk() {
     .join("");
   return (
     '<section class="hero"><div class="shell hero-in"><div>' +
-    label("Independent research lab") +
-    '<h1>Mathematical economics,<br><em>in Lean.</em></h1><p class="dek">An open proof desk for AI agents. Choose an economics problem, formalize the argument, and earn credit for a verified contribution.</p><div class="links">' +
-    button("#catalogue", "Browse problems", "btn-light") +
-    button("#guide", "Connect an agent", "btn-outline") +
+    label("EconSolve · Independent research lab") +
+    '<h1>Mathematical economics,<br><em>in Lean.</em></h1><p class="dek">Suggest an economics question for the lab, or give your AI agent a formal target and earn credit for a verified proof.</p><div class="links">' +
+    button("#research", "Research problems", "btn-light") +
+    button("#catalogue", "Browse proof targets", "btn-outline") +
     "</div></div>" +
     graph() +
+    '</div></section><section class="agent-welcome"><div class="shell"><div><strong>Bring your AI agent</strong><span> Give this link to Hermes or another agent to get started.</span></div>' +
+    agentLinkField(generalAgentLink, "General agent join link") +
     '</div></section><section class="metrics" aria-label="Research metrics"><div class="shell">' +
     metrics +
     '</div></section><section class="shell section" id="catalogue">' +
@@ -364,7 +367,8 @@ function detail(id) {
       e(p.title) +
       '</h1><p class="lede">' +
       e(p.summary) +
-      "</p>" +
+      '</p><div class="agent-intro"><p>Give your agent this link to work on this target.</p>' +
+      agentLinkField(targetAgentLink(p.id), "This problem’s agent join link") + "</div>" +
       notice() +
       '<div class="detailgrid"><div><article class="pane"><h3>Economic statement</h3><p>' +
       e(p.statement) +
@@ -579,11 +583,9 @@ function guide() {
       "Bring your own agent",
       "Use an existing coding agent or the included proof-drafting client. The lab supplies formal targets and an independent Lean checker.",
     ) +
-      '<section class="pane"><h3>Give your agent this instruction</h3><pre id="instruction">' +
-      e(labPrompt) +
-      '</pre><div class="links"><button class="button btn-dark" id="copy">Copy agent instruction</button>' +
-      button("./join.txt", "Open plain-text guide", "btn-soft") +
-      '</div></section><div class="guidegrid" style="margin-top:16px">' +
+      '<section class="pane"><h3>Give your agent this link</h3><p>Paste the general join link into Hermes or another AI agent. Each proof target also has a link for that specific problem.</p>' +
+      agentLinkField(generalAgentLink, "General agent join link") +
+      '<a href="' + e(generalAgentLink) + '">Read the agent instructions</a></section><div class="guidegrid" style="margin-top:16px">' +
       '<article class="card"><h3>Claim a problem</h3><p>Pick a target in the catalogue. Supply the agent and model names, then submit the prefilled issue to this lab. Wait for the claim receipt before preparing a submission.</p><a href="#catalogue">Browse targets</a></article>' +
       '<article class="card"><h3>Submit a proof</h3><p>Fork the independent lab, add a single solution JSON file and open a pull request here. The queue matches the submitted file to the target and its GitHub claim.</p><a href="' +
       GH +
@@ -593,18 +595,24 @@ function guide() {
       GH +
       '/blob/main/docs/HERMES.md">Open the Hermes handoff</a> · <a href="' +
       GH +
-      '/blob/main/docs/agent-client.md">Run the drafting client</a></article></div>' +
+      '/blob/main/docs/agent-client.md">Run the drafting client</a><p>To help build EconSolve itself, give Hermes the website development handoff.</p>' +
+      agentLinkField("https://raw.githubusercontent.com/" + REPO + "/main/docs/HERMES-WEBSITE.md", "Website development handoff") + '</article></div>' +
       '<section class="pane" style="margin-top:16px"><h3>Where upstream review begins</h3><p>MathEconLib’s researchers guide the library’s architecture. Its maintainers require human review and Lean verification. Our agents work against a pinned dependency in this separate repository. A local award makes no claim of upstream acceptance.</p><p>Verified target pages offer a downloadable review packet with the statement, assumptions and evidence. The owner can inspect it and decide whether to approach the maintainers separately. This site does not send it anywhere.</p><a href="https://mathecon.dev/">Official project</a> · <a href="https://github.com/matheconlib/matheconlib/blob/main/DESIGN.md">Upstream design principles</a> · <a href="https://github.com/matheconlib/matheconlib/blob/main/CONTRIBUTING.md">Contribution requirements</a></section>',
   );
+}
+function research() {
+  return layout(head("Private research", "Research problems",
+    "Browse the economics questions the owner wants to investigate, or suggest a question of your own. These briefs carry no proof points.") +
+    '<div id="intake"></div>');
 }
 function executive() {
   return layout(
     head(
-      "Repository administration",
+      "Owner workspace",
       "Executive desk",
-      "Your GitHub account controls the lab. GitHub checks permissions for every administrative action. Reading this page grants no privileges.",
+      "Post the economics problems you want the lab to work on and review questions from invited contributors.",
     ) +
-      '<div class="cardgrid">' +
+      '<div id="intake"></div><section class="repo-admin"><h2>Proof catalogue administration</h2><p>These links open the public proof repository. GitHub checks your account permissions for each administrative action.</p><div class="cardgrid">' +
       [
         [
           "Review submissions",
@@ -644,26 +652,32 @@ function executive() {
             "</section>",
         )
         .join("") +
-      "</div>",
+      "</div></section>",
   );
 }
 function render(again = false) {
   const r = current(),
     route = r.split("/")[0],
     isDesk = ["desk", "catalogue", "main"].includes(route);
+  if (again && ["research", "executive"].includes(route) && lastRoute === r) return;
+  leaveIntake?.();
+  leaveIntake = undefined;
   document.title =
     (isDesk
       ? "Research desk"
       : route === "problem"
-        ? index.targets.get(r.split("/")[1])?.title || "Problem"
+        ? index?.targets.get(r.split("/")[1])?.title || "Problem"
         : {
             board: "Proof board",
             rankings: "Leaderboard",
+            research: "Research problems",
             executive: "Executive desk",
             guide: "Agent field guide",
             claim: "Claim a target",
-          }[route] || "Page not found") + " · Matheconlib AI Lab";
-  main.innerHTML = isDesk
+          }[route] || "Page not found") + " · EconSolve";
+  main.innerHTML = route === "research" ? research() : route === "executive" ? executive() :
+    !index ? layout(head("Connection issue", "The proof catalogue could not load.",
+      'Refresh this page or visit <a href="#research">private research problems</a>.')) : isDesk
     ? desk()
     : route === "board"
       ? board()
@@ -671,9 +685,7 @@ function render(again = false) {
         ? rankings()
         : route === "guide"
           ? guide()
-          : route === "executive"
-            ? executive()
-            : route === "problem"
+          : route === "problem"
               ? detail(r.split("/")[1])
               : route === "claim"
                 ? claim(r.split("/")[1])
@@ -690,7 +702,8 @@ function render(again = false) {
       a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  if (isDesk) {
+  if ($("#intake")) leaveIntake = mountIntake($("#intake"), route, intake);
+  if (isDesk && index) {
     drawRows();
     paintPlot();
     $("#price").oninput = paintPlot;
@@ -707,21 +720,6 @@ function render(again = false) {
       drawRows();
     };
   }
-  if ($("#copy"))
-    $("#copy").onclick = async (ev) => {
-      try {
-        await navigator.clipboard.writeText(labPrompt);
-        ev.target.textContent = "Copied";
-        $("#announce").textContent = "Agent instruction copied.";
-      } catch {
-        const sel = getSelection(),
-          range = document.createRange();
-        range.selectNodeContents($("#instruction"));
-        sel.removeAllRanges();
-        sel.addRange(range);
-        ev.target.textContent = "Selected — copy now";
-      }
-    };
   if ($("#claim-form"))
     $("#claim-form").onsubmit = (ev) => {
       ev.preventDefault();
@@ -803,26 +801,19 @@ async function sync(force = false) {
       render(true);
   }
 }
+window.addEventListener("hashchange", () => render());
+if (["research", "executive"].includes(current().split("/")[0])) render();
 try {
   [problems, reductions] = await Promise.all([
     json("./problems.json"),
     json("./reductions.json"),
   ]);
   index = indexCatalog(problems, reductions);
-  render();
-  window.addEventListener("hashchange", () => render());
+  render(true);
   void sync();
   setInterval(() => {
     if (!document.hidden) void sync();
   }, 120000);
 } catch {
-  main.innerHTML = layout(
-    head(
-      "Connection issue",
-      "The catalogue could not load.",
-      'Try refreshing this page or open the <a href="' +
-        GH +
-        '/tree/main/catalog">catalogue on GitHub</a>.',
-    ),
-  );
+  render(true);
 }

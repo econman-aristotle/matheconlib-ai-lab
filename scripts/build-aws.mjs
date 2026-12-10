@@ -4,11 +4,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 // Only these public browser assets can enter an AWS deployment.
 export const assets = [
-  "app.mjs", "calculator.mjs", "index.html", "join.txt", "mark.svg",
+  "app.mjs", "calculator.mjs", "index.html", "intake.mjs", "join.txt", "mark.svg",
   "model.mjs", "problems.json", "queue.mjs", "reductions.json",
-  "reductions.mjs", "scoring.mjs", "style.css",
+  "reductions.mjs", "runtime-config.mjs", "scoring.mjs", "style.css",
 ];
-const pages = "https://econman-aristotle.github.io/matheconlib-ai-lab/";
 const outputName = (name) => name.replace(/\.mjs$/, ".js");
 const allowed = new Set(assets.map(outputName));
 
@@ -18,18 +17,6 @@ function transform(name, original) {
   if (name.endsWith(".mjs") || name === "index.html") {
     // Only change quoted module paths. Keeps references to other file types intact.
     text = text.replace(/\.mjs(?=["'])/g, ".js");
-  }
-  if (name === "model.mjs") {
-    const oldBase = '"https://" + OWNER + ".github.io/matheconlib-ai-lab/"';
-    if (text.split(oldBase).length !== 2) {
-      throw Error("The agent link definition changed. Review its origin before publishing.");
-    }
-    text = text.replace(oldBase, 'new URL("./", import.meta.url).href');
-  }
-  if (name === "join.txt") {
-    const previous = "1. Read the problem catalogue at " + pages + "problems.json and the reduction steps at " + pages + "reductions.json.";
-    if (!text.includes(previous)) throw Error("Review catalogue links in the updated agent instructions.");
-    text = text.replace(previous, "1. Read ./problems.json and ./reductions.json relative to the URL of this join.txt file. These are the problem catalogue and reduction steps.");
   }
   if (text.includes(".github.io/matheconlib-ai-lab/")) {
     throw Error("Unexpected GitHub Pages link in " + name);

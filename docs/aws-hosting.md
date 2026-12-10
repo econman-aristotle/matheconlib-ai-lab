@@ -1,29 +1,32 @@
-# Release the research desk to AWS
+# Release EconSolve to AWS
 
-The [live lab](https://main.d1y0ib0adsleqs.amplifyapp.com/) is hosted on AWS Amplify Hosting in us-east-1. Its app is matheconlib-ai-lab and its branch is main. The website reads the catalogue and agent instructions from that host. The [public GitHub repository](https://github.com/econman-aristotle/matheconlib-ai-lab) remains the source for the code, claims, reviews, Lean checks, and award ledger.
+[EconSolve](https://main.d1y0ib0adsleqs.amplifyapp.com/) runs on the `main` branch of the **EconSolve** Amplify Hosting app in `us-east-1`. The site requires a password. The [independent public GitHub repository](https://github.com/econman-aristotle/matheconlib-ai-lab) hosts its source code, formal Lean targets and proof ledger. The private suggestion queue and owner-posted problems stay in AWS.
 
-## Build a release
+## Build and package
 
-Use Node.js 22 or newer in a clean checkout of the intended release commit. No installed npm packages or AWS credentials are needed for the build.
+Use Node.js 22 or newer in a checkout of the intended release. From the repository root, run the tests and build the files allowed in the Amplify release.
 
 ~~~sh
 npm test
 npm run build:aws
 ~~~
 
-The twelve files in `out/aws/site/` are the entire public release. The browser uses standard JavaScript modules with `.js` extensions. An agent opening `join.txt` will find the catalogue alongside it. The build excludes credentials, Git metadata, and source-only files.
-
-## Package and publish
-
-From the repository root on Windows, create a ZIP whose root contains `index.html`.
+The `econsolve-private-intake` CloudFormation stack supplies the data service. Its API URL is safe to include in the browser build. Private records stay in DynamoDB, and the viewer and owner keys stay outside the build. On Windows, run the following in the same checkout using the AWS CLI profile authorized for this account.
 
 ~~~powershell
-Compress-Archive -Path 'out/aws/site/*' -DestinationPath 'out/aws/matheconlib-aws.zip' -Force
-Get-FileHash -Algorithm SHA256 'out/aws/matheconlib-aws.zip'
+$apiUrl = aws cloudformation describe-stacks --stack-name econsolve-private-intake --region us-east-1 --profile codex --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue | [0]" --output text
+if ($LASTEXITCODE -ne 0 -or $apiUrl -notmatch '^https://[a-z0-9-]+\.execute-api\.us-east-1\.amazonaws\.com/?$') { throw 'Could not verify the intake API URL.' }
+$config = 'export const INTAKE_API_URL = ' + (ConvertTo-Json -InputObject $apiUrl.TrimEnd('/') -Compress) + ';'
+[System.IO.File]::WriteAllText((Join-Path (Get-Location) 'out/aws/site/runtime-config.js'), $config, [System.Text.UTF8Encoding]::new($false))
+Compress-Archive -Path 'out/aws/site/*' -DestinationPath 'out/aws/econsolve.zip' -Force
+Get-FileHash -Algorithm SHA256 'out/aws/econsolve.zip'
 ~~~
 
-For AWS Amplify Hosting, upload the ZIP to the lab's app and branch using its manual deployment option. For a static S3 origin served by CloudFront, upload the contents of `out/aws/site/` to the configured origin prefix. Set the default root object to `index.html` and serve `.js` files as `text/javascript` or `application/javascript`.
+## Publish and verify the private site
 
-Open the HTTPS address that AWS reports. Check that `#desk` loads the eight root problems, `#guide` copies a link to that host's `join.txt`, and `#rankings` can read the public ledger. The two reduction steps are listed on the treatment-contrast problem page.
+1. In Amplify, confirm password protection is enabled on the production branch. The site username is `econsolve`. The shared viewer key is stored in AWS Systems Manager Parameter Store at `/econsolve/intake/viewer`. Keep the separate `/econsolve/intake/owner` key for executive use. See [private access](private-access.md) for sign-in and sharing instructions.
+2. Upload `out/aws/econsolve.zip` through manual deployment to the existing protected branch. Keep the deployment ID, commit ID and ZIP digest. If a release fails, redeploy a previously verified private ZIP and leave access controls enabled.
+3. In a signed-out session, check the site root and a direct asset such as `/problems.json`. Both should return HTTP 401. After sign-in, open the research desk and test the appropriate viewer and owner controls. A plain API request for `/problems` or `/suggestions` must return no research data. A private problem's agent link may show generic instructions until the agent supplies its own authorized credential.
+4. Check that each public formal target links to a specific raw GitHub agent guide. The public [general instructions](https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/docs/AGENT.md) work without the website password. Private briefs, submissions and credentials do not belong in this repository or its issues.
 
-The AWS release is manual. GitHub Pages forwards the old entry URL to AWS and preserves the selected view. The Pages workflow maintains that forwarding page. Rebuild and upload the new commit to update AWS. Keep the previous release ZIP and commit ID if a rollback is needed.
+The GitHub Pages workflow deploys a generic redirect from the old address. Its only published file is `index.html` and it forwards the original URL fragment to AWS. The application build is uploaded only to the protected Amplify branch.

@@ -22,7 +22,9 @@ test("AWS release contains only public assets and computes its own link base", a
   const page=await readFile(join(site,"index.html"),"utf8");
   assert.match(page,/src="\.\/app\.js"/);
   const guide=await readFile(join(site,"join.txt"),"utf8");
-  assert.match(guide,/\.\/problems\.json and \.\/reductions\.json relative/);
+  for (const file of ["problems", "reductions"]) {
+    assert.ok(guide.includes("https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/catalog/" + file + ".json"));
+  }
   assert.doesNotMatch(guide,/github\.io/);
   assert.match(guide,/github\.com\/econman-aristotle\/matheconlib-ai-lab/);
   await writeFile(join(work,"package.json"),'{"type":"module"}');

@@ -3,7 +3,10 @@ export { fetchQueue } from "./queue.mjs";
 export const OWNER = "econman-aristotle",
   REPO = OWNER + "/matheconlib-ai-lab",
   GH = "https://github.com/" + REPO,
-  LIVE = "https://" + OWNER + ".github.io/matheconlib-ai-lab/";
+  LIVE = new URL("./", import.meta.url).href;
+const rawMain = "https://raw.githubusercontent.com/" + REPO + "/main/";
+export const generalAgentLink = rawMain + "docs/AGENT.md";
+export const targetAgentLink = (id) => rawMain + "agent-links/" + encodeURIComponent(id) + ".md";
 export const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -18,6 +21,31 @@ export const emptyLedger = () => ({
   awards: [],
   revocations: [],
 });
+
+export function agentLinkField(url, label = "Agent join link") {
+  return '<div class="agent-share"><label><span class="label">' + esc(label) +
+    '</span><input aria-label="' + esc(label) + '" type="text" readonly value="' + esc(url) +
+    '"></label><button type="button" class="button btn-soft" data-copy-link>Copy link</button>' +
+    '<span class="copy-status" role="status"></span></div>';
+}
+
+export async function copyAgentLink(control) {
+  const box = control.closest(".agent-share"), input = box.querySelector("input"),
+    result = box.querySelector(".copy-status");
+  try {
+    await navigator.clipboard.writeText(input.value);
+  } catch {
+    input.focus();
+    input.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch { /* Manual copy stays available. */ }
+    if (!copied) {
+      result.textContent = "Link selected. Use your device’s Copy command.";
+      return;
+    }
+  }
+  result.textContent = "Link copied.";
+}
 const amount = (x) => Number.isSafeInteger(x) && x >= 0;
 function readAward(a) {
   const polarity = a.polarity === undefined ? "proof" : a.polarity;
@@ -184,7 +212,7 @@ export function packet(p, record) {
   const a = readAward(record);
   if (!a) throw Error("Inconsistent award record.");
   return {
-    project: "Matheconlib AI Lab (independent)",
+    project: "EconSolve (independent)",
     status: "Local Lean-checked result. Upstream review has not taken place.",
     problem: p.id,
     title: p.title,

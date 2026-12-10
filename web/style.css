@@ -11,6 +11,54 @@
   --sans: Inter, "Segoe UI", Arial, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 }
+.agent-welcome { background: #edf4e7; border-bottom: 1px solid var(--line); }
+.agent-welcome > .shell { display: grid; grid-template-columns: 1fr minmax(280px, 1fr); align-items: center; gap: 24px; padding-block: 15px; }
+.agent-welcome strong { display: block; font: 600 1.17rem var(--serif); }
+.agent-welcome span:not(.label) { color: var(--muted); }
+.agent-share { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: end; padding-block: 6px; }
+.agent-share label { min-width: 0; }
+.agent-share label span { display: block; color: var(--green); margin-bottom: 4px; }
+.agent-share input { width: 100%; min-width: 0; height: 42px; padding: 7px 10px; border: 1px solid #9bb0a2; border-radius: 4px; background: #fff; color: var(--ink); font: .78rem var(--mono); }
+.copy-status { grid-column: 1/-1; color: var(--green); font-size: .84rem; }
+.agent-intro { margin: 18px 0 26px; padding: 14px 18px; max-width: 780px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.agent-intro p { margin: 0 0 5px; }
+.research-gate, .intake-columns { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr); gap: clamp(18px,4vw,64px); }
+.research-gate { align-items: center; border: 1px solid #c9d7c6; border-radius: 9px; background: var(--panel); padding: clamp(20px,4vw,48px); margin: 24px 0; }
+.research-gate h2, .intake-columns h2, .repo-admin h2 { font: normal clamp(1.7rem, 3vw, 2.35rem)/1.15 var(--serif); letter-spacing: -.035em; margin: 9px 0; }
+.research-gate p, .intake-columns > section > p, .repo-admin > p { color: var(--muted); }
+.gate-foot, .field-help, .list-feedback, .intake-feedback { font-size: .88rem; line-height: 1.5; }
+.key-form, .brief-form { display: grid; gap: 12px; }
+.key-form { padding: clamp(15px,3vw,28px); border: 1px solid var(--line); background: var(--paper); border-radius: 6px; }
+.key-form label, .brief-form label { display: block; font-size: .93rem; font-weight: 600; }
+.key-form input, .brief-form input, .brief-form textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; background: white; color: var(--ink); border: 1px solid #98a99f; border-radius: 4px; font: 400 1rem/1.45 var(--sans); }
+.brief-form textarea { resize: vertical; }
+.brief-form textarea:focus-visible { outline: 3px solid #349665; outline-offset: 3px; }
+.key-form button, .brief-form button { justify-self: start; }
+.intake-feedback:empty { display: none; }
+.intake-feedback, .field-help, .list-feedback { margin: 0; }
+.intake-feedback { color: var(--green); }
+.error-text { color: #963421; }
+.intake-columns { align-items: start; }
+.session-strip { background: var(--panel); padding: 12px 18px; border: 1px solid var(--line); border-radius: 6px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 20px 0 32px; }
+.session-label { color: var(--green); font: 600 .8rem var(--mono); }
+.session-label i { display: inline-block; width: .55rem; height: .55rem; background: var(--green); border-radius: 50%; }
+.session-strip .links { gap: 16px; }
+.brief-compose { background: #f1f5ec; border: 1px solid var(--line); border-top: 3px solid var(--green); border-radius: 6px; padding: clamp(16px,3vw,30px); }
+.brief-collection { min-width: 0; }
+.brief-collection [hidden] { display: none; }
+.collection-tools, .brief-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.collection-tools { margin-bottom: 14px; }
+.brief-meta { justify-content: space-between; font: 600 .75rem var(--mono); color: var(--green); }
+.brief-meta > :last-child, .optional { color: var(--muted); font-weight: 400; }
+.research-brief { border: 1px solid var(--line); border-radius: 6px; background: white; padding: clamp(15px,2.6vw,26px); margin: 0 0 12px; overflow-wrap: anywhere; }
+.research-brief h3 { font: normal 1.5rem/1.2 var(--serif); margin: 12px 0 6px; }
+.brief-text { white-space: pre-wrap; }
+.brief-motive { padding-left: 12px; border-left: 2px solid var(--line); color: var(--muted); }
+.repo-admin { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+.button:disabled { cursor: wait; opacity: .65; }
+@media (max-width: 760px) {
+  .research-gate, .intake-columns, .agent-welcome > .shell { grid-template-columns: 1fr; gap: 16px; }
+}
 * {
   box-sizing: border-box;
 }
