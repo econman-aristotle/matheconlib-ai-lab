@@ -37,7 +37,7 @@ jobs:
         working-directory: lean
         run: |
           lake exe cache get Lab.Targets
-          lake build Lab.Targets
+          lake build Lab.Targets Lab.Reductions
       - name: Compile and audit the proof fixture without scoring it
         run: node scripts/pipeline.mjs smoke
   initialize-ledger:

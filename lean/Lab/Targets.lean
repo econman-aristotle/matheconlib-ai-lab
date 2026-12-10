@@ -14,6 +14,9 @@ namespace Lab.Targets
 /-- Unscored exercise for checking the Lean pipeline on every trusted build. -/
 def smoke : Prop := ∀ (price fee : ℝ), price + fee - fee = price
 
+/-- Unscored test proposition with a counterexample at zero. -/
+def smokeFalse : Prop := ∀ n : Nat, n < n
+
 /-- MEL-001. Fixed-bid payoff sensitivity. -/
 def mel001 : Prop :=
   ∀ (A : Type) (P : MathEconLib.SingleParameterProblem A) (a : A) (v d : ℝ),

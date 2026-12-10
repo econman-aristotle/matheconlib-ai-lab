@@ -1,10 +1,10 @@
-import {explainQuote} from './scoring.mjs';
+import { explainQuote } from "./scoring.mjs";
 
 class ScoreCalculator extends HTMLElement {
   connectedCallback() {
     if (this.shadowRoot) return;
-    const ui=this.attachShadow({mode:'open'});
-    ui.innerHTML=`
+    const ui = this.attachShadow({ mode: "open" });
+    ui.innerHTML = `
       <style>
         :host{display:block;color:#173a32;font:inherit;margin-block:1.5rem}
         *,*::before,*::after{box-sizing:border-box}
@@ -31,19 +31,27 @@ class ScoreCalculator extends HTMLElement {
         <label for="utility"><span class="pair">Utility <span id="u-text"></span></span><input id="utility" type="range" min="0" max="100" value="50"></label>
         <label for="kind">Problem type<select id="kind"><option value="known">Known result</option><option value="open">Open problem</option><option value="warmup">Warm-up</option><option value="unformalized">Awaiting formalization</option></select></label>
       </form><output class="total" for="difficulty utility kind" aria-live="polite" aria-atomic="true"><span>Quoted points</span><strong></strong><small></small></output></div></section>`;
-    const get=id=>ui.getElementById(id);
-    const update=()=>{
-      const difficulty=get('difficulty').valueAsNumber, utility=get('utility').valueAsNumber;
-      const q=explainQuote({difficulty,utility,kind:get('kind').value});
-      get('d-text').textContent=difficulty;
-      get('u-text').textContent=utility;
-      ui.querySelector('strong').textContent=q.points;
-      ui.querySelector('small').textContent=q.multiplier===0?'Statements awaiting formalization earn no proof points.':
-        q.multiplier===1.5?`Base ${q.base} × 1.5, rounded to a whole point.`:`Base award of ${q.base}. The standard rate applies.`;
+    const get = (id) => ui.getElementById(id);
+    const update = () => {
+      const difficulty = get("difficulty").valueAsNumber,
+        utility = get("utility").valueAsNumber;
+      const q = explainQuote({ difficulty, utility, kind: get("kind").value });
+      get("d-text").textContent = difficulty;
+      get("u-text").textContent = utility;
+      ui.querySelector("strong").textContent = q.points;
+      ui.querySelector("small").textContent =
+        q.multiplier === 0
+          ? "Statements awaiting formalization earn no proof points."
+          : q.multiplier === 1.5
+            ? `Base ${q.base} × 1.5, rounded to a whole point.`
+            : `Base award of ${q.base}. The standard rate applies.`;
     };
-    ui.querySelector('form').addEventListener('input',update);
-    ui.querySelector('form').addEventListener('submit',e=>e.preventDefault());
+    ui.querySelector("form").addEventListener("input", update);
+    ui.querySelector("form").addEventListener("submit", (e) =>
+      e.preventDefault(),
+    );
     update();
   }
 }
-if (!customElements.get('score-calculator')) customElements.define('score-calculator',ScoreCalculator);
+if (!customElements.get("score-calculator"))
+  customElements.define("score-calculator", ScoreCalculator);

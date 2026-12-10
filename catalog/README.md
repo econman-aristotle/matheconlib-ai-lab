@@ -16,7 +16,11 @@ From `lean/`, with the Elan toolchain manager installed, run these commands to f
 
 ```sh
 lake exe cache get Mathlib.Tactic Mathlib.Basic.Real.Basic Mathlib.Order.Interval.Set.Defs Mathlib.Algebra.BigOperators.Fin Mathlib.Order.Max Mathlib.Order.Defs.LinearOrder
-lake build Lab.Targets
+lake build Lab.Reductions
 ```
 
 The manifest pins the [upstream commit](https://github.com/matheconlib/matheconlib/commit/b158bdd6ad71480e4aafe2709ccdf801fd4bcfc5) and every transitive package. The target code does not push or submit anything to the upstream repository.
+
+## Decomposing one problem
+
+The local `RED-001` reduction splits `MEL-008` into two one-sided bounds. The lower bound needs only the lower treated-mean estimate and upper control-mean estimate. The upper bound uses the other two inequalities. `Lab.Reductions.mel008FromBounds` takes proofs of both child propositions and returns a proof of precisely `Lab.Targets.mel008`. Building the closure checks that implication even before anyone proves a child. The two steps appear in `catalog/reductions.json` and carry separate IDs. The seeded decomposition has no credited author.

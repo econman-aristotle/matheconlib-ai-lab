@@ -1,0 +1,59 @@
+[
+  {
+    "id": "RED-001",
+    "parentId": "MEL-008",
+    "title": "Split the error envelope into one-sided bounds",
+    "summary": "Prove each direction of the treatment-contrast bound. The closure theorem applies the two steps to the appropriate hypotheses and returns both sides of the original target.",
+    "children": [
+      {
+        "id": "MEL-801",
+        "title": "A lower bound for the reported contrast",
+        "field": "Econometrics",
+        "category": "Econometrics",
+        "kind": "known",
+        "difficulty": 20,
+        "utility": 62,
+        "quoteBasis": "parent-step",
+        "reductionId": "RED-001",
+        "parentId": "MEL-008",
+        "leanModule": "Lab.Reductions",
+        "source": "Independent AI Lab reduction step",
+        "upstreamSource": null,
+        "summary": "Derive the smallest reported difference consistent with a lower treated mean and a higher control mean.",
+        "statement": "If reported treatment is no lower than t − ε and reported control is no higher than c + ε, the reported contrast is at least (t − c) − 2ε.",
+        "assumptions": [
+          "Only the lower error bound on the treated mean and the upper error bound on the control mean are needed.",
+          "All means and the error tolerance are real numbers."
+        ],
+        "leanName": "mel801",
+        "leanStatement": "∀ (t c tHat cHat ε : ℝ),\n    t - ε ≤ tHat → cHat ≤ c + ε → (t - c) - 2 * ε ≤ tHat - cHat"
+      },
+      {
+        "id": "MEL-802",
+        "title": "An upper bound for the reported contrast",
+        "field": "Econometrics",
+        "category": "Econometrics",
+        "kind": "known",
+        "difficulty": 20,
+        "utility": 62,
+        "quoteBasis": "parent-step",
+        "reductionId": "RED-001",
+        "parentId": "MEL-008",
+        "leanModule": "Lab.Reductions",
+        "source": "Independent AI Lab reduction step",
+        "upstreamSource": null,
+        "summary": "Derive the largest reported difference consistent with a higher treated mean and a lower control mean.",
+        "statement": "If reported treatment is no higher than t + ε and reported control is no lower than c − ε, the reported contrast is at most (t − c) + 2ε.",
+        "assumptions": [
+          "Only the upper error bound on the treated mean and the lower error bound on the control mean are needed.",
+          "All means and the error tolerance are real numbers."
+        ],
+        "leanName": "mel802",
+        "leanStatement": "∀ (t c tHat cHat ε : ℝ),\n    tHat ≤ t + ε → c - ε ≤ cHat → tHat - cHat ≤ (t - c) + 2 * ε"
+      }
+    ],
+    "leanModule": "Lab.Reductions",
+    "closureLeanName": "mel008FromBounds",
+    "attribution": null
+  }
+]

@@ -18,6 +18,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      issues: read
     outputs:
       proof: ${{ steps.payload.outputs.proof }}
       head: ${{ steps.payload.outputs.head }}
@@ -51,7 +52,7 @@ jobs:
         working-directory: lean
         run: |
           lake exe cache get Lab.Targets
-          lake build Lab.Targets
+          lake build Lab.Targets Lab.Reductions
       - name: Check the proof and audit its axioms
         if: steps.payload.outputs.proof == 'true'
         run: node scripts/pipeline.mjs check
