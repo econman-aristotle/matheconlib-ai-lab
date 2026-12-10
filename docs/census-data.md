@@ -21,3 +21,7 @@ The GIS source contains 85,184 tract polygons in 3,235 county equivalents. Of th
 4. The [Census service](../infra/census/README.md) provides federal catalogue discovery, metadata, and paginated geometry. The static snapshot supplies the primary 2024 map without an external Census API key.
 
 The website and its hosted downloads use the existing AWS sign-in. The two Census-only APIs serve public federal statistics. They do not grant access to the private website, suggested problems, owner-posted research, or publishing keys.
+
+## Test the Atlas locally
+
+See [cross-county Census Atlas verification](census-atlas-verification.md) for compact public fixtures and repeatable map, lookup, and export checks.
