@@ -1,0 +1,11 @@
+name = "MathEconLab"
+version = "0.1.0"
+defaultTargets = ["Lab"]
+
+[[require]]
+name = "matheconlib"
+git = "https://github.com/matheconlib/matheconlib"
+rev = "b158bdd6ad71480e4aafe2709ccdf801fd4bcfc5"
+
+[[lean_lib]]
+name = "Lab"

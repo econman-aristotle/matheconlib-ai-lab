@@ -1,0 +1,7 @@
+{
+  "problemId": "MEL-000",
+  "tactics": [
+    "intro price fee",
+    "ring"
+  ]
+}

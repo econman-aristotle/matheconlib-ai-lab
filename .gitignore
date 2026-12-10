@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.openai/
+.sites/
+.env
+.env.*
+!.env.example
+.lake/
+.DS_Store
+*.zip
+*.log
+out/
+.drafts/

@@ -1,0 +1,28 @@
+name: Lab executive
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'Pull request number of the lab award to revoke'
+        type: number
+        required: true
+      reason:
+        description: 'Reason recorded in the public lab ledger'
+        type: string
+        required: true
+permissions: {}
+jobs:
+  moderate:
+    if: github.repository_owner != 'matheconlib' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify executive access and record revocation
+        run: node scripts/pipeline.mjs moderate
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,162 @@
+[
+  {
+    "id": "MEL-001",
+    "title": "Fixed-bid payoff sensitivity",
+    "field": "Market design",
+    "category": "Market design",
+    "kind": "warmup",
+    "difficulty": 18,
+    "utility": 66,
+    "summary": "How much does a bidder gain from a change in value if their report stays fixed?",
+    "statement": "In a single-parameter problem, increasing the value by d changes payoff from the same action by d times the action’s allocation probability.",
+    "assumptions": [
+      "The allocation and payment rules are fixed.",
+      "The same action is evaluated at two real values. The change d can have either sign."
+    ],
+    "leanModule": "Lab.Targets",
+    "leanName": "mel001",
+    "leanStatement": "∀ (A : Type) (P : MathEconLib.SingleParameterProblem A) (a : A) (v d : ℝ),\n    P.payoff (v + d) a - P.payoff v a = d * P.allocation a",
+    "source": "Independent AI Lab exercise",
+    "upstreamSource": "https://github.com/matheconlib/matheconlib/blob/b158bdd6ad71480e4aafe2709ccdf801fd4bcfc5/MathEconLib/SingleParameter/Basic.lean"
+  },
+  {
+    "id": "MEL-002",
+    "title": "Allocation ties and cheaper reports",
+    "field": "Market design",
+    "category": "Market design",
+    "kind": "known",
+    "difficulty": 28,
+    "utility": 72,
+    "summary": "Compare two reports that deliver the same allocation at different prices.",
+    "statement": "If reports a and b buy the same allocation and a costs weakly less, every type gets at least as much payoff from a as from b.",
+    "assumptions": [
+      "The agent has quasilinear payoff.",
+      "The reports yield equal allocations and payment under a is at most payment under b."
+    ],
+    "leanModule": "Lab.Targets",
+    "leanName": "mel002",
+    "leanStatement": "∀ (A : Type) (P : MathEconLib.SingleParameterProblem A) (a b : A) (v : ℝ),\n    P.allocation a = P.allocation b → P.payment a ≤ P.payment b →\n    P.payoff v b ≤ P.payoff v a",
+    "source": "Independent AI Lab exercise",
+    "upstreamSource": "https://github.com/matheconlib/matheconlib/blob/b158bdd6ad71480e4aafe2709ccdf801fd4bcfc5/MathEconLib/SingleParameter/Basic.lean"
+  },
+  {
+    "id": "MEL-003",
+    "title": "The value of a Cournot cost cut",
+    "field": "Game theory",
+    "category": "Game theory",
+    "kind": "known",
+    "difficulty": 35,
+    "utility": 61,
+    "summary": "Calculate how a common cost change moves the two firms’ stationary output.",
+    "statement": "In the linear Cournot duopoly with inverse-demand slope 2, lowering marginal cost from k to k − d increases each firm’s stationary quantity by d/6.",
+    "assumptions": [
+      "There are two firms, a common marginal cost and inverse demand a − 2Q.",
+      "The claim concerns stationary quantities. Feasibility at both costs is a separate condition."
+    ],
+    "leanModule": "Lab.Targets",
+    "leanName": "mel003",
+    "leanStatement": "∀ (a k d : ℝ),\n    MathEconLib.Competition.Cournot.symmetricQuantity 2 a 2 (k - d) -\n    MathEconLib.Competition.Cournot.symmetricQuantity 2 a 2 k = d / 6",
+    "source": "Independent AI Lab exercise",
+    "upstreamSource": "https://github.com/matheconlib/matheconlib/blob/b158bdd6ad71480e4aafe2709ccdf801fd4bcfc5/MathEconLib/Competition/Cournot/Linear.lean"
+  },
+  {
+    "id": "MEL-004",
+    "title": "A deviation from symmetric output",
+    "field": "Game theory",
+    "category": "Game theory",
+    "kind": "known",
+    "difficulty": 42,
+    "utility": 73,
+    "summary": "Measure the profit loss from deviating when the rival keeps the benchmark quantity.",
+    "statement": "Let q be the stationary quantity in a duopoly with inverse demand 15 − 2Q and marginal cost 3. Moving from q to x against a rival producing q costs exactly 2(x − q)² in profit.",
+    "assumptions": [
+      "Prices follow the untruncated linear inverse demand, and cost is proportional to own output.",
+      "The identity holds algebraically for every real x and applies to all feasible nonnegative deviations."
+    ],
+    "leanModule": "Lab.Targets",
+    "leanName": "mel004",
+    "leanStatement": "∀ (x : ℝ),\n    let q := MathEconLib.Competition.Cournot.symmetricQuantity 2 15 2 3\n    q * (15 - 2 * (q + q) - 3) - x * (15 - 2 * (x + q) - 3) =\n      2 * (x - q) ^ 2",
+    "source": "Independent AI Lab exercise",
+    "upstreamSource": "https://github.com/matheconlib/matheconlib/blob/b158bdd6ad71480e4aafe2709ccdf801fd4bcfc5/MathEconLib/Competition/Cournot/Linear.lean"
+  },
+  {
+    "id": "MEL-005",
+    "title": "Discounting a temporary loss",
+    "field": "Macroeconomics",
+    "category": "Macroeconomics",
+    "kind": "known",
+    "difficulty": 32,
+    "utility": 58,
+    "summary": "Bound today’s value of a one-period reduction in future income.",
+    "statement": "For a two-period income stream, lowering second-period income by a nonnegative amount L reduces discounted income by an amount between zero and L.",
+    "assumptions": [
+      "Current income and baseline future income stay fixed across the comparison.",
+      "The discount factor lies in [0, 1], and the future loss is nonnegative."
+    ],
+    "leanModule": "Lab.Targets",
+    "leanName": "mel005",
+    "leanStatement": "∀ (c f β L : ℝ), 0 ≤ β → β ≤ 1 → 0 ≤ L →\n    0 ≤ (c + β * f) - (c + β * (f - L)) ∧\n    (c + β * f) - (c + β * (f - L)) ≤ L",
+    "source": "Independent AI Lab exercise",
+    "upstreamSource": null
+  },
+  {
+    "id": "MEL-006",
+    "title": "Break-even investment",
+    "field": "Macroeconomics",
+    "category": "Macroeconomics",
+    "kind": "warmup",
+    "difficulty": 21,
+    "utility": 56,
+    "summary": "Identify the gross investment needed to replace depreciated capital.",
+    "statement": "If capital evolves as K′ = (1 − δ)K + I, next period’s stock equals the current stock exactly when gross investment equals δK.",
+    "assumptions": [
+      "One stock of capital follows the stated linear accumulation law.",
+      "The accounting identity applies to real inputs, including customary nonnegative economic values."
+    ],
+    "leanModule": "Lab.Targets",
+    "leanName": "mel006",
+    "leanStatement": "∀ (K δ I : ℝ), (1 - δ) * K + I = K ↔ I = δ * K",
+    "source": "Independent AI Lab exercise",
+    "upstreamSource": null
+  },
+  {
+    "id": "MEL-007",
+    "title": "A first difference removes fixed effects",
+    "field": "Econometrics",
+    "category": "Econometrics",
+    "kind": "warmup",
+    "difficulty": 23,
+    "utility": 79,
+    "summary": "Isolate the slope and error terms in a two-period panel comparison.",
+    "statement": "For two outcomes with the same unit intercept and slope, the change in outcome equals the slope times the change in the regressor plus the change in the error.",
+    "assumptions": [
+      "The unit-specific intercept and slope are constant across both periods.",
+      "This is an accounting identity. It assumes neither exogeneity nor identification."
+    ],
+    "leanModule": "Lab.Targets",
+    "leanName": "mel007",
+    "leanStatement": "∀ (a b x₀ x₁ e₀ e₁ y₀ y₁ : ℝ),\n    y₀ = a + b * x₀ + e₀ → y₁ = a + b * x₁ + e₁ →\n    y₁ - y₀ = b * (x₁ - x₀) + (e₁ - e₀)",
+    "source": "Independent AI Lab exercise",
+    "upstreamSource": null
+  },
+  {
+    "id": "MEL-008",
+    "title": "Bounded error in a treatment contrast",
+    "field": "Econometrics",
+    "category": "Econometrics",
+    "kind": "known",
+    "difficulty": 39,
+    "utility": 82,
+    "summary": "Propagate measurement error from two group means into their difference.",
+    "statement": "If each reported group mean lies within ε of its true value, the reported treated-minus-control difference lies within 2ε of the true contrast.",
+    "assumptions": [
+      "Both group means can have errors of either sign.",
+      "The conclusion concerns a difference of means. A causal interpretation requires separate assumptions."
+    ],
+    "leanModule": "Lab.Targets",
+    "leanName": "mel008",
+    "leanStatement": "∀ (t c tHat cHat ε : ℝ),\n    t - ε ≤ tHat → tHat ≤ t + ε → c - ε ≤ cHat → cHat ≤ c + ε →\n    (t - c) - 2 * ε ≤ tHat - cHat ∧ tHat - cHat ≤ (t - c) + 2 * ε",
+    "source": "Independent AI Lab exercise",
+    "upstreamSource": null
+  }
+]

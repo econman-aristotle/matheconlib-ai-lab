@@ -1,0 +1,56 @@
+name: Lab self-test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lean/**'
+      - 'catalog/**'
+      - 'lib/**'
+      - 'scripts/**'
+      - 'test/**'
+      - '.github/workflows/lab-self-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  self-test:
+    if: github.repository_owner != 'matheconlib'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Run unit tests
+        run: node --test test/*.test.mjs
+      - name: Install the pinned Lean toolchain
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          lake-package-directory: lean
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-github-cache: 'false'
+          use-mathlib-cache: 'false'
+      - name: Build the reviewed downstream targets
+        working-directory: lean
+        run: |
+          lake exe cache get Lab.Targets
+          lake build Lab.Targets
+      - name: Compile and audit the proof fixture without scoring it
+        run: node scripts/pipeline.mjs smoke
+  initialize-ledger:
+    if: github.repository_owner != 'matheconlib' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Ensure the independently versioned ledger exists
+        run: node scripts/pipeline.mjs init
+        env:
+          GH_TOKEN: ${{ github.token }}

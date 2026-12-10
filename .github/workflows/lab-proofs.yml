@@ -1,0 +1,77 @@
+name: Lab proof check
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'Recheck a lab proof PR by number (also repairs missed awards)'
+        type: number
+        required: true
+permissions: {}
+jobs:
+  verify:
+    if: github.repository_owner != 'matheconlib' && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      proof: ${{ steps.payload.outputs.proof }}
+      head: ${{ steps.payload.outputs.head }}
+      blob: ${{ steps.payload.outputs.blob }}
+      hash: ${{ steps.payload.outputs.hash }}
+    steps:
+      # Never checkout a contributor's branch or execute a submitted script.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+      - name: Validate the one-file solution and claim
+        id: payload
+        run: node scripts/pipeline.mjs prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.payload.outputs.proof == 'true'
+        name: Install the pinned Lean toolchain
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
+        with:
+          lake-package-directory: lean
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-github-cache: 'false'
+          use-mathlib-cache: 'false'
+      - if: steps.payload.outputs.proof == 'true'
+        name: Build the reviewed downstream targets
+        working-directory: lean
+        run: |
+          lake exe cache get Lab.Targets
+          lake build Lab.Targets
+      - name: Check the proof and audit its axioms
+        if: steps.payload.outputs.proof == 'true'
+        run: node scripts/pipeline.mjs check
+  award:
+    needs: verify
+    if: needs.verify.outputs.proof == 'true' && (github.event.pull_request.merged == true || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+      - name: Reconcile the merged proof with the checked bytes
+        run: node scripts/pipeline.mjs award
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED_HEAD: ${{ needs.verify.outputs.head }}
+          CHECKED_BLOB: ${{ needs.verify.outputs.blob }}
+          CHECKED_HASH: ${{ needs.verify.outputs.hash }}
