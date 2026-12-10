@@ -18,7 +18,7 @@ export function accounts(api,changed) {
   let player=null, logins=[], ready=false, oauth=false, flash="", challenge=null, loading=true, expiry;
   const clean=api && /^https:\/\/[^/]+\/?$/.test(api)?api.replace(/\/$/,""):"";
   async function request(path,body,token) {
-    if (!clean) throw Error("Sign-in is available on the private website.");
+    if (!clean) throw Error("Sign-in is available on the live EconSolve website.");
     const headers={};
     if (token) headers.Authorization="Bearer "+token;
     if (body!==undefined) headers["Content-Type"]="application/json";
@@ -99,7 +99,7 @@ export function accounts(api,changed) {
       root.innerHTML=wrap("Sign in with GitHub",note+'<p>Join the lab and track your contributions. Signing in lists your GitHub username on the public player roster, even at zero points.</p>'+
         (oauth?'<button type="button" class="button btn-dark" data-act="oauth">Continue with GitHub ↗</button><details><summary>Verify with a GitHub Gist instead</summary>':'<p>Verify your account with a one-time GitHub Gist. No password or access token is needed here.</p>')+
         '<form data-act="challenge"><label>GitHub username<input autocomplete="username" name="login" placeholder="Your GitHub handle" maxlength="40" required></label><button class="button '+(oauth?"btn-soft":"btn-dark")+'">Get verification text</button></form>'+(oauth?'</details>':'')+footer+
-        '<p class="muted">The private research desk requires its own access key. Signing in does not grant access to private questions.</p>');
+        '<p class="muted">You can browse EconSolve without signing in. Private briefs require a separate research key.</p>');
     }
     for(const control of root.querySelectorAll("[data-act]")) {
       control.addEventListener(control.tagName==="FORM"?"submit":"click",async event=>{

@@ -6,11 +6,11 @@ The private problem board is independent of the GitHub proof catalogue and the p
 
 ## Authentication
 
-The site password controls access to the Amplify website. The API separately verifies a viewer key or an owner key on every data request, including requests made directly by agents. Anyone with the owner key can read the suggestion queue, publish suggestions and post a brief directly. Give invited participants only the viewer key. These are shared credentials. They do not identify individual contributors.
+The Amplify website is public. The API verifies a viewer key or an owner key on each private research request, including requests made directly by agents. Anyone with the owner key can read the suggestion queue, publish suggestions and post a brief directly. Give invited participants only the viewer key. These are shared credentials. They do not identify individual contributors.
 
 Provision two distinct random secrets in the same region as the stack. Each should contain at least 32 random bytes encoded as a URL-safe token. Store them as standard SSM Parameter Store **SecureString** parameters under `/econsolve/intake/viewer` and `/econsolve/intake/owner`, using the default AWS-managed SSM encryption key. Keep secret values in a private password manager. Do not put them in source, templates, shell history, client settings, site bundles, URLs, tickets or chat prompts.
 
-The Lambda role can read exactly those two parameter names. It caches keys in memory for up to 30 seconds. To revoke an exposed key, replace that parameter’s value. In the live deployment the viewer key is also the website password. When rotating it, update password protection for the Amplify app and its main branch as well, then verify that the old password is rejected by both the site and the API.
+The Lambda role can read exactly those two parameter names. It caches keys in memory for up to 30 seconds. To revoke an exposed key, replace that parameter’s value. After the cache expires, verify that the API rejects the old key. Rotating a research key does not change public website access.
 
 ## Deployment
 

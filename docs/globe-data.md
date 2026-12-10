@@ -1,6 +1,6 @@
 # EconSolve globe data
 
-The globe uses static files from the protected website. It can find a place and its county without sending a search query or coordinates to a geocoding provider. The globe layers are small enough to load nationally. Selecting a county can then load its detailed tract file.
+The globe uses public files hosted on EconSolve. It can find a place and its county without sending a search query or coordinates to a geocoding provider. The globe layers are small enough to load nationally. Selecting a county can then load its detailed tract file.
 
 | Relative URL | Content |
 | --- | --- |

@@ -1,6 +1,6 @@
 # GitHub sign-in for EconSolve
 
-GitHub sign-in verifies a player’s public username. The website remains behind the existing Amplify password. The public player directory contains only consented GitHub handles and their public profile URLs. Joining does not grant access to unpublished suggestions, private briefs, research posting, scoring administration, or the owner account. Leaderboard points continue to come from the existing proof system.
+GitHub sign-in verifies a player’s public username. Anyone can browse the website without signing in. The public player directory contains only consented GitHub handles and their public profile URLs. Joining does not grant access to unpublished suggestions, private briefs, research posting, scoring administration, or the owner account. Leaderboard points continue to come from the existing proof system.
 
 ## Browser sign-in checks
 

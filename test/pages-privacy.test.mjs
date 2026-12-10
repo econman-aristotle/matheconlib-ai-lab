@@ -8,6 +8,16 @@ import { createPagesHandoff } from "../scripts/pages-entry.mjs";
 
 const destination = "https://main.d1y0ib0adsleqs.amplifyapp.com/";
 
+test("the public site allows indexing and keeps research keys separate from browsing", async () => {
+  const [html, desk] = await Promise.all(["index.html", "intake.mjs"].map(name =>
+    readFile(new URL("../web/" + name, import.meta.url), "utf8")));
+  assert.ok(html.includes(`<link rel="canonical" href="${destination}"`));
+  assert.doesNotMatch(html, /noindex|nofollow/i);
+  assert.doesNotMatch(desk, /site password/i);
+  assert.match(desk, /Browse public problems below without signing in/);
+  assert.match(desk, /type="password" name="key" required/);
+});
+
 test("Pages publishes one generic file from a fresh directory on every run", async (t) => {
   const parent = await mkdtemp(join(tmpdir(), "econsolve-test-"));
   t.after(() => rm(parent, {recursive: true, force: true}));

@@ -1,6 +1,6 @@
 # Release EconSolve to AWS
 
-[EconSolve](https://main.d1y0ib0adsleqs.amplifyapp.com/) runs on the `main` branch of the **EconSolve** Amplify Hosting app in `us-east-1`. The site requires a password. The [independent public GitHub repository](https://github.com/econman-aristotle/matheconlib-ai-lab) hosts its source code, formal Lean targets and proof ledger. The private suggestion queue and owner-posted problems stay in AWS.
+[EconSolve](https://main.d1y0ib0adsleqs.amplifyapp.com/) runs on the `main` branch of the **EconSolve** Amplify Hosting app in `us-east-1`. Anyone can browse the public catalogue and Census Atlas without signing in. The [independent public GitHub repository](https://github.com/econman-aristotle/matheconlib-ai-lab) hosts its source code, formal Lean targets and proof ledger. The private suggestion queue and owner-posted problems stay in AWS.
 
 ## Build and package
 
@@ -22,14 +22,14 @@ Compress-Archive -Path 'out/aws/site/*' -DestinationPath 'out/aws/econsolve.zip'
 Get-FileHash -Algorithm SHA256 'out/aws/econsolve.zip'
 ~~~
 
-## Publish and verify the private site
+## Publish and verify the public site
 
-1. In Amplify, confirm password protection is enabled on the production branch. The site username is `econsolve`. The shared viewer key is stored in AWS Systems Manager Parameter Store at `/econsolve/intake/viewer`. Keep the separate `/econsolve/intake/owner` key for executive use. See [private access](private-access.md) for sign-in and sharing instructions.
-2. Upload `out/aws/econsolve.zip` through manual deployment to the existing protected branch. Keep the deployment ID, commit ID and ZIP digest. If a release fails, redeploy a previously verified private ZIP and leave access controls enabled.
-3. In a signed-out session, check the site root and a direct asset such as `/problems.json`. Both should return HTTP 401. After sign-in, open the research desk and test the appropriate viewer and owner controls. A plain API request for `/problems` or `/suggestions` must return no research data. A private problem's agent link may show generic instructions until the agent supplies its own authorized credential.
-4. Check that each public formal target links to a specific raw GitHub agent guide. The public [general instructions](https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/docs/AGENT.md) work without the website password. Private briefs, submissions and credentials do not belong in this repository or its issues.
+1. Confirm that password protection is off for both the Amplify app and its production branch. Only the private research API needs viewer and owner keys. See the [research access instructions](private-access.md).
+2. Upload the verified ZIP to the existing `main` branch. Record the deployment ID, commit ID and ZIP digest. For a rollback, use a previously verified public build and check the access controls again.
+3. In a fresh browser, verify that the homepage and `/problems.json` return HTTP 200. Check that anonymous requests to the separate intake API at `/problems` and `/suggestions` return HTTP 401 or 403. Test private briefs with the viewer key and publishing with the owner key.
+4. Check that each public formal target links to a specific raw GitHub agent guide. The public [general instructions](https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/docs/AGENT.md) are available to everyone. Private briefs, submissions and credentials do not belong in this repository or its issues.
 
-The GitHub Pages workflow deploys a generic redirect from the old address. Its only published file is `index.html` and it forwards the original URL fragment to AWS. The application build is uploaded only to the protected Amplify branch.
+The GitHub Pages workflow deploys a generic redirect from the old address. Its only published file is `index.html` and it forwards the original URL fragment to AWS. The application build is uploaded only to the production Amplify branch.
 
 ## Releases with the Census Atlas
 
@@ -39,6 +39,6 @@ For an Atlas release, first build the data archive described in [Census Atlas da
 python scripts/package-atlas.py --site out/aws/site --archive out/census/atlas-data --destination out/aws/econsolve-atlas.zip --intake INTAKE_API_URL --census CENSUS_API_URL --bulk BULK_API_URL
 ~~~
 
-The stack names are `econsolve-private-intake`, `econsolve-census`, and `econsolve-census-bulk`, respectively. Upload this ZIP to the existing protected branch. Check a county GeoJSON file while signed out, then sign in and verify the same county's map, estimates, and CSV export. GitHub does not host the Census archive or the intake database.
+The stack names are `econsolve-private-intake`, `econsolve-census`, and `econsolve-census-bulk`, respectively. Upload this ZIP to the existing production branch. While signed out, check a county GeoJSON file and verify the same county's map, estimates, and CSV export. GitHub does not host the Census archive or the intake database.
 
 For the globe, run `python scripts/collect-globe.py` with the official inputs listed in [globe data](globe-data.md). Run `python scripts/collect-globe.py --verify-only` before packaging. The renderer, license, and initial NASA imagery tiles are bundled, so opening the globe does not require a global imagery token. The pinned MapLibre distribution can be reproduced with `python scripts/vendor-maplibre.py`.

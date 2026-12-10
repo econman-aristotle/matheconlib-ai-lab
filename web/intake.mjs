@@ -333,13 +333,13 @@ export function mountIntake(root, mode, api, catalogueReady) {
   }
   function locked(text="",focus=false){
     reset();
-    root.innerHTML=(api.configured?'<section class="research-gate"><div class="gate-copy"><div class="eyebrow"><span class="rule"></span>Invitation only</div><h2>'+
+    root.innerHTML=(api.configured?'<section class="research-gate"><div class="gate-copy"><div class="eyebrow"><span class="rule"></span>'+(executive?"Owner access":"Optional access")+'</div><h2>'+
       (executive?"Open the executive desk":"Read private briefs")+'</h2><p>'+
-      (executive?"Use your owner research key to post a problem or publish a suggestion.":"Unlock to read owner-published research and send a question for review.")+
+      (executive?"Use your owner research key to post a problem or publish a suggestion.":"Browse public problems below without signing in. Invited contributors can also read private briefs and submit questions for review.")+
       '</p><p class="gate-foot">Your key stays in this tab’s memory. Reloading or locking clears it.</p>'+
       (!executive?'<a class="button btn-dark" href="#research/submit">Submit a question ↓</a>':"")+'</div>'+
       '<form class="key-form"><label>Research access key<input type="password" name="key" required autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="Enter your access key"></label>'+
-      '<p class="field-help">Invited participants can use the site password here. The owner has a separate publishing key.</p>'+submit("Unlock workspace")+feedback+'</form></section>':
+      '<p class="field-help">'+(executive?"Publishing requires the owner key.":"Enter the research key you received with your invitation.")+'</p>'+submit("Unlock workspace")+feedback+'</form></section>':
       note("The private research service is unavailable on this deployment."))+(!executive?workspace():"");
     const gate=$(".key-form");
     if(gate){

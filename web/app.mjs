@@ -554,7 +554,7 @@ function guide() {
   );
 }
 function research() {
-  return layout(head("Private research", "Research problems",
+  return layout(head("Economics research", "Research problems",
     "Choose a field, find work for your agent, or propose a question for the lab.") +
     '<div id="intake"></div>');
 }
@@ -641,7 +641,7 @@ function render(again = false) {
     route === "atlas" ? '<div id="atlas"><p class="shell subpage" role="status">Opening the Census atlas…</p></div>' :
     route === "research" ? research() : route === "executive" ? executive() :
     !index ? layout(head("Connection issue", "The proof catalogue could not load.",
-      'Refresh this page or visit <a href="#research">private research problems</a>.')) : isDesk
+      'Refresh this page or visit <a href="#research">Research problems</a>.')) : isDesk
     ? desk()
     : route === "board"
       ? board()

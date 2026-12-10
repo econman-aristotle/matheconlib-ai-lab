@@ -19,7 +19,7 @@ export async function createPagesHandoff(parent = tmpdir()) {
 <script>location.replace("${destination}" + location.hash)</script>
 <noscript><meta http-equiv="refresh" content="0;url=${destination}"></noscript>
 </head><body><main>
-<p>This site has moved. <a href="${destination}">Continue to the sign-in page</a>.</p>
+<p>This site has moved. <a href="${destination}">Continue to EconSolve</a>.</p>
 </main></body></html>
 `;
   await writeFile(join(directory, "index.html"), html, { flag: "wx" });
