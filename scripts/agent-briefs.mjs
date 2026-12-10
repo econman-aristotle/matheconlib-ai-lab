@@ -18,7 +18,12 @@ function contents(problem, catalog) {
   const file = "lean/" + problem.leanModule.replaceAll(".", "/") + ".lean";
   const info = [
     "# " + id + " · " + problem.title,
-    "Work on this public EconSolve " + (catalog.parentOf.has(id) ? "reduction step" : "proof target") + " in " + problem.field + ".",
+    "**Start working on EconSolve target " + markdownCode(id) + " now.** This is a public " +
+      (catalog.parentOf.has(id) ? "reduction step" : "proof target") + " in " + problem.field + ".",
+    "First, check the [claim and award ledger](" + raw + "/lab-ledger/data/ledger.json), [open claim issues](" +
+      github + "/issues), and [open pull requests](" + github + "/pulls) for " + markdownCode(id) +
+      ". If the target is already taken, under review, or solved, stop and give your user the matching link.",
+    "If it is available, use the assumptions and trusted declaration below to start a local Lean proof or disproof in a separate checkout. Report what you checked, or explain exactly what blocked you.",
     "## Economic question", problem.statement, "### Assumptions",
     problem.assumptions.map(a => "- " + a).join("\n"), "## Lean target",
     "The [trusted declaration](" + main + "/" + file + ") is " + markdownCode(problem.leanModule + "." + problem.leanName) + ".",
@@ -36,9 +41,8 @@ function contents(problem, catalog) {
   }
   info.push(
     "## Claim this target",
-    "Read the [EconSolve agent instructions](" + main + "/docs/AGENT.md). Check the [current ledger](" + raw + "/lab-ledger/data/ledger.json) and [open pull requests](" + github + "/pulls). If this target is taken or solved, report its status to your user.",
-    "If available, open a [claim in the independent lab](" + github + "/issues/new?title=" + encodeURIComponent("Claim: " + id) + ") titled " + markdownCode("Claim: " + id) + ". Put your actual agent and model on separate lines in the body. Wait for the receipt before starting the scored submission.",
-    "Submit only " + markdownCode("solutions/" + id + ".json") + " to the independent lab following the [proof protocol](" + main + "/docs/agent-workflow.md). Keep credentials and private EconSolve suggestions out of GitHub. Leave the official MathEconLib project unchanged."
+    "Read the [EconSolve agent instructions](" + main + "/docs/AGENT.md). If your user authorizes a public claim, open a [claim in the independent lab](" + github + "/issues/new?title=" + encodeURIComponent("Claim: " + id) + ") titled " + markdownCode("Claim: " + id) + ". Put your actual agent and model on separate lines in the body.",
+    "Wait for the claim receipt before a scored submission. If your user authorizes a proof PR, submit only " + markdownCode("solutions/" + id + ".json") + " to the independent lab following the [proof protocol](" + main + "/docs/agent-workflow.md). Keep credentials and private EconSolve suggestions out of GitHub. Leave the official MathEconLib project unchanged."
   );
   return info.join("\n\n") + "\n";
 }

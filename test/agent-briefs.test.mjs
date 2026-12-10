@@ -4,6 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { publicBriefs, verifyBriefs } from "../scripts/agent-briefs.mjs";
+import { targetAgentLink } from "../web/model.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const base = "https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/";
@@ -20,6 +21,20 @@ test("checked-in public briefs reproduce the catalogue and trusted Lean declarat
       base + "docs/AGENT.md", "Claim: " + p.id, "solutions/" + p.id + ".json",
       p.leanModule + "." + p.leanName]) assert.ok(brief.includes(text), p.id + " must include " + text);
     if (p.parentId) assert.ok(brief.includes(base + "agent-links/" + p.parentId + ".md"));
+  }
+});
+
+test("every target join link opens with an instruction to start that exact proof", async () => {
+  for (const file of (await publicBriefs()).keys()) {
+    const id = file.slice(0, -".md".length);
+    const url = targetAgentLink(id);
+    assert.equal(url, base + "agent-links/" + file);
+    const brief = await readFile(join(root, url.slice(base.length)), "utf8");
+    const intro = brief.split(/^## /m, 1)[0];
+    const firstParagraph = intro.split(/\r?\n\r?\n/)[1] || "";
+    assert.ok(firstParagraph.includes("Start working on EconSolve target `" + id + "` now."), id + " needs a start instruction");
+    assert.ok(intro.includes("/lab-ledger/data/ledger.json"), id + " needs an availability check");
+    assert.match(intro, /start a local Lean proof/i);
   }
 });
 
