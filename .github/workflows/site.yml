@@ -20,6 +20,8 @@ jobs:
         with:
           node-version: 24
       - run: npm test && npm run build
+      - name: Forward the existing Pages address to the AWS research desk
+        run: node scripts/pages-entry.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
