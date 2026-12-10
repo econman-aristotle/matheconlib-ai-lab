@@ -6,6 +6,7 @@ import {runInNewContext} from 'node:vm';
 import {createAuth} from '../infra/intake/github-auth.cjs';
 import {createHandler} from '../infra/intake/handler.cjs';
 import {buildTemplate} from '../infra/intake/build.mjs';
+import {checkSignIn} from '../scripts/check-signin.mjs';
 
 const owner='test-secret-only-for-owner'.padEnd(44,'o'),viewer='test-secret-only-for-viewers'.padEnd(44,'v');
 const app={clientId:'Iv1.test-client',clientSecret:'mock-client-secret-in-memory-only'};
@@ -170,10 +171,46 @@ test('expired tickets, unexpected origins and upstream provider errors return sa
   const err=await req('/auth/gist/verify',{challengeId:c.challengeId,gistUrl});assert.equal(err.statusCode,503);
   assert.ok(!err.body.includes(owner));assert.ok(!err.body.includes(app.clientSecret));assert.match(err.headers['cache-control'],/no-store/);
 });
+test('the live sign-in probe rejects a 404 even when the CORS headers look valid',async()=>{
+  const headers={'access-control-allow-origin':origin,'access-control-allow-methods':'GET,OPTIONS,POST',
+    'access-control-allow-headers':'authorization,content-type'};
+  const seen=[];
+  const fake=(status,override={})=>async(url,opts)=>{
+    assert.equal(opts.credentials,'omit');
+    assert.equal(opts.redirect,'error');
+    assert.equal(opts.headers.origin,origin);
+    assert.equal(opts.headers.authorization,undefined);
+    if(url===api+'/auth/status')return Response.json({oauth:true},{headers});
+    assert.equal(opts.method,'OPTIONS');
+    seen.push(new URL(url).pathname);
+    return new Response(null,{status,headers:{...headers,...override}});
+  };
+  await assert.rejects(checkSignIn(api,origin,fake(404)),/POST .auth.github.start .*404/);
+  await assert.rejects(checkSignIn(api,origin,fake(204,{'access-control-allow-origin':'*'})),/preflight/);
+  await assert.rejects(checkSignIn(api,origin,fake(204,{'access-control-allow-headers':'content-type'})),/session/);
+  assert.equal(await checkSignIn(api,origin,fake(204)),7);
+  assert.ok(seen.includes('/auth/complete'));
+});
+test('Chrome preflights for GitHub, Gist and session requests stay at API Gateway',()=>{
+  const {Resources:r}=buildTemplate();
+  const cors=r.Api.Properties.CorsConfiguration;
+  assert.deepEqual(cors.AllowOrigins,[{Ref:'SiteOrigin'}]);
+  assert.deepEqual([...cors.AllowHeaders].sort(),['authorization','content-type']);
+  assert.deepEqual([...cors.AllowMethods].sort(),['GET','OPTIONS','POST']);
+  const routes=Object.entries(r).filter(([,v])=>v.Type==='AWS::ApiGatewayV2::Route');
+  for(const [name,method] of [['AuthRoute','GET'],['AuthPostRoute','POST']]){
+    assert.equal(r[name].Properties.RouteKey,method+' /auth/{proxy+}');
+    assert.deepEqual(r[name].Properties.Target,{'Fn::Sub':'integrations/${AuthIntegration}'});
+    assert.ok(r.Stage.DependsOn.includes(name));
+  }
+  for(const [,route] of routes){
+    assert.doesNotMatch(route.Properties.RouteKey,/^(ANY |OPTIONS |\$default$)/);
+  }
+});
 test('the deployed sign-in Lambda is isolated, TTL-backed, IAM scoped and uses atomic consume and create-only SSM',async()=>{
   const t=buildTemplate(),r=t.Resources;
   assert.ok(Buffer.byteLength(JSON.stringify(t,null,2))<51200);
-  assert.equal(r.AuthRoute.Properties.RouteKey,'ANY /auth/{proxy+}');assert.equal(r.PlayersRoute.Properties.RouteKey,'GET /players');
+  assert.equal(r.PlayersRoute.Properties.RouteKey,'GET /players');
   assert.equal(r.AuthData.Properties.TimeToLiveSpecification.AttributeName,'expiresAt');
   assert.equal(r.Data.DeletionPolicy,'Retain');assert.deepEqual(r.IntakeFunction.Properties.Environment.Variables.DATA_TABLE,{Ref:'Data'});
   const iam=JSON.stringify(r.AuthRole);assert.ok(!iam.includes('"Data"'));assert.ok(!iam.includes('ReaderKeyParameter'));

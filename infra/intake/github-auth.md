@@ -2,6 +2,14 @@
 
 GitHub sign-in verifies a player’s public username. The website remains behind the existing Amplify password. The public player directory contains only consented GitHub handles and their public profile URLs. Joining does not grant access to unpublished suggestions, private briefs, research posting, scoring administration, or the owner account. Leaderboard points continue to come from the existing proof system.
 
+## Browser sign-in checks
+
+Keep the sign-in proxy on separate GET and POST routes. A catch-all ANY route sends Chrome’s OPTIONS preflight to the application, which returns 404 before sign-in can begin. API Gateway handles preflight for the configured site origin.
+
+Run `node scripts/check-signin.mjs <API-origin> <site-origin>` with the stack’s ApiUrl output and SiteOrigin parameter. Use bare HTTPS origins without trailing slashes. The check requires no password and creates no account or session. To test a generated stack locally, run `cfn-lint -r us-east-1 -t out/econsolve-private-intake.json` and `cfn-guard validate --rules infra/intake/signin.guard --data out/econsolve-private-intake.json --show-summary all`.
+
+After a deployment, send OPTIONS to `/auth/github/start` and `/auth/complete` with the website Origin, `Access-Control-Request-Method: POST` and `Access-Control-Request-Headers: content-type`. Expect a 2xx response allowing that exact origin, method and header. Check `/auth/session` with GET and the authorization header too. Then try the actual button in a clean browser with no request interception. Stop at GitHub authorization unless the account owner is performing the sign-in. Do not log sign-in URLs, codes or session tokens.
+
 ## Update the existing stack
 
 Keep the current stack name and region. The template extends the same HTTP API. The original `Data` table, research Lambda, six research routes and research credentials are unchanged. The added Lambda has a separate IAM role and a new on-demand DynamoDB table with time-to-live enabled. The role can read the configured owner key for the registration check and create only the one OAuth credential parameter. It has no access to the existing research table.

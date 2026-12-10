@@ -147,7 +147,7 @@ test('CloudFormation bundles the Lambda and scopes IAM, CORS and the route set',
   assert.deepEqual(perms.find(x=>x.Action==='ssm:GetParameters').Resource.length,2);
   assert.ok(!JSON.stringify(perms).includes('"Resource":"*"'));
   assert.deepEqual(Object.values(r).filter(x=>x.Type==='AWS::ApiGatewayV2::Route').map(x=>x.Properties.RouteKey).sort(),[
-    'ANY /auth/{proxy+}','GET /join/{id}','GET /players','GET /problems','GET /suggestions','POST /problems','POST /suggestions','POST /suggestions/{id}/publish'
+    'GET /auth/{proxy+}','GET /join/{id}','GET /players','GET /problems','GET /suggestions','POST /auth/{proxy+}','POST /problems','POST /suggestions','POST /suggestions/{id}/publish'
   ]);
   assert.ok(t.Outputs.ApiUrl && t.Outputs.DataTableName);
 });

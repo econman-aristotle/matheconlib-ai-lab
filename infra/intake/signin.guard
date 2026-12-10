@@ -1,0 +1,47 @@
+# Preflight stays with API Gateway. The browser may only call from the private site.
+rule exact_site_origin {
+    Resources.Api.Properties.CorsConfiguration {
+        AllowOrigins[0].Ref == "SiteOrigin"
+        AllowOrigins[1] !exists
+        AllowCredentials !exists OR AllowCredentials == false
+        some AllowHeaders[*] == "authorization"
+        some AllowHeaders[*] == "content-type"
+        some AllowMethods[*] == "OPTIONS"
+        some AllowMethods[*] == "POST"
+        some AllowMethods[*] == "GET"
+    }
+}
+
+let routes = Resources.*[ Type == "AWS::ApiGatewayV2::Route" ]
+rule auth_preflight {
+    Resources.AuthRoute.Properties.RouteKey == "GET /auth/{proxy+}"
+    Resources.AuthPostRoute.Properties.RouteKey == "POST /auth/{proxy+}"
+    %routes.Properties.RouteKey != /^(ANY |OPTIONS |\$default$)/
+}
+
+rule retain_research_and_sessions {
+    Resources.Data.DeletionPolicy == "Retain"
+    Resources.Data.UpdateReplacePolicy == "Retain"
+    Resources.AuthData.DeletionPolicy == "Retain"
+    Resources.AuthData.UpdateReplacePolicy == "Retain"
+    Resources.AuthData.Properties.TimeToLiveSpecification.Enabled == true
+    Resources.AuthData.Properties.SSESpecification.SSEEnabled == true
+    Resources.Data.Properties.SSESpecification.SSEEnabled == true
+}
+
+rule isolate_account_access {
+    Resources.AuthFunction.Properties.Environment.Variables {
+        AUTH_TABLE.Ref == "AuthData"
+        DATA_TABLE !exists
+        READER_KEY_PARAM !exists
+        OAUTH_KEY_PARAM.Ref == "GithubOAuthParameter"
+    }
+    Resources.AuthRole.Properties.Policies[*].PolicyDocument.Statement[*] {
+        when Action is_string { Action != /(^\*$|:\*$)/ }
+        when Action is_list { Action[*] != /(^\*$|:\*$)/ }
+        # The only resources allowed here are scoped CloudFormation references
+        # to log groups, the auth table and the two named parameters.
+        Resource is_struct OR Resource is_list
+        when Resource is_list { Resource[*] is_struct }
+    }
+}

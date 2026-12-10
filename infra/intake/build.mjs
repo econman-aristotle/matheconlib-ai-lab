@@ -12,13 +12,22 @@ const param = (value, Description) => ({ Type:'String', Default:value, Descripti
 export function buildTemplate() {
   const source = readFileSync(new URL('./handler.cjs', import.meta.url), 'utf8');
   const auth = readFileSync(new URL('./github-auth.cjs', import.meta.url), 'utf8');
+  // An ANY proxy also receives the browser's OPTIONS request. The Lambda
+  // only serves application methods, so let the HTTP API handle preflight.
+  const signInRoute = method => make('AWS::ApiGatewayV2::Route',{
+    ApiId:ref('Api'),RouteKey:method+' /auth/{proxy+}',Target:sub('integrations/${AuthIntegration}')
+  },{Metadata:{'com.aws.cloudformation.Context':{
+    why:'Send '+method+' authentication requests to the isolated sign-in function.',
+    must:['Leave OPTIONS to the HTTP API so that browser preflight succeeds.']
+  }}});
   const routes = {
     ListProblems:'GET /problems', CreateProblem:'POST /problems', SubmitSuggestion:'POST /suggestions',
     ListSuggestions:'GET /suggestions', PublishSuggestion:'POST /suggestions/{id}/publish', JoinProblem:'GET /join/{id}'
   };
   const template = {
     AWSTemplateFormatVersion:'2010-09-09',
-    Description:'Private EconSolve research briefs and suggested problems. Shared credentials are stored outside the stack.',
+    Description:'Private EconSolve research briefs, suggested problems and GitHub sign-in. Shared credentials are stored outside the stack.',
+    Metadata:{AWSToolsMetrics:{AWSAgentToolkit:'aws-cloudformation@3'}},
     Parameters:{
       SiteOrigin:{Type:'String', Default:'https://main.d1y0ib0adsleqs.amplifyapp.com', AllowedPattern:'^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?$', Description:'Exact HTTPS origin of the password-protected website, without a trailing slash.'},
       ReaderKeyParameter:param('/econsolve/intake/viewer','Name of the preexisting viewer SecureString in Parameter Store.'),
@@ -95,11 +104,12 @@ export function buildTemplate() {
         SourceAccount:ref('AWS::AccountId'),SourceArn:sub('arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*/*/auth/*')}),
       PlayersPermission:make('AWS::Lambda::Permission',{Action:'lambda:InvokeFunction',FunctionName:ref('AuthFunction'),Principal:'apigateway.amazonaws.com',
         SourceAccount:ref('AWS::AccountId'),SourceArn:sub('arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*/GET/players')}),
-      AuthRoute:make('AWS::ApiGatewayV2::Route',{ApiId:ref('Api'),RouteKey:'ANY /auth/{proxy+}',Target:sub('integrations/${AuthIntegration}')}),
+      AuthRoute:signInRoute('GET'),
+      AuthPostRoute:signInRoute('POST'),
       PlayersRoute:make('AWS::ApiGatewayV2::Route',{ApiId:ref('Api'),RouteKey:'GET /players',Target:sub('integrations/${AuthIntegration}')}),
       Stage:make('AWS::ApiGatewayV2::Stage',{
         ApiId:ref('Api'),StageName:'$default',AutoDeploy:true,DefaultRouteSettings:{ThrottlingBurstLimit:12,ThrottlingRateLimit:6}
-      },{DependsOn:[...Object.keys(routes),'InvokePermission','AuthPermission','PlayersPermission','AuthRoute','PlayersRoute']})
+      },{DependsOn:[...Object.keys(routes),'InvokePermission','AuthPermission','PlayersPermission','AuthRoute','AuthPostRoute','PlayersRoute']})
     },
     Outputs:{
       ApiUrl:{Description:'Private intake and GitHub player sign-in API base URL.',Value:att('Api','ApiEndpoint')},
