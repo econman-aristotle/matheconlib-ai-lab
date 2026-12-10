@@ -24,6 +24,8 @@ Positive half-points round up. The open-problem multiplier applies to the alread
 
 The [reference contribution protocol](https://lefttosolve.com/join) freezes a quote when a contributor takes a problem. For direct proofs, the first accepted and merged solution receives the problem's award. A valid counterexample earns the same rate. A claim, an unmerged submission or a replacement proof earns no first-solve credit. The solver of record is the GitHub author of the merged pull request.
 
+The matheconlib submission checker currently asks for a proof of the exact catalogue proposition. General disproofs, shared helper notes and reductions have no submission route in this release. Only a merged, checked direct proof can enter the live points ledger.
+
 For integration, call `quotePoints(problem, at)` on trusted catalogue data and store the result when the contributor claims the problem. Pass a timestamp in milliseconds or an ISO timestamp. Use the stored amount for that claim even if an editor changes the catalogue later. `explainQuote` returns the version, inputs, base, multiplier and total for the audit trail. The scoring module never authenticates authors or verifies a proof.
 
 ## Utility ratings

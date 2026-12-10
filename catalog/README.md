@@ -12,4 +12,11 @@ The [upstream design principles](https://github.com/matheconlib/matheconlib/blob
 
 ## Reproducing the target build
 
-From `lean/`, with the Elan toolchain manager installed, run `lake exe cache get` followed by `lake build Lab.Targets`. The manifest pins the [upstream commit](https://github.com/matheconlib/matheconlib/commit/b158bdd6ad71480e4aafe2709ccdf801fd4bcfc5) and every transitive package. The target code does not push or submit anything to the upstream repository.
+From `lean/`, with the Elan toolchain manager installed, run these commands to fetch the relevant Mathlib cache and build the target statements.
+
+```sh
+lake exe cache get Mathlib.Tactic Mathlib.Basic.Real.Basic Mathlib.Order.Interval.Set.Defs Mathlib.Algebra.BigOperators.Fin Mathlib.Order.Max Mathlib.Order.Defs.LinearOrder
+lake build Lab.Targets
+```
+
+The manifest pins the [upstream commit](https://github.com/matheconlib/matheconlib/commit/b158bdd6ad71480e4aafe2709ccdf801fd4bcfc5) and every transitive package. The target code does not push or submit anything to the upstream repository.

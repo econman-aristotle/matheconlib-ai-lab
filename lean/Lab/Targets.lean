@@ -59,5 +59,5 @@ def mel008 : Prop :=
   ∀ (t c tHat cHat ε : ℝ),
     t - ε ≤ tHat → tHat ≤ t + ε → c - ε ≤ cHat → cHat ≤ c + ε →
     (t - c) - 2 * ε ≤ tHat - cHat ∧ tHat - cHat ≤ (t - c) + 2 * ε
- 
+
 end Lab.Targets

@@ -14,7 +14,7 @@ const requireThat=(ok,message)=>{if(!ok)throw new Error(message)};
 const now=()=>new Date(Math.floor(Date.now()/1000)*1000).toISOString();
 const targetFor=id=>{const t=catalog.find(x=>x.id===id); requireThat(t,'Unknown problem.'); return t;};
 const trustedLean=()=>execFileSync('git',['rev-parse','HEAD:lean'],{cwd:root,encoding:'utf8'}).trim();
-const targetHash=(t,tree)=>createHash('sha256').update(JSON.stringify([t.id,t.leanModule,t.leanName,tree])).digest('hex');
+const targetHash=(t,tree)=>createHash('sha256').update(JSON.stringify([t.id,t.leanModule,t.leanName,t.statement,t.assumptions,tree])).digest('hex');
 const generatedFile=join(root,'lean','LabSubmittedProof.lean');
 async function api(path,method='GET',payload) {
   requireThat(/^[\w.-]+\/[\w.-]+$/.test(repo||'') && !/^matheconlib\//i.test(repo),'Run the pipeline only in an independent lab repository.');
@@ -55,7 +55,8 @@ async function issueEvent(e){
   if(!/^Claim:\s*MEL-/i.test(e.issue.title) && e.action!=='closed')return;
   if(e.action==='closed'){
     if(!(await readLedger()).l.claims.some(c=>c.issue===e.issue.number))return;
-    await updateLedger('Release claim #'+e.issue.number,l=>releaseClaim(l,e.issue.number,now())); return;
+    const closed=new Date(e.issue.closed_at).toISOString();
+    await updateLedger('Release claim #'+e.issue.number,l=>releaseClaim(l,e.issue.number,closed)); return;
   }
   const issue=await api('/issues/'+e.issue.number);
   if(issue.state!=='open')return;
@@ -64,6 +65,12 @@ async function issueEvent(e){
     const meta=parseIssue(issue), t=targetFor(meta.problemId), h=targetHash(t,trustedLean());
     c=await updateLedger('Record claim #'+issue.number,l=>addClaim(l,issue,t,h,now()));
   }catch(error){await comment(issue.number,'The lab could not record this claim. '+error.message);throw error;}
+  // A close event can race a new claim while the ledger branch is being initialized.
+  const latest=await api('/issues/'+issue.number);
+  if(latest.state==='closed'){
+    await updateLedger('Release closed claim #'+issue.number,l=>releaseClaim(l,issue.number,new Date(latest.closed_at).toISOString()));
+    return;
+  }
   await comment(issue.number,'Claim recorded for **'+c.problemId+'**. The locked quote is **'+c.points+' points**. Open your proof pull request before '+c.expiresAt+'. Closing this issue releases the claim. A new issue is required after expiry or release.');
 }
 const prNumber=e=>Number(e.pull_request?.number ?? e.inputs?.pr);
@@ -110,13 +117,26 @@ async function prepare(e){
   requireThat(!info.modified||l.revocations.some(r=>r.problemId===info.problemId),'Replace a solution only after the executive revoked its earlier award.');
   await regularSolution(pr.head.sha,info);
   await writeFile(generatedFile,renderProof(t,info.solution.tactics));
-  await output('head',pr.head.sha); await output('blob',info.blob); await output('hash',h); await output('proof','true');
+  await output('head',pr.head.sha); await output('blob',info.blob); await output('hash',h); await output('merged',String(pr.merged)); await output('proof','true');
+}
+async function status(e){
+  const pr=await pull(e);
+  const commit=e.pull_request?.head?.sha || env.CHECKED_HEAD;
+  if(!sha(commit)||pr.head.sha!==commit)return;
+  const ok=env.VERIFY_RESULT==='success' && env.IS_PROOF==='true';
+  const run=env.GITHUB_RUN_ID;
+  requireThat(/^\d+$/.test(run),'Invalid workflow run.');
+  await api('/statuses/'+commit,'POST',{context:'matheconlib / Lean proof',state:ok?'success':'failure',description:ok?'Lean accepted the pinned statement and allowed axioms.':'Proof or claim validation failed. Open the run for details.',target_url:'https://github.com/'+repo+'/actions/runs/'+run});
 }
 async function award(e){
   const pr=await pull(e), info=await solutionFor(pr);
   requireThat(pr.merged && info && pr.head.sha===env.CHECKED_HEAD && info.blob===env.CHECKED_BLOB,'The merged PR does not match this checked revision.');
   await regularSolution(pr.merge_commit_sha,info);
-  const h=targetHash(targetFor(info.problemId),await treeAt(pr.merge_commit_sha,'lean'));
+  const [file,tree]=await Promise.all([api('/contents/catalog/problems.json?ref='+pr.merge_commit_sha),treeAt(pr.merge_commit_sha,'lean')]);
+  requireThat(file.encoding==='base64' && file.content,'The merged catalog was unavailable.');
+  const mergedTarget=JSON.parse(Buffer.from(file.content,'base64').toString('utf8')).find(t=>t.id===info.problemId);
+  requireThat(mergedTarget,'The merged catalog no longer contains this problem.');
+  const h=targetHash(mergedTarget,tree);
   requireThat(h===env.CHECKED_HASH,'The trusted Lean project changed during merge. Run proof replay against the merged base.');
   const result=await updateLedger('Credit verified proof #'+pr.number,l=>recordAward(l,pr,info,h));
   // Closing a claim is housekeeping. The recorded award is authoritative on retries.
@@ -148,6 +168,7 @@ async function main(mode){
   else if(mode==='prepare')await prepare(e);
   else if(mode==='award')await award(e);
   else if(mode==='moderate')await moderate(e);
+  else if(mode==='status')await status(e);
   else if(mode==='init')await updateLedger('Initialize empty research ledger',()=>{});
   else throw new Error('Unknown pipeline command.');
 }

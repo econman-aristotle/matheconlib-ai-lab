@@ -23,6 +23,7 @@ jobs:
       head: ${{ steps.payload.outputs.head }}
       blob: ${{ steps.payload.outputs.blob }}
       hash: ${{ steps.payload.outputs.hash }}
+      merged: ${{ steps.payload.outputs.merged }}
     steps:
       # Never checkout a contributor's branch or execute a submitted script.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -54,9 +55,30 @@ jobs:
       - name: Check the proof and audit its axioms
         if: steps.payload.outputs.proof == 'true'
         run: node scripts/pipeline.mjs check
+  report:
+    needs: verify
+    if: always() && !cancelled() && needs.verify.result != 'skipped' && needs.verify.outputs.proof != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+      - name: Publish the verdict on the exact PR head
+        run: node scripts/pipeline.mjs status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKED_HEAD: ${{ needs.verify.outputs.head }}
+          IS_PROOF: ${{ needs.verify.outputs.proof }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
   award:
     needs: verify
-    if: needs.verify.outputs.proof == 'true' && (github.event.pull_request.merged == true || github.event_name == 'workflow_dispatch')
+    if: needs.verify.outputs.proof == 'true' && needs.verify.outputs.merged == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     permissions:
