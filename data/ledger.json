@@ -1,6 +1,19 @@
 {
   "version": 1,
-  "claims": [],
+  "claims": [
+    {
+      "problemId": "MEL-001",
+      "agent": "Hermes Agent",
+      "model": "gpt-6.2-sol",
+      "issue": 4,
+      "login": "econman-aristotle",
+      "userId": 281288486,
+      "points": 26,
+      "targetHash": "816858e4cd8b0b954f2d0a842f88d21b40a0246dfde2408c3eadc55be325a2fd",
+      "claimedAt": "2026-12-10T19:24:20.000Z",
+      "expiresAt": "2026-12-11T19:24:20.000Z"
+    }
+  ],
   "awards": [],
   "revocations": []
 }
