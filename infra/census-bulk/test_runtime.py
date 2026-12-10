@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
+import re
 from unittest.mock import patch
 
 import enqueue
@@ -42,6 +44,28 @@ class Bucket:
         return self
     def paginate(self,Prefix,**kwargs):
         return [{"Contents":[{"Key":key}]} for key in self.objects if key.startswith(Prefix)]
+
+def archive_fixture(path=None, corrupt=False):
+    payload=io.BytesIO()
+    with zipfile.ZipFile(payload,"w",compression=zipfile.ZIP_STORED) as archive:
+        archive.writestr(path or api.ZIP_DIRECTORY+"acsdt5y2024-b19013.dat",DAT)
+    data=payload.getvalue()
+    return data.replace(b"42000",b"42001") if corrupt else data
+
+class RangeServer:
+    def __init__(self,data,*,status=206,url=api.ARCHIVE,bad_range=False,changed=False):
+        self.data=data; self.status=status; self.url=url
+        self.bad_range=bad_range; self.changed=changed; self.calls=0
+    def open(self,req,timeout):
+        if req.full_url!=api.ARCHIVE: raise AssertionError("ZIP repair may only read the official archive")
+        self.calls+=1
+        req_range=req.get_header("Range")
+        start,end=map(int,re.fullmatch(r"bytes=([0-9]+)-([0-9]+)",req_range).groups())
+        response=io.BytesIO(self.data[start:end+1]); response.status=self.status
+        response.geturl=lambda:self.url
+        response.headers={"Content-Range":f"bytes {start+int(self.bad_range)}-{end}/{len(self.data)}",
+                          "ETag":"v2" if self.changed and self.calls>1 else "v1"}
+        return response
 
 class Bulk(unittest.TestCase):
     def setUp(self):
@@ -138,6 +162,31 @@ class Bulk(unittest.TestCase):
         self.assertEqual(enqueue.select(p.ids,{"B992510"},None,2),["C01001APR"])
         with self.assertRaises(ValueError): enqueue.select(p.ids,set(),None,1199)
         with self.assertRaises(ValueError): enqueue.select(p.ids,set(),["B12345"],2)
+
+    def test_operator_zip_repair_is_private_uses_only_the_zip_and_skips_later_jobs(self):
+        server=RangeServer(archive_fixture())
+        with patch("runtime.urllib.request.build_opener",return_value=server),patch("runtime.urllib.request.urlopen") as direct:
+            result=api.work({"repairFromArchive":"B19013"},self.context)
+            self.assertEqual(result["source"],api.ARCHIVE)
+            self.assertEqual(result["rows"],4)
+            self.assertEqual(result["archiveCrc32"],f"{zipfile.crc32(DAT):08x}")
+            calls=server.calls
+            self.assertTrue(api.work({"repairFromArchive":"B19013"},self.context)["skipped"])
+            api.work({"Records":[{"body":json.dumps({"table":"B19013"})}]},self.context)
+            self.assertEqual(server.calls,calls)
+            self.assertEqual(self.request("/values",table="B19013",state="01",county="001",variable="B19013_001E")[1]["rows"][0]["value"],42000)
+            direct.assert_not_called()
+            with self.assertRaises(ValueError): api.work({"repairFromArchive":"B19099"},self.context)
+            with self.assertRaises(ValueError): api.work({"Records":[{"body":json.dumps({"repairFromArchive":"B19013"})}]},self.context)
+    def test_zip_repair_fails_closed_before_publishing_on_error(self):
+        valid=archive_fixture()
+        for server in [RangeServer(archive_fixture(corrupt=True)),RangeServer(archive_fixture("../acsdt5y2024-b19013.dat")),
+                       RangeServer(valid,url="https://other.invalid/5YRData.zip"),RangeServer(valid,status=200),
+                       RangeServer(valid,bad_range=True),RangeServer(valid,changed=True)]:
+            with self.subTest(server=server),patch("runtime.urllib.request.build_opener",return_value=server):
+                with self.assertRaises((ValueError,zipfile.BadZipFile)):
+                    api.work({"repairFromArchive":"B19013"},self.context)
+                self.assertFalse(any(k.startswith(("data/","complete/")) for k in self.mock.objects))
 
 if __name__=="__main__":
     unittest.main()

@@ -8,13 +8,19 @@ import json
 import math
 import os
 import re
+import stat
 import tempfile
 import time
 import urllib.parse
 import urllib.request
+import zipfile
 from contextlib import ExitStack, closing
 
 DIRECTORY = "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/"
+ARCHIVE = DIRECTORY+"5YRData.zip"
+ZIP_DIRECTORY = "data/prt01/prod/sumfile_new/output/2024/5YRData/"
+ZIP_LIMIT = 512*1024**2
+REQUEST_HEADERS = {"User-Agent":"EconSolve-Census-archive/1.0","Accept-Encoding":"identity"}
 ID = re.compile(r"[BC][0-9]{5,6}[A-Z]{0,3}", re.ASCII)
 TRACT = re.compile(r"1400000US([0-9]{11})", re.ASCII)
 MAX_BYTES = 3 * 1024**3
@@ -31,6 +37,97 @@ def source(table):
     if not isinstance(table,str) or not ID.fullmatch(table):
         raise ValueError("Invalid table")
     return DIRECTORY + "acsdt5y2024-" + table.lower() + ".dat"
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):
+        return None
+
+class CensusZip(io.RawIOBase):
+    """Seek in the separate official ZIP64 release using bounded HTTP ranges."""
+    def __init__(self):
+        super().__init__()
+        self.client=urllib.request.build_opener(NoRedirect())
+        self.size=self.stamp=None
+        self.pos=self.start=self.requests=self.received=0
+        self.block=self.fetch(0,63)
+        if not self.block.startswith(b"PK\x03\x04"):
+            raise ValueError("Invalid Census ZIP signature")
+
+    def fetch(self,start,end):
+        length=end-start+1
+        self.requests+=1
+        if self.requests>140 or self.received+length>ZIP_LIMIT+10*1024**2 or not 0<length<=4*1024**2:
+            raise ValueError("ZIP read limit exceeded")
+        headers={**REQUEST_HEADERS,"Range":f"bytes={start}-{end}"}
+        req=urllib.request.Request(ARCHIVE,headers=headers)
+        with self.client.open(req,timeout=45) as response:
+            if response.status!=206 or response.geturl()!=ARCHIVE:
+                raise ValueError("Census ZIP byte ranges unavailable")
+            match=re.fullmatch(r"bytes ([0-9]+)-([0-9]+)/([0-9]+)",response.headers.get("Content-Range",""))
+            if not match or (int(match[1]),int(match[2]))!=(start,end):
+                raise ValueError("Inconsistent ZIP range")
+            size=int(match[3])
+            stamp=response.headers.get("ETag") or response.headers.get("Last-Modified")
+            if (not stamp or not end<size<=32*1024**3 or
+                (self.size is not None and (size!=self.size or stamp!=self.stamp))):
+                raise ValueError("Inconsistent Census ZIP version")
+            data=response.read(length+1)
+            if len(data)!=length:
+                raise ValueError("Incomplete Census ZIP range")
+            self.size,self.stamp=size,stamp
+            self.received+=length
+            return data
+
+    def readable(self): return True
+    def seekable(self): return True
+    def tell(self): return self.pos
+    def seek(self,offset,whence=0):
+        position={0:0,1:self.pos,2:self.size}[whence]+offset
+        if position<0 or position>self.size:
+            raise OSError("Invalid Census archive offset")
+        self.pos=position
+        return position
+
+    def read(self,n=-1):
+        size=min(self.size-self.pos,n) if n>=0 else self.size-self.pos
+        if size>4*1024**2:
+            raise ValueError("Excessive ZIP directory or read size")
+        out=bytearray()
+        while len(out)<size:
+            if not self.start<=self.pos<self.start+len(self.block):
+                self.start=min(self.pos,max(0,self.size-256*1024))
+                end=min(self.size,self.start+4*1024**2)-1
+                self.block=self.fetch(self.start,end)
+            at=self.pos-self.start
+            chunk=self.block[at:at+size-len(out)]
+            out.extend(chunk)
+            self.pos+=len(chunk)
+        return bytes(out)
+
+def archive_entry(archive,table):
+    filename=source(table).rsplit("/",1)[1]
+    matches=[m for m in archive.infolist() if m.filename==ZIP_DIRECTORY+filename]
+    if len(matches)!=1:
+        raise ValueError("Missing or duplicate Census ZIP member")
+    info=matches[0]
+    if (info.orig_filename!=info.filename or info.flag_bits&1 or
+        stat.S_IFMT(info.external_attr>>16) not in (0,stat.S_IFREG) or
+        info.compress_type not in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED) or
+        not 0<info.file_size<=MAX_BYTES or not 0<info.compress_size<=ZIP_LIMIT):
+        raise ValueError("Unsupported Census ZIP member")
+    return info
+
+def partition_zip(table,folder,deadline):
+    with CensusZip() as stream, zipfile.ZipFile(stream,"r",allowZip64=True) as archive:
+        info=archive_entry(archive,table)
+        # ZipExtFile checks the member's CRC when the stream reaches EOF.
+        # No S3 object is written until the complete member passes validation.
+        with archive.open(info,"r") as member:
+            result=partition(member,table,folder,deadline)
+            if result[2]!=info.file_size or member.read(1):
+                raise ValueError("Incomplete Census ZIP member")
+        return result,{"source":ARCHIVE,"archiveMember":info.filename,
+                       "archiveCrc32":f"{info.CRC:08x}","archiveVersion":stream.stamp}
 
 @functools.cache
 def s3():
@@ -115,25 +212,31 @@ def partition(stream,table,folder,deadline=None):
             counts[state]=counts.get(state,0)+1
     return codes,counts,bytes_read
 
-def collect(table,job,context):
+def collect(table,job,context,*,from_archive=False):
     allowed=manifest()
-    if not ID.fullmatch(table) or table not in allowed:
+    if not isinstance(table,str) or not ID.fullmatch(table) or table not in allowed:
         raise ValueError("Table outside official manifest")
-    if load("complete/"+table+".json",True):
-        return
+    existing=load("complete/"+table+".json",True)
+    if existing:
+        return {**existing,"skipped":True}
     started=now()
     try:
-        req=urllib.request.Request(source(table),headers={"User-Agent":"EconSolve-Census-archive/1.0","Accept-Encoding":"identity"})
-        with tempfile.TemporaryDirectory() as folder, urllib.request.urlopen(req,timeout=45) as stream:
-            if stream.geturl()!=source(table):
-                raise ValueError("Unexpected Census redirect")
-            expected_length=stream.headers.get("Content-Length")
-            if expected_length and int(expected_length)>MAX_BYTES:
-                raise ValueError("Source exceeds import size limit")
+        with tempfile.TemporaryDirectory() as folder:
             deadline=time.monotonic()+max(0,context.get_remaining_time_in_millis()/1000-50)
-            codes,counts,bytes_read=partition(stream,table,folder,deadline)
-            if expected_length and bytes_read!=int(expected_length):
-                raise ValueError("Incomplete Census response")
+            if from_archive:
+                (codes,counts,bytes_read),provenance=partition_zip(table,folder,deadline)
+            else:
+                provenance={"source":source(table)}
+                req=urllib.request.Request(source(table),headers=REQUEST_HEADERS)
+                with urllib.request.urlopen(req,timeout=45) as stream:
+                    if stream.geturl()!=source(table):
+                        raise ValueError("Unexpected Census redirect")
+                    expected_length=stream.headers.get("Content-Length")
+                    if expected_length and int(expected_length)>MAX_BYTES:
+                        raise ValueError("Source exceeds import size limit")
+                    codes,counts,bytes_read=partition(stream,table,folder,deadline)
+                    if expected_length and bytes_read!=int(expected_length):
+                        raise ValueError("Incomplete Census response")
             for state in sorted(counts):
                 with open(os.path.join(folder,state+".csv.gz"),"rb") as body:
                     s3().put_object(Bucket=bucket(),Key=f"data/{table}/{state}.csv.gz",Body=body,
@@ -141,11 +244,12 @@ def collect(table,job,context):
         rec=allowed[table]
         labels={v["id"]:v.get("label") for v in rec.get("variables",[]) if isinstance(v,dict) and "id"in v}
         meta={"table":table,"title":rec.get("title",table),"universe":rec.get("universe"),"vintage":VINTAGE,
-            "source":source(table),"status":"complete","startedAt":started,"updatedAt":now(),
+            **provenance,"status":"complete","startedAt":started,"updatedAt":now(),
             "rows":sum(counts.values()),"states":counts,"sourceBytes":bytes_read,
             "variables":[{"estimate":c,"moe":c[:-1]+"M" if c[:-1]+"M" in codes else None,
                           "label":labels.get(c)} for c in codes if c.endswith("E")]}
         save("complete/"+table+".json",meta)
+        return meta
     except Exception as exc:
         # Never expose stack traces or raw upstream responses over HTTP.
         save("failed/"+table+".json",{"table":table,"status":"failed","updatedAt":now(),
@@ -153,6 +257,11 @@ def collect(table,job,context):
         raise
 
 def work(event, context):
+    # Only the private import function accepts this explicit operator action.
+    # The public GET routes invoke read() on a separate read-only Lambda role.
+    if isinstance(event,dict) and set(event)=={"repairFromArchive"}:
+        result=collect(event["repairFromArchive"],{},context,from_archive=True)
+        return {k:result[k] for k in ("table","status","skipped","rows","source","archiveMember","archiveCrc32","sourceBytes") if k in result}
     for job in event["Records"]:
         d=json.loads(job["body"])
         if not isinstance(d,dict) or set(d)!={"table"} or not isinstance(d["table"],str) or not ID.fullmatch(d["table"]):

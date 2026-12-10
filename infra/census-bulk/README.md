@@ -2,7 +2,7 @@
 
 This stack is dedicated to the Census Bureau's [2024 five-year table-based summary files](https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/). Only official public Census data and import metadata belong here. The research desk, its secrets, suggestions and owner-posted problems have separate storage and permissions.
 
-The private S3 bucket blocks public access, uses server-side encryption, requires TLS and survives stack deletion. An internal FIFO queue delivers one table per worker invocation. At most two imports run concurrently. Each job has a 15-minute Lambda timeout, a 3 GiB input ceiling, a 150,000-tract ceiling and two receive attempts before dead-lettering. Queue retention is 14 days. There is no scheduler. Imports incur AWS storage, request and compute charges, and the retained bucket continues to incur storage charges after stack removal.
+The private S3 bucket blocks public access, uses server-side encryption, requires TLS and survives stack deletion. An internal FIFO queue delivers one table per worker invocation. At most two queue workers run concurrently. Each job has a 15-minute Lambda timeout, a 3 GiB input ceiling, a 150,000-tract ceiling and two receive attempts before dead-lettering. Queue retention is 14 days. There is no scheduler. Imports incur AWS storage, request and compute charges, and the retained bucket continues to incur storage charges after stack removal.
 
 ## Prepare a release
 
@@ -35,3 +35,15 @@ For an authorized import, add `--submit` to that command. Check `GET /status?tab
 - `python -B infra/census-bulk/enqueue.py --profile codex --status` shows approximate queue and dead-letter queue counts for an operator. Investigate failures in the worker log group and the affected table's status before a bounded retry. A failure marker can be visible while a retry is pending. A completion marker takes precedence over prior failures.
 
 Each worker streams the official pipe-separated table, keeps only exact tract records with `1400000US` followed by 11 digits, retains original data cells in gzip CSV partitions at `data/{table}/{state}.csv.gz` and publishes a completion record only after all partitions are written. Headers use the Census API convention, such as `B19013_001E` for an estimate and `B19013_001M` for its margin of error. Some administrative and allocation tables publish estimates without a margin-of-error column. The read API returns null for those MOEs. It also maps the six [Census special codes](https://www.census.gov/data/developers/data-sets/acs-1year/notes-on-acs-estimate-and-annotation-values.html) to null, including the controlled-estimate MOE flag. It preserves valid zero and negative values. The gzip files retain the original supplied numeric cells. Use the [ACS summary file guide](https://www.census.gov/programs-surveys/acs/data/summary-file.Getting_Started.html) for file definitions and the [atlas methods](../../docs/census-methods.md) for interpretation.
+
+## Recover an unavailable individual table
+
+If the Bureau's individual download is unavailable, the same release is published as [5YRData.zip](https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/5YRData.zip). An AWS operator can ask the import worker to read a single member from that archive. Use the table identifier from the failed status. This operation requires AWS permission to invoke the import Lambda and has no public HTTP route.
+
+For example, save `{"repairFromArchive":"B25061"}` in a local UTF-8 file called `repair.json` and run the following command once.
+
+~~~sh
+aws lambda invoke --function-name econsolve-census-bulk-import --cli-binary-format raw-in-base64-out --payload fileb://repair.json --cli-read-timeout 920 --region us-east-1 --profile codex repair-result.json
+~~~
+
+Check the CLI output for `FunctionError`, then check `/status?table=B25061` for `complete`, the source, and the published row count. A later delivery of the original queue job skips a table that is already complete. Run one repair at a time to limit the load on the Census servers.
