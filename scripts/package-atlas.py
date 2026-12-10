@@ -1,22 +1,33 @@
 """Package an explicit static release and the independently collected public Census archive."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
 import zipfile
 
 STATIC=set('app.js calculator.js index.html intake.js join.txt mark.svg model.js problems.json queue.js reductions.json reductions.js runtime-config.js scoring.js style.css atlas.js atlas.css atlas-worker.js atlas-stats.js census-config.js construction.js construction.css'.split())
+STATIC.update('globe.js globe.css globe-layers.js globe-tools.js globe-tools.css earth-observations.js vendor/maplibre-gl.js vendor/maplibre-gl.css vendor/MAPLIBRE-LICENSE.txt globe-assets/sources.json'.split())
+STATIC.update(f'globe-assets/world/{z}/{x}/{y}.jpg' for z in range(3) for x in range(2**z) for y in range(2**z))
 DATA=set('manifest.json tables.json counties.json gis.json acs2024-tracts.zip tract-boundaries-2024.zip tract-gazetteer-2024.zip'.split())
+DATA.update('globe/'+n for n in ['states.geojson','counties.geojson','places.json','manifest.json'])
 
 def package(site,archive,destination,census,bulk,intake):
     for endpoint in [census,bulk,intake]:
         if not re.fullmatch(r'https://[a-z0-9]+\.execute-api\.us-east-1\.amazonaws\.com',endpoint):
             raise ValueError('Expected a public service endpoint in the deployment region')
-    if {p.name for p in site.iterdir()}!=STATIC: raise ValueError('Unexpected or missing website files')
+    paths=list(site.rglob('*'))
+    if any(p.is_symlink() for p in paths) or {p.relative_to(site).as_posix() for p in paths if p.is_file()}!=STATIC:
+        raise ValueError('Unexpected or missing website files')
     manifest=json.loads((archive/'manifest.json').read_text(encoding='utf-8'))
     if not (manifest['year']==2024 and manifest['tractCount']>80000 and manifest['catalogueTableCount']>=1198):
         raise ValueError('Incomplete ACS archive')
+    if (archive/'globe').is_symlink(): raise ValueError('Unexpected geography directory')
     datafiles=[archive/name for name in sorted(DATA)]
+    globe_info=json.loads((archive/'globe/manifest.json').read_text(encoding='utf-8'))
+    if globe_info['year']!=2024 or globe_info['counts']['counties']!=3235: raise ValueError('Unexpected globe coverage')
+    for n in ['states.geojson','counties.geojson','places.json']:
+        if hashlib.sha256((archive/'globe'/n).read_bytes()).hexdigest()!=globe_info['files'][n]['sha256']: raise ValueError('Globe checksum mismatch')
     censuscounties=set(manifest['counties'])
     geo=json.loads((archive/'gis.json').read_text(encoding='utf-8'))
     county_directory=json.loads((archive/'counties.json').read_text(encoding='utf-8'))

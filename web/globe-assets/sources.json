@@ -1,0 +1,139 @@
+{
+  "layer": "BlueMarble_ShadedRelief_Bathymetry",
+  "source": "NASA Global Imagery Browse Services",
+  "credit": "NASA Earth Observatory, Blue Marble by Reto Stöckli. Terrain and bathymetry include GEBCO data.",
+  "sourceDetails": "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/",
+  "usage": "NASA Earth Observatory requests credit for republication. Original imagery is presented here as scientific map data. No endorsement is implied.",
+  "usagePolicy": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+  "projection": "EPSG:3857",
+  "scheme": "XYZ",
+  "tileSize": 256,
+  "tiles": [
+    {
+      "path": "world/0/0/0.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/0/0/0.jpeg",
+      "bytes": 17819,
+      "sha256": "7579ea34c626c2b3ecf4adca28aa5b076882170fa13ecf3387e74f75b763e90a"
+    },
+    {
+      "path": "world/1/0/0.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/1/0/0.jpeg",
+      "bytes": 17434,
+      "sha256": "3dcea88bde0419d23d9edbeef4ecebc403572dde0a4574e2cc81235b46dd2077"
+    },
+    {
+      "path": "world/1/0/1.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/1/1/0.jpeg",
+      "bytes": 12101,
+      "sha256": "155c3a712dabe4bb852b2f460f2cdff220525e2774fc106aa38c2ff9f57ac9d2"
+    },
+    {
+      "path": "world/1/1/0.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/1/0/1.jpeg",
+      "bytes": 16711,
+      "sha256": "4e2fb6975a7b919baa4d2db2a93572de831e3333c548684a4fda18739d8962c1"
+    },
+    {
+      "path": "world/1/1/1.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/1/1/1.jpeg",
+      "bytes": 12077,
+      "sha256": "dd455727ee6aa486dc3fb7eeae9b8b988dab7fd77c70d9df468d9c5a2a3c03d6"
+    },
+    {
+      "path": "world/2/0/0.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/0/0.jpeg",
+      "bytes": 13415,
+      "sha256": "913e56524d2f1432384f7f2ab700186475e889614b4712691fb8ca4659d37932"
+    },
+    {
+      "path": "world/2/0/1.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/1/0.jpeg",
+      "bytes": 12509,
+      "sha256": "d2d032055a57e9184e85b27c154efbbc9ec84861dc199f3f5491b8a44fcd2fa2"
+    },
+    {
+      "path": "world/2/0/2.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/2/0.jpeg",
+      "bytes": 5217,
+      "sha256": "05ad695d47d0a57bc2469942995008bd75437ff015fdf87a78245588349eb0f8"
+    },
+    {
+      "path": "world/2/0/3.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/3/0.jpeg",
+      "bytes": 11349,
+      "sha256": "137ff6be44ae0c320c89b93b6b10f1837e258f7aa96ffbe7f34bcafb082a86f2"
+    },
+    {
+      "path": "world/2/1/0.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/0/1.jpeg",
+      "bytes": 17949,
+      "sha256": "7702d92753ced563034c729f4d8036c57f78f96e7af4ab6e2d70073dee03626f"
+    },
+    {
+      "path": "world/2/1/1.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/1/1.jpeg",
+      "bytes": 13440,
+      "sha256": "2be939fa27ded37153cb88e99fe4fced5c3c11746692fd881dd533422270b80e"
+    },
+    {
+      "path": "world/2/1/2.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/2/1.jpeg",
+      "bytes": 10910,
+      "sha256": "e5621511903546adca8fc29056e641307ebf8e9b9d617aa531db5590c1d8a25e"
+    },
+    {
+      "path": "world/2/1/3.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/3/1.jpeg",
+      "bytes": 12951,
+      "sha256": "37d7b3c97dae6e6b7ffa6f96f7da82b02b0b651a2c17148f1b5e5f1e3e99294e"
+    },
+    {
+      "path": "world/2/2/0.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/0/2.jpeg",
+      "bytes": 11111,
+      "sha256": "6b760f5b2bc2ba60c09ee307dece00007c009ac47b1fc2ddef86465459f210a5"
+    },
+    {
+      "path": "world/2/2/1.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/1/2.jpeg",
+      "bytes": 18926,
+      "sha256": "1324283651ee56bd421d560ff9cf9f21fbeb5dd554b0336ced34b507d2ee0966"
+    },
+    {
+      "path": "world/2/2/2.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/2/2.jpeg",
+      "bytes": 9613,
+      "sha256": "dbae9283d30a94ee14c29ebc824fee4041ddbc2b22d20755b36d9b448dc0ace2"
+    },
+    {
+      "path": "world/2/2/3.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/3/2.jpeg",
+      "bytes": 8944,
+      "sha256": "8b67dad748c80bc982fbae5706d5787f310a941e92932e7310ba3623cfd13cec"
+    },
+    {
+      "path": "world/2/3/0.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/0/3.jpeg",
+      "bytes": 11349,
+      "sha256": "a9bedd3486de676d281add3760f4b81326d9c5ed6efac7796538d4b5325e3d1a"
+    },
+    {
+      "path": "world/2/3/1.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/1/3.jpeg",
+      "bytes": 15115,
+      "sha256": "beb96cd599fd416d6e6941575b6aeadbcc08748a5953910d5555f5383530d677"
+    },
+    {
+      "path": "world/2/3/2.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/2/3.jpeg",
+      "bytes": 11106,
+      "sha256": "c5505da5d2aa86ae0721210209080cbf7e34529cfd7878bcafefe95a9ae8d143"
+    },
+    {
+      "path": "world/2/3/3.jpg",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/2/3/3.jpeg",
+      "bytes": 11612,
+      "sha256": "02beba3f8ed814edd8523cd9edcef465407d50361eaa41bcc42cf0da14e20646"
+    }
+  ]
+}

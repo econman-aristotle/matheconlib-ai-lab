@@ -18,7 +18,11 @@ test("AWS release contains only public assets and computes its own link base", a
   ].map(([src,dest])=>cp(join(root,src),join(dist,dest))));
   await writeFile(join(dist,"private.txt"),"must be excluded");
   await prepareAwsSite(dist,site);
-  assert.deepEqual((await readdir(site)).sort(),assets.map(a=>a.replace(/\.mjs$/,".js")).sort());
+  async function fileNames(dir,prefix=""){
+    const parts=await readdir(dir,{withFileTypes:true});
+    return (await Promise.all(parts.map(p=>p.isDirectory()?fileNames(join(dir,p.name),prefix+p.name+"/"):prefix+p.name))).flat();
+  }
+  assert.deepEqual((await fileNames(site)).sort(),assets.map(a=>a.replace(/\.mjs$/,".js")).sort());
   const page=await readFile(join(site,"index.html"),"utf8");
   assert.match(page,/src="\.\/app\.js"/);
   const guide=await readFile(join(site,"join.txt"),"utf8");

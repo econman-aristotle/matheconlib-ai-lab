@@ -40,3 +40,5 @@ python scripts/package-atlas.py --site out/aws/site --archive out/census/atlas-d
 ~~~
 
 The stack names are `econsolve-private-intake`, `econsolve-census`, and `econsolve-census-bulk`, respectively. Upload this ZIP to the existing protected branch. Check a county GeoJSON file while signed out, then sign in and verify the same county's map, estimates, and CSV export. GitHub does not host the Census archive or the intake database.
+
+For the globe, run `python scripts/collect-globe.py` with the official inputs listed in [globe data](globe-data.md). Run `python scripts/collect-globe.py --verify-only` before packaging. The renderer, license, and initial NASA imagery tiles are bundled, so opening the globe does not require a global imagery token. The pinned MapLibre distribution can be reproduced with `python scripts/vendor-maplibre.py`.

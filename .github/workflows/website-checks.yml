@@ -28,6 +28,6 @@ jobs:
         with:
           node-version: 24
       - name: Check website, maps and access controls
-        run: node --test test/atlas-*.test.mjs test/census-*.test.mjs test/construction.test.mjs test/aws-build.test.mjs test/intake-*.test.mjs test/pages-privacy.test.mjs
+        run: node --test test/globe*.test.mjs test/atlas-*.test.mjs test/census-*.test.mjs test/construction.test.mjs test/aws-build.test.mjs test/intake-*.test.mjs test/pages-privacy.test.mjs
       - name: Build the static website
         run: npm run build:aws

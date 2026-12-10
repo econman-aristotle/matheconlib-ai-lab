@@ -311,7 +311,7 @@ function discoveryStep(key, title, label) {
 }
 function atlasMarkup() {
   return (
-    '<div class="atlas-hero"><div class="shell"><div class="eyebrow"><span class="rule"></span>Spatial economics</div><h1>Census atlas</h1><p>Explore a county tract by tract. Map an economic indicator, compare neighbors, and download the data behind the map.</p></div></div>' +
+    '<div data-globe hidden></div><div class="atlas-hero"><div class="shell"><div class="eyebrow"><span class="rule"></span>Spatial economics</div><h1>Census atlas</h1><p>Explore a county tract by tract. Map an economic indicator, compare neighbors, and download the data behind the map.</p><p data-globe-fallback role="status"></p></div></div>' +
     '<div class="shell atlas-body"><section class="atlas-config" aria-label="Map selection"><div class="atlas-controls">' +
     "<label>State or territory<select data-state>" +
     selectOptions(STATES, "54") +
@@ -421,6 +421,7 @@ export function mountAtlas(
     $$ = (sel) => [...root.querySelectorAll(sel)];
   const controllers = new Map(),
     life = new AbortController();
+  let globe = null, locationRequest=0, flyOnLoad=false;
   const fresh = (name) => {
     controllers.get(name)?.abort();
     const c = new AbortController();
@@ -451,6 +452,7 @@ export function mountAtlas(
     const el = $("[data-status]");
     el.textContent = text;
     el.classList.toggle("problem", error);
+    globe?.setStatus(text);
   };
   const staticJson = async (path, signal) => {
     let res;
@@ -662,6 +664,7 @@ export function mountAtlas(
     chosen = "";
     activeSelection = null;
     featuresById.clear();
+    globe?.clearData();
     $("[data-output]").hidden = true;
     status(text);
   }
@@ -671,7 +674,7 @@ export function mountAtlas(
       "Selection changed. Choose Draw map to load this county and indicator.",
     );
   };
-  async function draw() {
+  async function draw(fly=false) {
     const selection = getSelection(),
       { state, county, dataset, variable } = selection;
     if (!/^\d{2}$/.test(state) || !/^\d{3}$/.test(county) || !variable) {
@@ -679,6 +682,7 @@ export function mountAtlas(
       return;
     }
     const signal = fresh("map");
+    flyOnLoad=fly;
     busyMap("Loading tract observations and county boundaries…");
     try {
       let featureSet,
@@ -834,6 +838,7 @@ export function mountAtlas(
       scale = getScale(data.features);
     page = 0;
     chosen = "";
+    globe?.setData(data,s,scale,{fly:flyOnLoad});
     $("[data-county-title]").textContent = s.countyName + ", " + s.stateName;
     $("[data-subtitle]").textContent = s.label + " · " + s.title;
     $("[data-map]").innerHTML = shapes.length
@@ -943,6 +948,7 @@ export function mountAtlas(
   }
   function inspect(tid) {
     chosen = featuresById.has(tid) ? tid : "";
+    globe?.select(chosen);
     const f = featuresById.get(chosen),
       shape = shapes.find((x) => x.id === chosen);
     $("[data-tract]").value = chosen;
@@ -1401,7 +1407,7 @@ export function mountAtlas(
     needed();
     void counties(preferred);
   };
-  $("[data-draw]").onclick = () => void draw();
+  $("[data-draw]").onclick = () => void draw(true);
   $("[data-tract]").onchange = (event) => inspect(event.target.value);
   $("[data-map]").onclick = (event) => {
     const p = event.target.closest("[data-shape]");
@@ -1480,8 +1486,35 @@ export function mountAtlas(
   loadManifest();
   void counties("039");
   void draw();
+  async function selectCounty(fips,focus){
+    if(!/^\d{5}$/.test(fips)||life.signal.aborted)return;
+    const seq=++locationRequest,state=fips.slice(0,2),county=fips.slice(2);
+    if(!$("[data-state] option[value='"+state+"']"))return;
+    cancel("map");
+    busyMap("Loading the selected county…");
+    $("[data-state]").value=state;
+    await counties(county);
+    if(life.signal.aborted||seq!==locationRequest||$("[data-state]").value!==state)return;
+    if($("[data-county]").value!==county){
+      status("This county is unavailable for the selected source and year. Choose another release below.",true);return;
+    }
+    await draw(focus);
+  }
+  const fallback=()=>{
+    if(life.signal.aborted)return;
+    $("[data-globe]").hidden=true;
+    $("[data-globe-fallback]").textContent="The 3D globe is unavailable in this browser. You can still explore the tract map and data below.";
+  };
+  void import("./globe.mjs").then(({mountGlobe})=>{
+    if(life.signal.aborted)return;
+    globe=mountGlobe($("[data-globe]"),{onCounty:selectCounty,onTract:inspect,onFallback:fallback,
+      onAnalysis:()=>{const target=$(".atlas-config");target.scrollIntoView({block:"start"});$("[data-state]").focus({preventScroll:true});}});
+    if(data&&activeSelection){globe.setData(data,activeSelection,getScale(data.features),{fly:flyOnLoad});globe.select(chosen);}
+    else globe.setStatus($("[data-status]").textContent);
+  }).catch(fallback);
   return () => {
     life.abort();
+    globe?.destroy();
     for (const c of controllers.values()) c.abort();
     worker?.terminate();
     root.replaceChildren();
