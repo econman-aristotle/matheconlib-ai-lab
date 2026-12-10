@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {indexCatalog} from "../lib/reductions.mjs";
 import { createIntakeClient, searchPublishedResearch } from "../web/intake.mjs";
 import {
   categories, filterQuestions, groupQuestions, matchesQuestion, postBatch,
@@ -13,7 +15,7 @@ const apiBase="https://research.example.test";
 test("question categories, public proof links, text searches and bounded result pages",()=>{
   for(const expected of ["Health economics","Lean formalization","Atlas","Data collection","Independent verification"])
     assert.ok(categories.some(([name])=>name===expected));
-  const catalogue=publicTargets([{id:"MEL-005",title:"<Discounting>",category:"Macroeconomics",summary:"A question about investment."}]);
+  const catalogue=publicTargets(indexCatalog([{id:"MEL-005",title:"<Discounting>",category:"Macroeconomics",summary:"A question about investment."}],[]));
   const html=groupQuestions(catalogue,()=>assert.fail("Not a private brief"));
   assert.match(html,/#problem\/MEL-005/);assert.match(html,/&lt;Discounting&gt;/);
   assert.ok(matchesQuestion(catalogue[0],"investment macro"));
@@ -23,6 +25,38 @@ test("question categories, public proof links, text searches and bounded result 
   assert.equal(filterQuestions(rows,{source:"catalogue"}).count,1);
   assert.equal(filterQuestions(rows,{source:"published"}).count,433);
   assert.equal(filterQuestions(rows,{query:"district 432."}).count,1);
+});
+test("Research Problems lists each proof board target once, including all reduction steps",async()=>{
+  const [roots,reductions]=await Promise.all(["problems","reductions"].map(async name=>
+    JSON.parse(await readFile(new URL("../catalog/"+name+".json",import.meta.url),"utf8"))));
+  const index=indexCatalog(roots,reductions), rows=publicTargets(index);
+  assert.deepEqual(rows.map(row=>row.id),[...index.targets.keys()]);
+  const html=groupQuestions(rows,()=>assert.fail("Public target rendered as a private brief"));
+  for(const id of index.targets.keys()){
+    assert.equal(html.split('href="#problem/'+id+'"').length,2,id);
+  }
+  const ids=opts=>filterQuestions(rows,{...opts,size:rows.length}).items.map(row=>row.id);
+  assert.deepEqual(ids({category:"Lean formalization"}),[...index.targets.keys()]);
+  assert.deepEqual(ids({category:"Econometrics"}),rows.filter(r=>r.topic==="Econometrics").map(r=>r.id));
+  for(const id of ["MEL-801","MEL-802"]){
+    const row=rows.find(row=>row.id===id);
+    assert.equal(row.parentId,"MEL-008");
+    assert.match(groupQuestions([row]),/Reduction step of MEL-008/);
+    for(const query of [id,id.replace("-"," "),id.toLowerCase().replace("-","")]){
+      assert.deepEqual(ids({category:"Econometrics",source:"catalogue",query}),[id]);
+    }
+    assert.equal(filterQuestions(rows,{source:"published",query:id}).count,0);
+  }
+  assert.deepEqual(ids({query:"reduction step"}),[...index.parentOf.keys()]);
+});
+test("new reduction steps also appear when mixed with multiple pages of private briefs",()=>{
+  const child=id=>({id,title:"New task "+id,category:"Econometrics",parentId:"MEL-010",reductionId:"RED-010"});
+  const index=indexCatalog([{id:"MEL-010",title:"Parent result"}],
+    [{id:"RED-010",parentId:"MEL-010",children:[child("MEL-901"),child("MEL-902")]}]);
+  const rows=[...Array.from({length:25},(_,i)=>question(i)),...publicTargets(index)];
+  const result=filterQuestions(rows,{query:"mel 902",category:"Econometrics",page:2});
+  assert.equal(result.count,1);assert.equal(result.page,0);assert.equal(result.items[0].id,"MEL-902");
+  assert.equal(filterQuestions(rows,{source:"published"}).count,25);
 });
 test("private search only includes published results in the current session, and keys stay private",async()=>{
   const replies=[

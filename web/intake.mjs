@@ -131,10 +131,10 @@ export function briefMarkup(item, {queue, joinUrl}) {
 
 // A mounted route owns its requests and DOM. Leaving it aborts pending work. The
 // session survives navigation in this tab and ends on lock or full-page reload.
-export function mountIntake(root, mode, api, {problems=[]}={}) {
+export function mountIntake(root, mode, api, catalogueReady) {
   const executive=mode==="executive", $=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)];
   let controller=new AbortController(),items=[],cursor=null,fetching=false,stopScan=false;
-  let query="",category="",source="",page=0,targets=publicTargets(problems),focusId="";
+  let query="",category="",source="",page=0,targets=null,focusId="";
   const route=location.hash.slice(1).split("/")[1]||"";
   try{if(!executive&&route&&route!=="submit")focusId=decodeURIComponent(route);}catch{/* Ignore a malformed link. */}
   const reset=()=>{
@@ -161,7 +161,9 @@ export function mountIntake(root, mode, api, {problems=[]}={}) {
       '<div class="collection-tools"><button type="button" class="question-link" data-reset>Clear filters</button>'+
       (!executive?'<button type="button" class="question-link" data-topics>Browse categories</button>':"")+
       (api.role?action("refresh","Refresh list","btn-soft")+'<button type="button" class="question-link" data-scan hidden>Search all pages</button>':"")+
-      '</div><p class="list-feedback" role="status"></p><p data-result-summary role="status"></p><div class="brief-list"></div>'+pagination()+
+      '</div><p class="list-feedback" role="status"></p>'+
+      (!executive?'<p data-catalogue-status role="status" hidden></p>':"")+
+      '<p data-result-summary role="status"></p><div class="brief-list"></div>'+pagination()+
       '<button type="button" class="button btn-soft" data-action="more" hidden>Load more</button></section>'+
       '<section class="brief-compose"><div class="eyebrow"><span class="rule"></span>'+(executive?"Owner publishing":"Contributor desk")+
       '</div><h2 id="question-form-title">'+(executive?"Post a problem":"Submit a question")+'</h2><p>'+
@@ -169,9 +171,10 @@ export function mountIntake(root, mode, api, {problems=[]}={}) {
       "The owner reviews your question before deciding whether to share it with invited readers. Keep credentials and identifying details out of the submission.")+'</p>'+
       briefFields(executive)+(executive?batchPanel():"")+'</section></div>'+(!executive?categoryDirectory():"");
   }
-  function records(){return executive?items:[...items,...targets];}
+  function records(){return executive?items:[...items,...(targets??[])];}
   function renderFilters(){
     const names=new Set([...categories.map(([name])=>name),...records().map(row=>categoryName(row.field))]);
+    for(const row of targets??[])if(row.topic)names.add(categoryName(row.topic));
     if(category)names.add(category);
     $("[data-filter-category]").innerHTML='<option value="">All categories</option>'+[...names].map(name=>'<option value="'+e(name)+'">'+e(name)+'</option>').join("");
     $("[data-filter-category]").value=category;
@@ -300,11 +303,17 @@ export function mountIntake(root, mode, api, {problems=[]}={}) {
     };
     if(executive)mountBatch($(".question-batch"),api,signal,err=>handle(err,$(".list-feedback")));
     if(api.role)void loadPage(false,executive?undefined:initial);
-    if(!executive&&!targets.length){
-      fetch("./problems.json",{credentials:"same-origin",signal}).then(response=>response.ok?response.json():[]).then(data=>{
-        if(signal.aborted||!Array.isArray(data))return;
-        targets=publicTargets(data);renderFilters();paint();
-      }).catch(()=>{/* Private intake remains available without the catalogue. */});
+    if(!executive && !targets){
+      const status=$("[data-catalogue-status]");
+      status.hidden=false;message(status,"Loading public proof targets…");
+      catalogueReady.then(index=>{
+        if(signal.aborted)return;
+        targets=publicTargets(index);
+        status.hidden=true;renderFilters();paint();
+      },()=>{
+        if(signal.aborted)return;
+        message(status,"The proof catalogue could not load. Refresh the page to try again. Private briefs are still available with your key.",true);
+      });
     }
   }
   async function unlock(sendDraft=false){

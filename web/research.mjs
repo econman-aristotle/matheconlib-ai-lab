@@ -12,13 +12,16 @@ export const categories = [
 ];
 export const normalize = text => String(text ?? "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g," ");
 export const categoryName = text => categories.find(([name])=>normalize(text)===normalize(name))?.[0] || String(text??"").trim() || "Other research";
+const searchText=text=>normalize(text).replace(/\bmel[\s-]*(?=\d)/g,"mel-");
 export function matchesQuestion(item,query) {
-  const all=normalize([item.title,item.field,item.statement,item.motivation,item.id,item.topic].join(" "));
-  return normalize(query).split(" ").every(word=>all.includes(word));
+  const all=searchText([item.title,item.field,item.statement,item.motivation,item.id,item.topic,
+    item.parentId && "Reduction step of "+item.parentId].join(" "));
+  return searchText(query).split(" ").every(word=>all.includes(word));
 }
-export function publicTargets(problems=[]) {
-  return problems.filter(p=>p?.id&&p.title).map(p=>({
+export function publicTargets(index) {
+  return Array.from(index.targets.values(),p=>({
     id:p.id,title:p.title,field:"Lean formalization",topic:p.category||p.field,
+    parentId:p.parentId,
     statement:p.summary||p.statement||"",source:"catalogue",
   }));
 }
@@ -27,7 +30,9 @@ export function categoryDirectory(){
     categories.map(([name,copy])=>'<button type="button" data-question-category="'+e(name)+'" aria-pressed="false"><strong>'+e(name)+'</strong><span>'+e(copy)+'</span></button>').join("")+'</div></section>';
 }
 export function filterQuestions(records,{query="",category="",source="",page=0,size=12}={}) {
-  const all=records.filter(item=>(!category||normalize(item.field)===normalize(category))&&
+  const selected=normalize(category);
+  const all=records.filter(item=>(!selected||normalize(item.field)===selected||
+    (item.source==="catalogue"&&normalize(item.topic)===selected))&&
     (!source||source===(item.source==="catalogue"?"catalogue":item.status||"published"))&&matchesQuestion(item,query));
   const pages=Math.ceil(all.length/size);
   const current=Math.max(0,Math.min(page,pages-1));
@@ -41,7 +46,8 @@ export function groupQuestions(records,render) {
     grouped.get(name).push(item);
   }
   return [...grouped].map(([name,items])=>'<section class="question-group"><h3>'+e(name)+'</h3>'+
-    items.map(q=>q.source==="catalogue"?'<a class="question-target" href="#problem/'+encodeURIComponent(q.id)+'"><span class="question-kicker">'+e(q.id)+' · Public proof target</span><strong>'+e(q.title)+'</strong><span>'+e(q.topic||"Economics")+' · View proof target →</span></a>':render(q)).join("")+'</section>').join("");
+    items.map(q=>q.source==="catalogue"?'<a class="question-target" href="#problem/'+encodeURIComponent(q.id)+'"><span class="question-kicker">'+e(q.id)+' · '+
+      (q.parentId?'Reduction step of '+e(q.parentId):'Public proof target')+'</span><strong>'+e(q.title)+'</strong><span>'+e(q.topic||"Economics")+' · View proof target →</span></a>':render(q)).join("")+'</section>').join("");
 }
 
 const limits={title:[3,160],field:[1,80],statement:[10,6000],motivation:[0,2000]};

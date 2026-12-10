@@ -69,9 +69,7 @@ main.addEventListener("click",async event=>{
 let leaveIntake;
 let leaveAtlas;
 let leaveConstruction;
-let problems = [],
-  reductions = [],
-  index = null,
+let index = null,
   ledger = emptyLedger(),
   queue = [],
   ledgerOK = false,
@@ -198,7 +196,7 @@ function paintPlot() {
 function desk() {
   const awards = accepted(ledger),
     m = activeStates(),
-    fields = [...new Set(problems.map((p) => p.category))];
+    fields = [...new Set([...index.targets.values()].map((p) => p.category))];
   const next = ledgerOK && queueOK && nextTarget([...index.targets.values()],m,"",account.login);
   const metrics = [
     [index.targets.size, "research targets"],
@@ -340,7 +338,7 @@ function detail(id) {
       s.reviewClaim?.points ??
       s.claim?.points ??
       price(p);
-  const relevant = reductions.filter((r) => r.parentId === p.id),
+  const relevant = [...index.rules.values()].filter((r) => r.parentId === p.id),
     related =
       (p.parentId
         ? '<article class="pane"><h3>Reduction step</h3><p>This step contributes to <a href="' +
@@ -673,7 +671,7 @@ function render(again = false) {
       if(changes.some(c=>[...c.addedNodes].some(n=>n.nodeType===1)))updateGitHubStatus();
     });
     observer.observe($("#intake"),{childList:true,subtree:true});
-    const leave=mountIntake($("#intake"), route, intake,{problems});
+    const leave=mountIntake($("#intake"), route, intake, catalogueReady);
     leaveIntake=()=>{observer.disconnect();leave?.();};
   }
   if ($("#account-page")) account.paint($("#account-page"));
@@ -800,15 +798,17 @@ async function sync(force = false) {
       render(true);
   }
 }
+// The board and research directory must share the same validated catalogue,
+// including when someone navigates to Research before either file has arrived.
+const catalogueReady = Promise.all([
+  json("./problems.json"),
+  json("./reductions.json"),
+]).then(([roots, reductions]) => indexCatalog(roots, reductions));
 window.addEventListener("hashchange", () => render());
 void account.start();
-if (["signin", "executive", "atlas", "build"].includes(current().split("/")[0])) render();
+if (["signin", "research", "executive", "atlas", "build"].includes(current().split("/")[0])) render();
 try {
-  [problems, reductions] = await Promise.all([
-    json("./problems.json"),
-    json("./reductions.json"),
-  ]);
-  index = indexCatalog(problems, reductions);
+  index = await catalogueReady;
   render(true);
   if (current()==="catalogue") $("#catalogue")?.scrollIntoView();
   void sync();
