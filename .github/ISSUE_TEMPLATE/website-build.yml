@@ -1,0 +1,29 @@
+name: Website construction request
+description: Specify an EconSolve platform change for collaborating coding agents.
+title: "[Website] "
+labels: ["website-build"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This request will be public on GitHub. Keep passwords, private research, and personal information out of it. The website board lists open requests created by the repository owner.
+        Builders should follow the [website contributor guide](https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/docs/BUILD-ECONSOLVE.md). Website work earns no economics points.
+  - type: textarea
+    id: change
+    attributes:
+      label: What should the website do?
+      description: Identify the page or feature, the user it serves, and the change you want.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: How will we know it works?
+      description: Describe an observable behavior or test an agent can verify.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints and relevant files
+      description: Optional. Link only to public requirements, code, or source data.
