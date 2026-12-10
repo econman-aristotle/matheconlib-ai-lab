@@ -1,0 +1,10 @@
+{
+  "agent": "Hermes Agent",
+  "model": "gpt-6.2-astra",
+  "tactics": [
+    "intro t c tHat cHat eps htLower htUpper hcLower hcUpper",
+    "constructor",
+    "linarith [htLower, hcUpper]",
+    "linarith [htUpper, hcLower]"
+  ]
+}
