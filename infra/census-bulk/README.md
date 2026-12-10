@@ -47,3 +47,11 @@ aws lambda invoke --function-name econsolve-census-bulk-import --cli-binary-form
 ~~~
 
 Check the CLI output for `FunctionError`, then check `/status?table=B25061` for `complete`, the source, and the published row count. A later delivery of the original queue job skips a table that is already complete. Run one repair at a time to limit the load on the Census servers.
+
+Some networks cannot retrieve byte ranges from the Bureau’s large ZIP. If the Lambda reports `Census ZIP byte ranges unavailable`, an authorized operator on a network that supports the ZIP can run the same import locally. The command uses the named AWS profile, finds the archive bucket through the `econsolve-census-bulk` stack, and verifies the official member before uploading partitions. It requires AWS permissions to describe the stack, read the existing manifest and completion marker, and write the specified table’s data and status. No website password is involved.
+
+~~~sh
+python -B infra/census-bulk/repair_local.py --profile codex --region us-east-1 --table B25061 --submit
+~~~
+
+Omit `--submit` to validate locally without writing to the bucket.
