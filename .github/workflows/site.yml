@@ -1,4 +1,4 @@
-name: Publish research desk
+name: Publish public address redirect
 on:
   push:
     branches: [main]
@@ -8,7 +8,7 @@ concurrency:
   group: publish-pages
   cancel-in-progress: false
 jobs:
-  build:
+  check-app:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -20,11 +20,24 @@ jobs:
         with:
           node-version: 24
       - run: npm test && npm run build
-      - name: Forward the existing Pages address to the AWS research desk
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test test/pages-privacy.test.mjs
+      - name: Create the redirect in an empty temporary directory
+        id: handoff
         run: node scripts/pages-entry.mjs
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: dist
+          path: ${{ steps.handoff.outputs.directory }}
   publish:
     needs: build
     runs-on: ubuntu-latest
