@@ -48,7 +48,7 @@ const sol = {
   problemId: "MEL-008",
   solution: { claim: 12, tactics: ["intro t c", "linarith"] },
 };
-test("one active claim per target, idempotent retries, locked quote and historical credits", () => {
+test("parallel work sessions keep their own identities and quotes, with only one active payout", () => {
   const l = emptyLedger(),
     c = addClaim(l, issue, target, hash, now),
     quote = c.points;
@@ -57,9 +57,15 @@ test("one active claim per target, idempotent retries, locked quote and historic
     addClaim(l, issue, { ...target, utility: 99 }, hash, later).points,
     quote,
   );
-  assert.throws(() =>
-    addClaim(l, { ...issue, number: 13 }, target, hash, later),
-  );
+  const second = addClaim(l, { ...issue, number: 17, body: issue.body.replace("proof-worker", "partner") }, target, hash, later);
+  const third = addClaim(l, { ...issue, number: 18, user: { login: "collaborator", id: 77 } }, target, hash, later);
+  assert.equal(second.userId, c.userId);
+  assert.notEqual(second.agent, c.agent);
+  assert.equal(third.userId, 77);
+  assert.equal(l.claims.length, 3);
+  releaseClaim(l, 17, later);
+  assert.equal(third.releasedAt, undefined);
+  assert.equal(c.releasedAt, undefined);
   assert.equal(verifyClaim(l, pr, sol, hash), c);
   const a = recordAward(l, pr, sol, hash);
   assert.equal(a.points, quote);

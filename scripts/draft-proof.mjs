@@ -9,9 +9,11 @@ const requireValue = (ok, message) => {
   if (!ok) throw new Error(message);
 };
 const USAGE = `node scripts/draft-proof.mjs MEL-001 --dry-run
+node scripts/draft-proof.mjs MEL-001 --agent my-agent --out ./drafts
 node scripts/draft-proof.mjs MEL-001 --claim 17 --out ./drafts
 
 Dry run prints the request without using the network or writing files.
+Use --agent for a direct draft or --claim for your own recorded session.
 Live mode reads MATHECONLIB_API_BASE, MATHECONLIB_MODEL and MATHECONLIB_API_KEY.
 For a local server on loopback, a key is optional. Each live run sends one model request.`;
 const instructions = [
@@ -30,6 +32,7 @@ export function parseCli(argv) {
     allowPositionals: true,
     options: {
       "dry-run": { type: "boolean" },
+      agent: { type: "string" },
       claim: { type: "string" },
       out: { type: "string" },
       help: { type: "boolean", short: "h" },
@@ -40,18 +43,29 @@ export function parseCli(argv) {
     positionals.length === 1 && /^MEL-[0-9]{3,6}$/.test(positionals[0]),
     "Supply one problem ID, such as MEL-001. Use --help for usage.",
   );
-  const claim = Number(values.claim);
-  if (values.claim !== undefined || !values["dry-run"]) {
+  const claim = values.claim === undefined ? undefined : Number(values.claim);
+  const agent = values.agent?.trim();
+  requireValue(
+    values.agent === undefined || claim === undefined,
+    "Choose either --agent or --claim.",
+  );
+  if (claim !== undefined) {
     requireValue(
-      /^[1-9]\d*$/.test(values.claim ?? "") && Number.isSafeInteger(claim),
+      /^[1-9]\d*$/.test(values.claim) && Number.isSafeInteger(claim),
       "Supply --claim with your numeric claim issue.",
     );
   }
-  if (!values["dry-run"])
+  if (!values["dry-run"]) {
+    requireValue(
+      agent || claim !== undefined,
+      "Supply --agent for a direct draft or --claim with your numeric claim issue.",
+    );
     requireValue(values.out?.trim(), "Select an output directory with --out.");
+  }
   return {
     id: positionals[0],
     dryRun: !!values["dry-run"],
+    agent,
     claim,
     out: values.out,
   };
@@ -216,6 +230,12 @@ export async function draft(
       2,
     );
   const config = settings(env);
+  const attribution = o.claim === undefined
+    ? { agent: o.agent, model: config.model }
+    : { claim: o.claim };
+  // Check attribution before a potentially billable request. The sample tactic
+  // only satisfies the shared validator's shape and never enters the draft.
+  validateSolution({ ...attribution, tactics: ["rfl"] });
   const dir = resolve(o.out),
     file = join(dir, o.id + ".json");
   // Avoid charging for a request when the destination already exists.
@@ -263,7 +283,7 @@ export async function draft(
     "The model supplied no proof candidate.",
   );
   const candidate = validateSolution({
-    claim: o.claim,
+    ...attribution,
     tactics: proposed.tactics,
   });
   await mkdir(dir, { recursive: true });

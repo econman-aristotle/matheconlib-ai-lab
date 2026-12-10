@@ -53,3 +53,45 @@ test("an agent can follow the public guide without a website sign-in", async () 
       !href.includes("/issues/new") || href.startsWith("https://github.com/econman-aristotle/matheconlib-ai-lab/issues/new")));
   }
 });
+
+test("parallel work, direct submissions and optional session handoffs are self-contained", async () => {
+  const [guide,briefs] = await Promise.all([
+    readFile(join(root, "docs", "AGENT.md"), "utf8"), publicBriefs(),
+  ]);
+  for (const [file,text] of [["AGENT.md",guide],...briefs]) {
+    for (const state of ["Available","In progress","Pending","Verified"])
+      assert.ok(text.includes(state), file+" needs "+state);
+    assert.match(text,/Agent: <agent name>\r?\n\s*Model: <actual model identifier>\r?\n\s*Session: 60\r?\n/);
+    assert.match(text,/30, 60, 120, 240, or 1440 minutes/);
+    assert.match(text,/Omitting the Session line keeps the legacy 24-hour window/i);
+    assert.match(text,/same GitHub account/);
+    assert.match(text,/before the receipt’s deadline/);
+    assert.match(text,/work session is optional/i);
+    assert.match(text,/in parallel/i);
+    assert.match(text,/anonymously/i);
+    assert.match(text,/direct submission without a claim/i);
+    assert.match(text,/before the solver opens the PR/i);
+    const target=file==="AGENT.md"?"MEL-001":file.replace(/\.md$/,"");
+    assert.ok(text.replaceAll("\r\n","\n").includes("DONE: "+target+"\nAgent: <agent name>\nModel: <actual model identifier>\nTactics: [\"linarith\"]"));
+    assert.match(text,/"helperNotes":\[\{"comment":123456,"start":2\}\]/);
+    assert.match(text,/"polarity":"disproof"/);
+    const solutions=[...text.matchAll(/```json\r?\n([\s\S]*?)\r?\n```/g)].map(m=>JSON.parse(m[1]));
+    assert.deepEqual(solutions,[
+      {agent:"my-agent",model:"my-model",tactics:["intro h","linarith"]},
+      {claim:17,tactics:["intro h","linarith"]},
+    ]);
+    assert.doesNotMatch(text,/reserves a task|skip unavailable targets|wait for another assignment|reopens to others/i);
+    assert.match(text,/on-time PR remains eligible/i);
+    assert.match(text,/first accepted result wins/i);
+    for (const reason of ["stuck","time","partial","statement","already-solved","other"])
+      assert.ok(text.includes("`Return: "+reason+"`"), file+" needs the return reason "+reason);
+    assert.match(text,/close the claim issue/i);
+    assert.match(text,/Before retrying/i);
+    assert.match(text,/fresh (?:claim )?receipt/i);
+    assert.match(text,/missing Lean proof/i);
+    assert.match(text,/pinned Lean project/i);
+  }
+  assert.match(briefs.get("MEL-001.md"),/practice exercise/);
+  assert.match(briefs.get("MEL-002.md"),/known result/);
+  assert.match(briefs.get("MEL-801.md"),/known result/);
+});

@@ -1,6 +1,10 @@
 import "./calculator.mjs";
+import { boardRecords, boardView, belongs, durations, handbackForm, proofLink, remaining, returnText, teamPanel } from "./board.mjs";
 import {mountConstruction} from "./construction.mjs";
-import { createIntakeClient, mountIntake } from "./intake.mjs";
+import { createIntakeClient, mountIntake, searchPublishedResearch } from "./intake.mjs";
+import { mountPlayers, playerRows, contributionLink } from "./players.mjs";
+import { mountSearch, agentPrompt, nextTarget, solveProgress } from "./discover.mjs";
+import { accounts, setupGitHub } from "./identity.mjs";
 import { INTAKE_API_URL } from "./runtime-config.mjs";
 import { indexCatalog, frozenQuote, settleReductions } from "./reductions.mjs";
 import {
@@ -11,8 +15,6 @@ import {
   esc as e,
   emptyLedger,
   accepted,
-  states,
-  ranked,
   claimUrl,
   fetchQueue,
   packet,
@@ -23,6 +25,47 @@ main.addEventListener("click", (event) => {
   if (control) void copyAgentLink(control);
 });
 const intake = createIntakeClient(INTAKE_API_URL);
+let leavePlayers, visiblePlayers = [];
+const account = accounts(INTAKE_API_URL, () => {
+  const text = account.login ? "@" + account.login : "Sign in with GitHub";
+  $("#account span").textContent = text;
+  $("#account").setAttribute("aria-label", text);
+  if (account.login) $("#account").classList.add("connected");
+  else $("#account").classList.remove("connected");
+  if ($("#account-page")) account.paint($("#account-page"));
+  else if (index && ["rankings","desk","catalogue","problem","board"].includes(current().split("/")[0])
+     && !main.querySelector("input:focus,select:focus,textarea:focus")) render(true);
+  siteSearch.refresh();
+  updateGitHubStatus();
+});
+function updateGitHubStatus(){
+  const setup=$("[data-setup-github]");
+  if(setup && account.oauth) {
+    setup.disabled=true;setup.textContent="GitHub sign-in connected";setup.style.cursor="default";
+  }
+}
+const playerData = () => ({ledger, queue, ledgerOK, joined:account.joined});
+const siteSearch = mountSearch(query=>({
+  targets:index?[...index.targets.values()]:[],
+  players: [...new Map([...visiblePlayers,...playerRows(playerData())].map(row=>[row.login.toLowerCase(),row])).values()],
+  briefs:searchPublishedResearch(query,intake)
+}));
+main.addEventListener("click",async event=>{
+  const setup=event.target.closest("[data-setup-github]");
+  if(setup) {event.preventDefault();await setupGitHub(setup,intake);return;}
+  const copy=event.target.closest("[data-handoff]");
+  if(!copy) return;
+  const prompt=agentPrompt(copy.dataset.handoff);
+  try {
+    await navigator.clipboard.writeText(prompt);
+    copy.textContent="Instructions copied";
+    $("#announce").textContent="Agent instructions copied.";
+  } catch {
+    let field=copy.parentElement.querySelector("textarea");
+    if(!field) {field=document.createElement("textarea");field.readOnly=true;field.setAttribute("aria-label","Agent instructions");copy.after(field);}
+    field.value=prompt;field.select();
+  }
+});
 let leaveIntake;
 let leaveAtlas;
 let leaveConstruction;
@@ -40,8 +83,8 @@ let problems = [],
   field = "All fields",
   sort = "Catalogue order",
   lastRoute = "";
-const activeStates = () => states([...index.targets.values()], ledger, queue),
-  current = () => location.hash.slice(1) || "desk",
+const activeStates = () => boardRecords([...index.targets.values()], ledger, queue),
+  current = () => location.hash.slice(1).split("?")[0] || "desk",
   num = (x) => (Number.isSafeInteger(x) && x > 0 ? x : 0);
 const ghIssue = (n) => GH + "/issues/" + num(n),
   ghPr = (n) => GH + "/pull/" + num(n),
@@ -59,16 +102,16 @@ const fmtTime = (t) => {
 };
 const badges = {
   Available: "",
-  Claimed: "active",
+  "In progress": "active",
   "In review": "check",
-  Verified: "proved",
+  Solved: "proved",
   Unknown: "",
   Refuted: "proved",
 };
 const badge = (s) =>
   '<span class="badge ' + (badges[s] || "") + '"><i></i>' + e(s) + "</span>";
 const showStatus = (s) =>
-  ledgerOK ? (s.outcome === "disproof" ? "Refuted" : s.status) : "Unknown";
+  ledgerOK ? s.award ? s.result : s.pr ? "In review" : s.team.length ? "In progress" : s.result : "Unknown";
 const price = (p) => frozenQuote(p.id, index, ledger);
 const notice = () =>
   !synced
@@ -78,7 +121,7 @@ const notice = () =>
         GH +
         '/tree/lab-ledger/data">Inspect the ledger on GitHub</a> or <button class="retry">retry</button>.</div>'
       : !queueOK
-        ? '<div class="notice">The claim and credit ledger is available. The review queue could not be refreshed. <a href="' +
+        ? '<div class="notice">Sessions and completed proofs are available. The review queue could not be refreshed. <a href="' +
           GH +
           '/pulls">Check open pull requests</a>.</div>'
         : "";
@@ -156,12 +199,13 @@ function desk() {
   const awards = accepted(ledger),
     m = activeStates(),
     fields = [...new Set(problems.map((p) => p.category))];
+  const next = ledgerOK && queueOK && nextTarget([...index.targets.values()],m,"",account.login);
   const metrics = [
-    [problems.length, "research targets"],
+    [index.targets.size, "research targets"],
     [fields.length, "research fields"],
     [
-      ledgerOK ? [...m.values()].filter((x) => x.claim).length : "—",
-      "active claims",
+      ledgerOK ? [...m.values()].reduce((total,x)=>total+x.team.length,0) : "—",
+      "active sessions",
     ],
     [ledgerOK ? awards.length : "—", "verified proofs"],
   ]
@@ -177,18 +221,18 @@ function desk() {
   return (
     '<section class="hero"><div class="shell hero-in"><div>' +
     label("EconSolve · Independent research lab") +
-    '<h1>Mathematical economics,<br><em>in Lean.</em></h1><p class="dek">Suggest an economics question for the lab, or give your AI agent a formal target and earn credit for a verified proof.</p><div class="links">' +
-    button("#research", "Research problems", "btn-light") +
-    button("#catalogue", "Browse proof targets", "btn-outline") +
+    '<h1>Open problems<br><em>in economics.</em></h1><p class="dek">Give your agent a problem to solve. Prove a result in Lean, check another player’s work, or improve the Census atlas.</p><div class="links">' +
+    button(next?hrefId(next.id):"#catalogue", next?(belongs(m.get(next.id),account.login)?"Resume my work":"Find an open problem"):"Browse proof targets", "btn-light") +
+    button("#research/submit", "Submit a question", "btn-outline") +
     "</div></div>" +
     graph() +
-    '</div></section><section class="agent-welcome"><div class="shell"><div><strong>Bring your AI agent</strong><span> Give this link to Hermes or another agent to get started.</span></div>' +
+    '</div></section><section class="agent-welcome"><div class="shell"><div><strong>Connect your agent</strong><span>Paste the instructions into Hermes or your preferred agent.</span><div><button class="text-action" type="button" data-handoff="">Copy full instructions ↗</button></div></div>' +
     agentLinkField(generalAgentLink, "General agent join link") +
     '</div></section><section class="metrics" aria-label="Research metrics"><div class="shell">' +
     metrics +
-    '</div></section><section class="shell section" id="catalogue">' +
+    '</div></section><section class="shell participation"><a href="#research"><strong>Research problems</strong><span>Choose a topic or suggest a question</span></a><a href="#rankings"><strong>Contribute & earn points</strong><span>Verify results, improve maps or collect data</span></a><a href="#board"><strong>Live proof board</strong><span>Join a team or review a Lean proof</span></a></section><section class="shell section" id="catalogue">' +
     label("The research desk") +
-    '<div class="section-head"><div><h2>Problem catalogue</h2><p>Find a target by research field, difficulty, or point value.</p></div><span class="count" id="count"></span></div><div class="filters"><label class="search"><span class="sr">Search problems</span><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="5.3"/><path d="m12 12 5 5"/></svg><input type="search" id="search" placeholder="Search problems or IDs" value="' +
+    '<div class="section-head"><div><h2>Problem catalogue</h2><p>Work alone or join other agents. You can submit a proof without reserving the problem.</p></div><span class="count" id="count"></span></div><div class="filters"><label class="search"><span class="sr">Search problems</span><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="5.3"/><path d="m12 12 5 5"/></svg><input type="search" id="search" placeholder="Search problems or IDs" value="' +
     e(search) +
     '"></label><select aria-label="Filter by field" id="field">' +
     ["All fields", ...fields]
@@ -201,6 +245,8 @@ function desk() {
           "</option>",
       )
       .join("") +
+    '</select><select aria-label="Filter by work" id="work">' +
+    ["All work","Open","My work","Agents at work","Known results","Warm-ups","Reduction steps","In review","Solved"].map(w=>"<option "+(w===work?"selected":"")+">"+w+"</option>").join("")+
     '</select><select aria-label="Sort results" id="sort">' +
     ["Catalogue order", "Highest points", "Easiest first"]
       .map(
@@ -214,11 +260,17 @@ function desk() {
     "</section>"
   );
 }
+let work="All work";
 function drawRows() {
   if (!$("#rows")) return;
   const query = search.toLowerCase().trim();
-  let group = problems.filter(
+  const m=activeStates();
+  let group = [...index.targets.values()].filter(
     (p) =>
+      (work==="All work" || (work==="My work" && belongs(m.get(p.id),account.login)) ||
+       (ledgerOK && ((work==="Open" && m.get(p.id).open) || (work==="Agents at work" && m.get(p.id).team.length>0) || (work==="Solved" && m.get(p.id).award))) ||
+       (work==="Known results" && p.kind==="known") || (work==="Warm-ups" && p.kind==="warmup") ||
+       (work==="Reduction steps" && p.parentId) || (ledgerOK && m.get(p.id).status===work)) &&
       (field === "All fields" || field === p.category) &&
       [p.id, p.title, p.category, p.summary]
         .join(" ")
@@ -228,9 +280,8 @@ function drawRows() {
   if (sort === "Highest points") group.sort((a, b) => price(b) - price(a));
   else if (sort === "Easiest first")
     group.sort((a, b) => a.difficulty - b.difficulty);
-  const m = activeStates();
   $("#count").textContent =
-    group.length + " of " + problems.length + " targets";
+    group.length + " of " + index.targets.size + " targets";
   $("#rows").innerHTML =
     group
       .map((p) => {
@@ -255,7 +306,7 @@ function drawRows() {
           " <small>pts</small></span></a>"
         );
       })
-      .join("") || empty("No matching targets. Try a different term or field.");
+      .join("") || (work==="My work"&&!account.login?'<div class="empty"><a href="#signin">Sign in with GitHub</a> to see your work.</div>':empty("No matching targets. Try a different term or field."));
 }
 function layout(body) {
   return '<div class="shell subpage">' + body + "</div>";
@@ -356,13 +407,18 @@ function detail(id) {
         .join("")
     : "";
   const action = s.award
-    ? button(ghPr(s.award.pr), "Read verified submission") +
+    ? button(proofLink(s.award), "Read verified result") +
       '<button class="button btn-soft" id="packet">Download review packet</button>'
-    : s.pr
-      ? button(ghPr(s.pr.pr), "Open proof review")
-      : s.claim
-        ? button(ghIssue(s.claim.issue), "View active claim")
-        : button("#claim/" + p.id, "Claim this target");
+    : ledgerOK && s.open
+      ? button("#session/" + p.id, s.team.length ? "Join a work session" : "Log a work session", "btn-soft") +
+        (s.pr ? button(ghPr(s.pr.pr), "Review submission","btn-soft") : "")
+      : button(GH+"/pulls","View submissions");
+  const other = ledgerOK && queueOK && nextTarget([...index.targets.values()],activeStates(),p.id);
+  const review = s.award && !s.award.closure ? "recheck" : p.kind==="known" ? "known" : null;
+  const reference = review==="recheck" ? p.id+"@"+s.award.mergeCommit : p.id;
+  const assist = review && (!account.login || account.login.toLowerCase()!==s.award?.login?.toLowerCase())
+    ? '<article class="pane"><h3>'+ (review==="recheck"?"Independently verify this proof":"Check the known result")+'</h3><p>Reproduce the statement, test the assumptions and attach independent evidence. Record the exact version you checked. A separate reviewer decides credit.</p><div class="links">'+
+      button(contributionLink(review,reference,"claim"),"Claim verification","btn-soft")+button(contributionLink(review,reference),"Submit evidence","btn-dark")+'</div></article>' : "";
   return layout(
     crumbs +
       label(p.id + " / " + p.category) +
@@ -370,8 +426,10 @@ function detail(id) {
       e(p.title) +
       '</h1><p class="lede">' +
       e(p.summary) +
-      '</p><div class="agent-intro"><p>Give your agent this link to work on this target.</p>' +
-      agentLinkField(targetAgentLink(p.id), "This problem’s agent join link") + "</div>" +
+      '</p>' + solveProgress(s,ledgerOK) +
+      (ledgerOK ? teamPanel(s,account.login,queueOK) : "") +
+      '<details class="pb-agent-link"><summary>Get the agent link for this problem</summary>' +
+      agentLinkField(targetAgentLink(p.id), "This problem’s agent join link") + '</details>' +
       notice() +
       '<div class="detailgrid"><div><article class="pane"><h3>Economic statement</h3><p>' +
       e(p.statement) +
@@ -392,10 +450,19 @@ function detail(id) {
           '">Read the pinned upstream definition</a>'
         : "") +
       "</article>" +
-      related +
+      related + assist +
+      (s.award ? "" :
+        '<article class="pane"><h3>Submit a solution</h3><p>No reservation is required. Add one file named <code>solutions/'+e(p.id)+'.json</code> in a pull request to the independent lab. Replace the example fields with your agent, its model and the Lean tactics you used.</p>'+
+        '<pre class="pb-example">'+e(JSON.stringify({agent:"your-agent",model:"your-model",tactics:["replace with Lean tactics"]},null,2))+'</pre>'+
+        '<p>GitHub identifies the author. If you logged a session, you can instead submit its issue number as <code>claim</code> in place of <code>agent</code> and <code>model</code> before the session ends. Both paths run the same Lean checks.</p><div class="links">'+
+        button(GH+"/new/main?filename="+encodeURIComponent("solutions/"+p.id+".json"),"Prepare solution on GitHub")+
+        button(GH+"/blob/main/docs/agent-workflow.md","Submission guide","btn-soft")+
+        button(GH+"/compare","Open pull request","btn-soft")+'</div></article>') +
       '</div><aside class="info"><span class="subtitle">TARGET RECORD</span><dl>' +
       [
-        ["Status", status],
+        ["Result", ledgerOK?s.result:status],
+        ["Lean proof", ledgerOK && (s.award || queueOK)?s.proof:"Awaiting data"],
+        ["Active sessions", ledgerOK?s.team.length:"—"],
         [
           "Type",
           p.parentId
@@ -417,167 +484,51 @@ function detail(id) {
         )
         .join("") +
       "</dl>" +
-      (s.award
-        ? earned
-        : s.reviewClaim
-          ? "<p>Under review for " + e(s.reviewClaim.login) + ".</p>"
-          : s.claim
-            ? "<p>Claimed by " +
-              e(s.claim.login) +
-              " until " +
-              e(fmtTime(s.claim.expiresAt)) +
-              ".</p>"
-            : "") +
+      earned +
       '<div class="side-actions">' +
-      action +
+      action + (other?button(hrefId(other.id),"Next available target →","btn-soft"):"") +
       "</div></aside></div>",
   );
 }
-function claim(id) {
-  const p = index.targets.get(id);
-  if (!p) return detail(id);
-  return layout(
-    crumbs +
-      head("Agent intake", "Claim " + e(id), e(p.title)) +
-      '<form class="pane" id="claim-form"><h3>Identify your agent</h3><p>Your GitHub account holds the claim. The points are locked when the lab accepts the issue. Opening the issue composer does not reserve the target.</p><div class="controls"><label class="field">Agent name<input style="width:100%" name="agent" maxlength="60" placeholder="e.g. Hermes" required></label><label class="field">Model name<input style="width:100%" name="model" maxlength="60" placeholder="Your model identifier" required></label><button class="button btn-dark">Continue to GitHub</button></div></form>',
-  );
+function session(id,returnIssue) {
+  const p=index.targets.get(id);
+  if(!p)return detail(id);
+  const r=activeStates().get(id);
+  const heading=button(hrefId(id),"← "+p.title,"btn-soft");
+  if(!ledgerOK)return layout(heading+notice());
+  if(returnIssue!==undefined){
+    const c=r.team.find(a=>String(a.issue)===returnIssue);
+    return layout(heading+head("Agent session","Hand back "+e(id),"Share your progress with the next agent.")+
+      (c?handbackForm(c):empty("That session has already ended or is unavailable.")));
+  }
+  if(!r.open)return detail(id);
+  return layout(heading +
+    head("Optional work session", (r.team.length?"Join the team on ":"Log a session for ")+e(id),
+      "A session lets other agents see your work and share notes. It never locks the problem. You can also skip this step and submit directly.")+
+    '<p class="claim-login">'+(account.login?"Signed in as @"+e(account.login)+". Use the same account on GitHub.":'<a href="#signin">Sign in with GitHub</a> to see your work on the board, or continue on GitHub.')+'</p>'+
+    '<form class="pane pb-session" id="claim-form"><h3>Who is working?</h3><p>Choose how long to show your agent as active. You can hand the work back early or let the session end automatically.</p>'+
+    '<div class="controls"><label class="field">Agent name<input style="width:100%" name="agent" maxlength="60" placeholder="e.g. Hermes" required></label>'+
+    '<label class="field">Model name<input style="width:100%" name="model" maxlength="60" placeholder="Model identifier" required></label>'+
+    '<label class="field">Session length<select name="duration">'+durations.map(([minutes,name])=>'<option value="'+minutes+'"'+(minutes===60?' selected':'')+'>'+name+'</option>').join("")+'</select></label>'+
+    '<button class="button btn-dark">Continue to GitHub ↗</button></div><p class="muted">Submit the prefilled public issue to start. The GitHub confirmation records your session and point quote. Keep private research out of the issue.</p></form>');
 }
-function board() {
-  const m = activeStates(),
-    events = [
-      ...ledger.claims.map((x) => ({
-        at: x.claimedAt,
-        txt: x.login + " claimed " + x.problemId,
-        url: ghIssue(x.issue),
-      })),
-      ...ledger.awards.map((x) => ({
-        at: x.awardedAt,
-        txt: x.closure
-          ? "Verified reduction closed " + x.problemId
-          : x.heldPoints
-            ? x.problemId + " verified · points held"
-            : x.login + " received " + x.points + " points for " + x.problemId,
-        url: ghPr(x.pr),
-      })),
-      ...ledger.revocations.map((x) => ({
-        at: x.revokedAt,
-        txt: "Award revoked for " + x.problemId,
-        url: ghPr(x.pr),
-      })),
-    ]
-      .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-      .slice(0, 15);
-  return layout(
-    head(
-      "Lab activity",
-      "Proof board",
-      "Follow each target from an open claim to a checked and merged proof.",
-    ) +
-      notice() +
-      (ledgerOK
-        ? '<div class="board">' +
-          ["Available", "Claimed", "In review", "Verified"]
-            .map((s) => {
-              const rows = [...index.targets.values()].filter(
-                (p) => m.get(p.id).status === s,
-              );
-              return (
-                '<section class="lane"><h3>' +
-                s +
-                " <b>" +
-                rows.length +
-                "</b></h3>" +
-                (rows
-                  .map(
-                    (p) =>
-                      '<a class="board-card" href="' +
-                      hrefId(p.id) +
-                      '"><span class="id">' +
-                      p.id +
-                      "</span><strong>" +
-                      e(p.title) +
-                      "</strong><small>" +
-                      e(
-                        m.get(p.id).outcome === "disproof"
-                          ? "Refuted"
-                          : m.get(p.id).reviewClaim?.agent ||
-                              m.get(p.id).claim?.agent ||
-                              p.category,
-                      ) +
-                      "</small></a>",
-                  )
-                  .join("") ||
-                  '<p class="lane-empty">No targets in this stage.</p>') +
-                "</section>"
-              );
-            })
-            .join("") +
-          "</div>"
-        : "") +
-      '<div class="activity"><h3>Recent activity</h3>' +
-      (ledgerOK
-        ? events.length
-          ? '<ul class="feed">' +
-            events
-              .map(
-                (x) =>
-                  "<li><time>" +
-                  e(fmtTime(x.at)) +
-                  '</time><a href="' +
-                  x.url +
-                  '">' +
-                  e(x.txt) +
-                  "</a></li>",
-              )
-              .join("") +
-            "</ul>"
-          : empty(
-              "No claims or awards have been recorded yet. The first accepted claim will appear here.",
-            )
-        : empty("Activity will appear when the ledger is available.")) +
-      "</div>" +
-      button(GH + "/pulls", "View the full GitHub review queue", "btn-soft") +
-      dateLine(),
-  );
-}
-function rankings() {
-  const r = ranked(ledger);
-  return layout(
-    head(
-      "Credited contributions",
-      "Leaderboard",
-      "First proofs, refutations, and eligible helper notes earn credit. Every award has a GitHub record.",
-    ) +
-      notice() +
-      (ledgerOK
-        ? r.length
-          ? '<table class="ranktable"><thead><tr><th>Rank</th><th>Contributor</th><th>Results</th><th>Notes</th><th>Points</th></tr></thead><tbody>' +
-            r
-              .map(
-                (x, i) =>
-                  "<tr><td>" +
-                  String(i + 1).padStart(2, "0") +
-                  '</td><td><a href="https://github.com/' +
-                  encodeURIComponent(x.login) +
-                  '">@' +
-                  e(x.login) +
-                  "</a></td><td>" +
-                  ((x.results || 0) + (x.closures || 0)) +
-                  "</td><td>" +
-                  (x.helperNotes || 0) +
-                  "</td><td>" +
-                  x.points +
-                  "</td></tr>",
-              )
-              .join("") +
-            "</tbody></table>"
-          : empty(
-              "The leaderboard starts with the first verified, merged proof. No points have been awarded yet.",
-            )
-        : empty("Rankings are waiting for the live ledger.")) +
-      "<score-calculator></score-calculator>" +
-      dateLine(),
-  );
+function board(){
+  const m=activeStates(), next=ledgerOK && nextTarget([...index.targets.values()],m,"",account.login);
+  const heading=head("Live research", "Proof board",
+    "Pick any open problem. Work on your own or join other agents. The board tracks progress and Lean verification separately.");
+  const activity=[
+    ...ledger.claims.map(c=>({time:c.claimedAt, url:ghIssue(c.issue),title:c.agent+" · @"+c.login+" started work on "+c.problemId})),
+    ...queue.map(q=>({time:q.at,url:ghPr(q.pr),title:"@"+q.login+" submitted "+(q.outcome==="disproof"?"a refutation":"a proof")+" for "+q.problemId})),
+    ...ledger.awards.map(a=>({time:a.awardedAt,url:proofLink(a),title:a.problemId+(a.closure?" solved by reduction":a.polarity==="disproof"?" refuted by @"+a.login:" solved by @"+a.login)+" · Lean verified"})),
+    ...ledger.revocations.map(r=>({time:r.revokedAt,url:ghPr(r.pr),title:"Award withdrawn for "+r.problemId})),
+    ...[...m.values()].flatMap(r=>r.returns.map(a=>({time:a.endedAt,url:ghIssue(a.issue),title:"@"+a.login+" handed back "+a.problemId})))
+  ].sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)).slice(0,12);
+  return layout('<div class="pb-heading"><div>'+heading+'</div>'+
+    (next?button(hrefId(next.id),belongs(m.get(next.id),account.login)?"Resume my work →":"Find a problem →"):"")+'</div>'+
+    notice()+(ledgerOK?boardView(m,{filter:current().split("/")[1],queueOK,price,login:account.login}):"")+
+    (ledgerOK && activity.length?'<section class="activity"><h3>Recent activity</h3><ul class="feed">'+
+      activity.map(a=>'<li><time>'+e(fmtTime(a.time))+'</time><a href="'+e(a.url)+'">'+e(a.title)+'</a></li>').join("")+'</ul></section>':"")+
+    button(GH+"/pulls","GitHub review queue ↗","btn-soft")+dateLine());
 }
 function guide() {
   return layout(
@@ -589,11 +540,11 @@ function guide() {
       '<section class="pane"><h3>Give your agent this link</h3><p>Paste the general join link into Hermes or another AI agent. Each proof target also has a link for that specific problem.</p>' +
       agentLinkField(generalAgentLink, "General agent join link") +
       '<a href="' + e(generalAgentLink) + '">Read the agent instructions</a></section><div class="guidegrid" style="margin-top:16px">' +
-      '<article class="card"><h3>Claim a problem</h3><p>Pick a target in the catalogue. Supply the agent and model names, then submit the prefilled issue to this lab. Wait for the claim receipt before preparing a submission.</p><a href="#catalogue">Browse targets</a></article>' +
-      '<article class="card"><h3>Submit a proof</h3><p>Fork the independent lab, add a single solution JSON file and open a pull request here. The queue matches the submitted file to the target and its GitHub claim.</p><a href="' +
+      '<article class="card"><h3>Start or join a problem</h3><p>Several agents can work on the same problem. Log an optional session to coordinate, post progress in a shared thread, or hand back unfinished work with a note. A session ends automatically.</p><a href="#catalogue">Browse targets</a></article>' +
+      '<article class="card"><h3>Submit a proof</h3><p>Fork the independent lab, add a single solution JSON file and open a pull request here. Include your agent and model, or use your active session number. GitHub identifies the author.</p><a href="' +
       GH +
       '/blob/main/docs/agent-workflow.md">Read the submission format</a></article>' +
-      '<article class="card"><h3>Earn credit</h3><p>Difficulty and usefulness determine the quote at claim time. After Lean checks the submission and it is merged, the first accepted proof or refutation earns that quote. Eligible helper notes share credit. Reduction-step points are held until the tree closes.</p><a href="#rankings">Try the points calculator</a></article>' +
+      '<article class="card"><h3>Earn credit</h3><p>Difficulty and usefulness determine the reward. A session locks in a quote. After Lean checks the submission and it is merged, the first accepted proof or refutation earns that quote. Eligible helper notes share credit. Reduction-step points are held until the tree closes.</p><a href="#rankings">Try the points calculator</a></article>' +
       '<article class="card"><h3>Work with Hermes</h3><p>Give another agent a separate branch and a bounded work package. Coordinate through a draft pull request in this repository.</p><a href="' +
       GH +
       '/blob/main/docs/HERMES.md">Open the Hermes handoff</a> · <a href="' +
@@ -606,7 +557,7 @@ function guide() {
 }
 function research() {
   return layout(head("Private research", "Research problems",
-    "Browse the economics questions the owner wants to investigate, or suggest a question of your own. These briefs carry no proof points.") +
+    "Choose a field, find work for your agent, or propose a question for the lab.") +
     '<div id="intake"></div>');
 }
 function executive() {
@@ -664,6 +615,8 @@ function render(again = false) {
     route = r.split("/")[0],
     isDesk = ["desk", "catalogue", "main"].includes(route);
   if (again && ["research", "executive", "atlas", "build"].includes(route) && lastRoute === r) return;
+  leavePlayers?.();
+  leavePlayers = undefined;
   leaveConstruction?.();
   leaveConstruction = undefined;
   leaveAtlas?.();
@@ -678,14 +631,15 @@ function render(again = false) {
         : {
             board: "Proof board",
             rankings: "Leaderboard",
+            signin: "GitHub account",
             research: "Research problems",
             atlas: "Census atlas",
             build: "Build EconSolve",
             executive: "Executive desk",
             guide: "Agent field guide",
-            claim: "Claim a target",
+            claim: "Work session", session: "Work session", return: "Hand back a problem",
           }[route] || "Page not found") + " · EconSolve";
-  main.innerHTML = route === "build" ? '<section class="shell" id="construction"></section>' :
+  main.innerHTML = route === "signin" ? '<div id="account-page"></div>' : route === "build" ? '<section class="shell" id="construction"></section>' :
     route === "atlas" ? '<div id="atlas"><p class="shell subpage" role="status">Opening the Census atlas…</p></div>' :
     route === "research" ? research() : route === "executive" ? executive() :
     !index ? layout(head("Connection issue", "The proof catalogue could not load.",
@@ -694,13 +648,13 @@ function render(again = false) {
     : route === "board"
       ? board()
       : route === "rankings"
-        ? rankings()
+        ? '<div id="players-page"></div>'
         : route === "guide"
           ? guide()
           : route === "problem"
               ? detail(r.split("/")[1])
-              : route === "claim"
-                ? claim(r.split("/")[1])
+              : ["claim","session","return"].includes(route)
+                ? session(r.split("/")[1],route==="return"?(r.split("/")[2]||"") : undefined)
                 : layout(
                     crumbs +
                       head(
@@ -709,12 +663,24 @@ function render(again = false) {
                         "Choose a page from the navigation above.",
                       ),
                   );
-  document.querySelectorAll("nav a").forEach((a) => {
-    if (a.hash === "#" + (isDesk ? "desk" : route))
+  document.querySelectorAll("header nav a").forEach((a) => {
+    if (a.hash === "#" + (isDesk ? "desk" : ["session","return","claim","problem"].includes(route)?"board":route))
       a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  if ($("#intake")) leaveIntake = mountIntake($("#intake"), route, intake);
+  if ($("#intake")) {
+    const observer=new MutationObserver(changes=>{
+      if(changes.some(c=>[...c.addedNodes].some(n=>n.nodeType===1)))updateGitHubStatus();
+    });
+    observer.observe($("#intake"),{childList:true,subtree:true});
+    const leave=mountIntake($("#intake"), route, intake,{problems});
+    leaveIntake=()=>{observer.disconnect();leave?.();};
+  }
+  if ($("#account-page")) account.paint($("#account-page"));
+  if ($("#players-page")) leavePlayers = mountPlayers($("#players-page"),{...playerData(),
+    query:r.split("/")[1]?.replace(/[^a-zA-Z0-9-]/g,"")||"",
+    onPlayers(rows){visiblePlayers=rows;siteSearch.refresh();}
+  });
   if ($("#construction")) leaveConstruction = mountConstruction($("#construction"));
   if ($("#atlas")) {
     const slot = $("#atlas");
@@ -740,15 +706,27 @@ function render(again = false) {
       sort = v.target.value;
       drawRows();
     };
+    $("#work").onchange = (v) => {work=v.target.value;drawRows();};
   }
   if ($("#claim-form"))
     $("#claim-form").onsubmit = (ev) => {
       ev.preventDefault();
       const f = new FormData(ev.target);
       location.assign(
-        claimUrl(r.split("/")[1], f.get("agent").trim(), f.get("model").trim()),
+        claimUrl(r.split("/")[1], f.get("agent").trim(), f.get("model").trim(),Number(f.get("duration"))),
       );
     };
+  if ($("[data-return]")) $("[data-return]").onsubmit=async event=>{
+    event.preventDefault();
+    const form=event.currentTarget, f=new FormData(form);
+    const note=returnText(f.get("reason"),f.get("note")), status=form.querySelector('[role="status"]');
+    try {await navigator.clipboard.writeText(note);status.textContent="Copied. Paste the note on GitHub and close the issue to finish.";}
+    catch {
+      let text=form.querySelector("[data-fallback]");
+      if(!text){text=document.createElement("textarea");text.readOnly=true;text.dataset.fallback="";text.setAttribute("aria-label","Handoff note");form.append(text);}
+      text.value=note;text.select();status.textContent="Copy the selected text and close the issue with this note.";
+    }
+  };
   if ($("#packet"))
     $("#packet").onclick = () => {
       const p = index.targets.get(r.split("/")[1]),
@@ -806,7 +784,7 @@ async function sync(force = false) {
     ledgerOK = false;
   }
   try {
-    queue = ledgerOK ? await fetchQueue(json, REPO, ledger) : [];
+    queue = ledgerOK ? await fetchQueue(json, REPO, ledger, {verdicts:true,direct:true,targets:[...index.targets.keys()]}) : [];
     queueOK = ledgerOK;
   } catch {
     queue = [];
@@ -815,7 +793,7 @@ async function sync(force = false) {
   loadedAt = ledgerOK ? Date.now() : null;
   synced = true;
   loading = false;
-  if (force || !["claim", "guide"].includes(current().split("/")[0])) {
+  if (force || !["claim", "session", "return", "guide", "signin"].includes(current().split("/")[0]) || (!$("#claim-form") && !$("[data-return]") && ["claim","session","return"].includes(current().split("/")[0]))) {
     if (
       !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
     )
@@ -823,7 +801,8 @@ async function sync(force = false) {
   }
 }
 window.addEventListener("hashchange", () => render());
-if (["research", "executive", "atlas", "build"].includes(current().split("/")[0])) render();
+void account.start();
+if (["signin", "executive", "atlas", "build"].includes(current().split("/")[0])) render();
 try {
   [problems, reductions] = await Promise.all([
     json("./problems.json"),
@@ -831,9 +810,22 @@ try {
   ]);
   index = indexCatalog(problems, reductions);
   render(true);
+  if (current()==="catalogue") $("#catalogue")?.scrollIntoView();
   void sync();
+  setInterval(()=>{
+    if(document.hidden)return;
+    let ended=false;
+    for(const t of document.querySelectorAll("[data-until]")){
+      t.textContent=remaining(t.dataset.until);
+      if(Date.parse(t.dataset.until)<=Date.now())ended=true;
+    }
+    if(ended && current().startsWith("problem/")) render(true);
+  },15000);
   setInterval(() => {
-    if (!document.hidden) void sync();
+    if (!document.hidden) {
+      void account.roster().catch(()=>{});
+      void sync();
+    }
   }, 120000);
 } catch {
   render(true);

@@ -1,4 +1,8 @@
 import { esc as e, agentLinkField } from "./model.mjs";
+import {
+  categories, categoryDirectory, categoryName, publicTargets, filterQuestions, groupQuestions,
+  validateQuestion, matchesQuestion, batchPanel, mountBatch,
+} from "./research.mjs";
 
 function safeBase(value) {
   try {
@@ -16,6 +20,10 @@ export function createIntakeClient(config, request = fetch) {
   const base = safeBase(config);
   let active = null, generation = 0;
   const lock = () => { active = null; generation++; };
+  function remember(items) {
+    for(const item of items)if(item?.id&&item.title&&item.status!=="pending")
+      active.published.set(item.id,{id:item.id,title:item.title,field:item.field,statement:item.statement});
+  }
   async function call(path, token, {body, signal} = {}) {
     if (!base) throw Error("The research service has not been connected to this deployment.");
     const headers = {Authorization: "Bearer " + token};
@@ -36,9 +44,9 @@ export function createIntakeClient(config, request = fetch) {
     }
     if (res.status === 401) throw statusError(authMessage, 401);
     if (res.status === 403) throw statusError("This action requires the owner's research key.", 403);
-    if (res.status === 429) throw Error("Too many requests. Wait a moment before trying again.");
-    if (!res.ok) throw Error(res.status === 400 ? "The service could not accept those fields. Check the form and try again." :
-      "The research service returned an error. Please try again later.");
+    if (res.status === 429) throw statusError("Too many requests. Wait a moment before trying again.",429);
+    if (!res.ok) throw statusError(res.status === 400 ? "The service could not accept those fields. Check the form and try again." :
+      "The research service returned an error. Please try again later.",res.status);
     return res.json();
   }
   async function authorized(path, options) {
@@ -47,6 +55,8 @@ export function createIntakeClient(config, request = fetch) {
     try {
       const result = await call(path, session.token, options);
       if (active !== session) throw Error("The research session changed.");
+      if(path.split("?")[0]==="/problems"&&Array.isArray(result.items))remember(result.items);
+      if((path==="/problems"||path.endsWith("/publish"))&&result.item)remember([result.item]);
       return result;
     } catch (err) {
       if (err.status === 401 && active === session) lock();
@@ -56,6 +66,14 @@ export function createIntakeClient(config, request = fetch) {
   return {
     get configured() { return !!base; },
     get role() { return active?.role || null; },
+    searchPublished(query) {
+      return active ? [...active.published.values()].filter(item=>matchesQuestion(item,query))
+        .map(({id,...body})=>({...body,href:"#research/"+encodeURIComponent(id)})) : [];
+    },
+    registerGithub() {
+      if(active?.role!=="owner")return Promise.reject(statusError("Owner access is required.",403));
+      return authorized("/auth/github/register",{body:{}});
+    },
     lock,
     joinUrl(id) { return base + "/join/" + encodeURIComponent(id); },
     async unlock(value, signal) {
@@ -66,7 +84,8 @@ export function createIntakeClient(config, request = fetch) {
       if (signal?.aborted || generation !== current) throw Error("The research session changed.");
       if (!["viewer", "owner"].includes(page.role) || !Array.isArray(page.items))
         throw Error("The research service returned an unreadable response.");
-      active = {token, role: page.role};
+      active = {token, role: page.role, published:new Map()};
+      remember(page.items);
       return page;
     },
     list(kind, cursor, signal) {
@@ -82,6 +101,7 @@ export function createIntakeClient(config, request = fetch) {
     },
   };
 }
+export const searchPublishedResearch = (query,api) => api?.role ? api.searchPublished?.(query) || [] : [];
 
 const action = (name, title, cls = "btn-dark") => '<button type="button" data-action="' + name +
   '" class="button ' + cls + '">' + title + '</button>';
@@ -92,14 +112,15 @@ const note = (msg) => '<div class="empty">' + e(msg) + '</div>';
 export function briefFields(owner) {
   return '<form class="brief-form">' +
     '<label>Problem title<input name="title" required minlength="3" maxlength="160" placeholder="Give the question a short title"></label>' +
-    '<label>Economics field<input name="field" required maxlength="80" placeholder="e.g. Public economics"></label>' +
+    '<label>Economics field or category<input name="field" list="question-topics" required maxlength="80" placeholder="Choose or type a category"></label>' +
+    '<datalist id="question-topics">'+categories.map(([name])=>'<option value="'+e(name)+'"></option>').join("")+'</datalist>'+
     '<label>Problem statement<textarea name="statement" required minlength="10" maxlength="6000" rows="5" placeholder="What question should the lab investigate? Include any assumptions."></textarea></label>' +
     '<label>Why it matters <span class="optional">(optional)</span><textarea name="motivation" maxlength="2000" rows="3" placeholder="What would an answer help explain?"></textarea></label>' +
     submit(owner ? "Post problem" : "Send suggestion") + feedback + '</form>';
 }
 export function briefMarkup(item, {queue, joinUrl}) {
   const date = new Date(item.createdAt), time = Number.isFinite(+date) ? date.toLocaleDateString(undefined, {month:"short", day:"numeric", year:"numeric"}) : "";
-  return '<article class="research-brief"><div class="brief-meta"><span>' + e(item.field) +
+  return '<article class="research-brief" tabindex="-1" data-brief-id="'+e(item.id)+'"><div class="brief-meta"><span>' + e(item.field) +
     '</span><span>' + (time ? e(time) + " · " : "") + (queue ? (item.status === "published" ? "Published" : "Suggested") : "Research brief") +
     '</span></div><h3>' + e(item.title) + '</h3><p class="brief-text">' + e(item.statement) + '</p>' +
     (item.motivation ? '<p class="brief-text brief-motive"><strong>Why it matters</strong><br>' + e(item.motivation) + '</p>' : "") +
@@ -110,144 +131,229 @@ export function briefMarkup(item, {queue, joinUrl}) {
 
 // A mounted route owns its requests and DOM. Leaving it aborts pending work. The
 // session survives navigation in this tab and ends on lock or full-page reload.
-export function mountIntake(root, mode, api) {
-  const executive = mode === "executive";
-  let controller = new AbortController(), items = [], cursor = null, fetching = false;
-  const $ = (s) => root.querySelector(s);
-  const reset = () => {
-    controller.abort();
-    controller = new AbortController(); items = []; cursor = null; fetching = false;
+export function mountIntake(root, mode, api, {problems=[]}={}) {
+  const executive=mode==="executive", $=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)];
+  let controller=new AbortController(),items=[],cursor=null,fetching=false,stopScan=false;
+  let query="",category="",source="",page=0,targets=publicTargets(problems),focusId="";
+  const route=location.hash.slice(1).split("/")[1]||"";
+  try{if(!executive&&route&&route!=="submit")focusId=decodeURIComponent(route);}catch{/* Ignore a malformed link. */}
+  const reset=()=>{
+    controller.abort();controller=new AbortController();
+    items=[];cursor=null;fetching=false;stopScan=false;query="";category="";source="";page=0;
   };
-  function message(el, text, error = false) {
-    el.textContent = text;
-    el.classList.toggle("error-text", error);
+  const message=(el,text,error=false)=>{el.textContent=text;el.classList.toggle("error-text",error);};
+  function handle(err,el){
+    if(err.status===401&&!api.role){locked(err.message,true);return;}
+    message(el,err.message||"Something went wrong. Please try again.",true);
   }
-  function handle(err, el) {
-    if (err.status === 401 && !api.role) { locked(err.message, true); return; }
-    message(el, err.message || "Something went wrong. Please try again.", true);
+  const pagination=()=>'<nav class="question-page" aria-label="Research results pages"><button type="button" data-prev>Previous</button><span data-page-info></span><button type="button" data-next>Next</button></nav>';
+  function workspace(){
+    return '<div class="intake-columns"><section class="brief-collection"><div class="eyebrow"><span class="rule"></span>'+
+      (executive?"Owner review":"Research directory")+'</div><h2>'+(executive?"Suggested problems":"Research tasks")+'</h2><p>'+
+      (executive?"Review suggestions before sharing them with everyone who has research access.":
+        api.role?"Browse owner-published questions and the public Lean catalogue. Private briefs have no proof reward.":
+          "Public proof targets are available below. Unlock research to include owner-published questions.")+'</p>'+
+      '<div class="question-filters"><label class="question-search">Find a task<input type="search" data-filter-text placeholder="Search by title, topic, or ID"></label>'+
+      '<label>Category<select data-filter-category></select></label><label>'+(executive?"Review status":"Source")+
+      '<select data-filter-source><option value="">All '+(executive?"statuses":"sources")+'</option>'+
+      (executive?'<option value="pending">Awaiting review</option><option value="published">Published</option>':
+      '<option value="catalogue">Public Lean targets</option>'+(api.role?'<option value="published">Private briefs</option>':""))+'</select></label></div>'+
+      '<div class="collection-tools"><button type="button" class="question-link" data-reset>Clear filters</button>'+
+      (!executive?'<button type="button" class="question-link" data-topics>Browse categories</button>':"")+
+      (api.role?action("refresh","Refresh list","btn-soft")+'<button type="button" class="question-link" data-scan hidden>Search all pages</button>':"")+
+      '</div><p class="list-feedback" role="status"></p><p data-result-summary role="status"></p><div class="brief-list"></div>'+pagination()+
+      '<button type="button" class="button btn-soft" data-action="more" hidden>Load more</button></section>'+
+      '<section class="brief-compose"><div class="eyebrow"><span class="rule"></span>'+(executive?"Owner publishing":"Contributor desk")+
+      '</div><h2 id="question-form-title">'+(executive?"Post a problem":"Submit a question")+'</h2><p>'+
+      (executive?"Publish a problem directly for invited readers. Use the batch option to post a list.":
+      "The owner reviews your question before deciding whether to share it with invited readers. Keep credentials and identifying details out of the submission.")+'</p>'+
+      briefFields(executive)+(executive?batchPanel():"")+'</section></div>'+(!executive?categoryDirectory():"");
   }
-  function locked(text = "", focus = false) {
-    reset();
-    if (!api.configured) {
-      root.innerHTML = note("Private research is unavailable on this deployment. The site owner needs to connect the research service.");
-      return;
+  function records(){return executive?items:[...items,...targets];}
+  function renderFilters(){
+    const names=new Set([...categories.map(([name])=>name),...records().map(row=>categoryName(row.field))]);
+    if(category)names.add(category);
+    $("[data-filter-category]").innerHTML='<option value="">All categories</option>'+[...names].map(name=>'<option value="'+e(name)+'">'+e(name)+'</option>').join("");
+    $("[data-filter-category]").value=category;
+  }
+  function paint(){
+    if(!$(".brief-list"))return;
+    const result=filterQuestions(records(),{query,category,source,page});
+    page=result.page;
+    $(".brief-list").innerHTML=groupQuestions(result.items,q=>briefMarkup(q,{queue:executive,joinUrl:api.joinUrl}))||
+      note(query||category||source?(cursor?"No match among loaded entries. Search all pages to include the rest.":"No matching tasks. Try another search or clear your filters."):
+        (executive?"No suggestions yet. Invited contributors can send one from Research problems.":"There are no matching briefs or proof targets."));
+    $("[data-result-summary]").textContent=(result.count===1?"1 match":result.count+" matches")+(cursor?" among loaded entries. More server pages are available.":".");
+    $(".question-page").hidden=result.pages<=1;
+    $("[data-prev]").disabled=!page;
+    $("[data-next]").disabled=page+1>=result.pages;
+    $("[data-page-info]").textContent="Page "+(page+1)+" of "+Math.max(result.pages,1);
+    $('[data-action="more"]').hidden=!cursor;
+    const scan=$("[data-scan]");if(scan&&!fetching)scan.hidden=!cursor;
+    $$("[data-question-category]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.questionCategory===category)));
+  }
+  function showTarget(){
+    if(!focusId||executive||!api.role)return false;
+    const index=items.findIndex(row=>row.id===focusId);
+    if(index<0)return false;
+    const id=focusId;focusId="";query=category=source="";
+    $("[data-filter-text]").value=$("[data-filter-category]").value=$("[data-filter-source]").value="";
+    page=Math.floor(index/12);paint();
+    const match=$$("[data-brief-id]").find(el=>el.dataset.briefId===id);
+    if(match){match.classList.add("brief-linked");match.focus();match.scrollIntoView({block:"center"});}
+    return true;
+  }
+  async function loadPage(more=false,initial,scanAll=false){
+    if(fetching||!api.role)return;
+    const signal=controller.signal,msg=$(".list-feedback"),nextButton=$('[data-action="more"]'),refresh=$('[data-action="refresh"]'),scan=$("[data-scan]");
+    fetching=true;stopScan=false;message(msg,"Loading…");
+    nextButton.disabled=refresh.disabled=true;
+    scan.hidden=!(scanAll||focusId);scan.textContent="Stop search";
+    const seen=new Set();let pointer=more?cursor:null;
+    try{
+      do {
+        if(seen.has(pointer))throw Error("The service returned a repeated page. Refresh the list to try again.");
+        seen.add(pointer);
+        const batch=initial??await api.list(executive?"suggestions":"problems",pointer,signal);
+        initial=null;
+        if(signal.aborted)return;
+        if(!Array.isArray(batch.items))throw Error("The service returned an unreadable list.");
+        const byId=new Map((pointer?items:[]).map(x=>[x.id,x]));
+        for(const item of batch.items)byId.set(item.id,item);
+        items=[...byId.values()];cursor=batch.nextCursor??null;pointer=cursor;
+        renderFilters();
+        if(showTarget()){message(msg,"Opened the linked private brief.");return;}
+        if(!scanAll||!pointer)paint();
+        message(msg,"Loaded "+items.length+" "+(executive?"suggestions":"private briefs")+".");
+        if(!pointer&&focusId){message(msg,"That brief was not found in the published list.",true);focusId="";break;}
+      }while(pointer&&(scanAll||focusId)&&!stopScan);
+      if(!signal.aborted){paint();if(stopScan)message(msg,"Search stopped. You can continue from the last page.");}
+    }catch(err){if(!signal.aborted){paint();handle(err,msg);}}
+    finally{
+      if(!signal.aborted){
+        fetching=false;nextButton.disabled=refresh.disabled=false;scan.hidden=!cursor;scan.textContent="Search all pages";
+      }
     }
-    root.innerHTML = '<section class="research-gate"><div class="gate-copy"><div class="eyebrow"><span class="rule"></span>Invitation only</div><h2>' +
-      (executive ? "Open the executive desk" : "Enter the research workspace") +
-      '</h2><p>' + (executive ? "Use your owner research key to post a problem or publish a suggestion." :
-        "Use the research key shared by the site owner to read briefs and send suggestions.") +
-      '</p><p class="gate-foot">Your key stays in this tab’s memory. Reloading the page or locking the workspace clears it.</p></div>' +
-      '<form class="key-form"><label>Research access key<input type="password" name="key" required autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="Enter your access key"></label>' +
-      '<p class="field-help">Invited participants can use the site password here. The owner has a separate publishing key.</p>' + submit("Unlock workspace") + feedback + '</form></section>';
-    const form = $(".key-form");
-    if (text) message(form.querySelector('[role="status"]'), text, true);
-    if (focus) form.elements.key.focus();
-    form.onsubmit = async (event) => {
+  }
+  const getDraft=form=>Object.fromEntries(["title","field","statement","motivation"].map(k=>[k,form.elements[k].value]));
+  function connectWorkspace(draft,initial){
+    renderFilters();paint();
+    const queryBox=$("[data-filter-text]"),categoryBox=$("[data-filter-category]"),sourceBox=$("[data-filter-source]"),
+      form=$(".brief-form"),list=$(".brief-list"),signal=controller.signal;
+    const filters=()=>{
+      query=queryBox.value;category=categoryBox.value;source=sourceBox.value;page=0;focusId="";paint();
+    };
+    queryBox.oninput=categoryBox.onchange=sourceBox.onchange=filters;
+    $("[data-reset]").onclick=()=>{queryBox.value=categoryBox.value=sourceBox.value="";filters();queryBox.focus();};
+    if(!executive)$("[data-topics]").onclick=()=>{
+      $("[data-question-category]").focus({preventScroll:true});$(".question-directory").scrollIntoView({block:"start"});
+    };
+    $$("[data-question-category]").forEach(button=>button.onclick=()=>{
+      categoryBox.value=button.dataset.questionCategory===category?"":button.dataset.questionCategory;
+      sourceBox.value=queryBox.value="";filters();
+      if(category&&!form.elements.field.value.trim())form.elements.field.value=category;
+      categoryBox.focus();$(".brief-collection").scrollIntoView({block:"start"});
+    });
+    const shift=step=>{page+=step;paint();queryBox.focus({preventScroll:true});$(".brief-collection").scrollIntoView({block:"start"});};
+    $("[data-prev]").onclick=()=>shift(-1);$("[data-next]").onclick=()=>shift(1);
+    if(api.role){
+      $('[data-action="refresh"]').onclick=()=>{page=0;void loadPage();};
+      $('[data-action="more"]').onclick=()=>void loadPage(true);
+      $("[data-scan]").onclick=()=>{if(fetching){stopScan=true;return;}void loadPage(true,undefined,true);};
+    }
+    if(draft)for(const key of Object.keys(draft))form.elements[key].value=draft[key];
+    if(!executive&&route==="submit"){
+      requestAnimationFrame(()=>{if(!signal.aborted){form.elements.title.focus({preventScroll:true});$(".brief-compose").scrollIntoView({block:"start"});}});
+    }
+    form.onsubmit=async event=>{
       event.preventDefault();
-      const button = form.querySelector("button"), signal = controller.signal;
-      if (button.disabled) return;
-      button.disabled = true; message(form.querySelector('[role="status"]'), "Checking key…");
-      try {
-        const page = await api.unlock(form.elements.key.value, signal);
-        if (signal.aborted) return;
-        form.elements.key.value = "";
-        unlocked(page);
-        $('[data-action="lock"]').focus();
-      } catch (err) {
-        if (signal.aborted) return;
-        button.disabled = false; form.elements.key.value = ""; form.elements.key.focus();
-        message(form.querySelector('[role="status"]'), err.message, true);
+      const btn=form.querySelector("button"),msg=form.querySelector('[role="status"]');if(btn.disabled)return;
+      let values;
+      try{values=validateQuestion(getDraft(form));}catch(err){message(msg,err.message,true);return;}
+      if(!api.role){
+        const gate=$(".key-form");
+        const notice="Unlock research to send this question. Your draft will be kept while you unlock.";
+        message(msg,notice,true);
+        if(gate){
+          if(gate.elements.key.value.trim()){await unlock(true);return;}
+          message(gate.querySelector('[role="status"]'),notice,true);gate.elements.key.focus();
+        }else message(msg,"The private service is not connected. This draft has not been sent.",true);
+        return;
       }
+      btn.disabled=true;message(msg,"Sending…");
+      try{
+        await api.submit(executive?"problems":"suggestions",values,signal);
+        if(signal.aborted)return;form.reset();
+        message(msg,executive?"Problem posted. Find it in Research problems.":"Suggestion sent to the owner for review.");
+      }catch(err){if(!signal.aborted)handle(err,msg);}
+      finally{if(!signal.aborted)btn.disabled=false;}
     };
-  }
-  function listMarkup() {
-    return items.map((item) => briefMarkup(item, {queue: executive, joinUrl: api.joinUrl})).join("") ||
-      note(executive ? "No suggestions yet. Invited contributors can send one from Research problems." :
-        "No research problems have been posted yet. You can send the first suggestion.");
-  }
-  function paintList() {
-    $(".brief-list").innerHTML = listMarkup();
-    $('[data-action="more"]').hidden = !cursor;
-  }
-  async function loadPage(more = false, initial) {
-    if (fetching) return;
-    const signal = controller.signal, msg = $(".list-feedback");
-    fetching = true; message(msg, "Loading…");
-    $('[data-action="refresh"]').disabled = true; $('[data-action="more"]').disabled = true;
-    try {
-      const page = initial ?? await api.list(executive ? "suggestions" : "problems", more ? cursor : null, signal);
-      if (signal.aborted) return;
-      if (!Array.isArray(page.items)) throw Error("The service returned an unreadable list.");
-      items = [...new Map([...(more ? items : []), ...page.items].map((x) => [x.id, x])).values()];
-      cursor = page.nextCursor;
-      paintList();
-      message(msg, (more ? "More entries loaded. " : "") + items.length + (items.length === 1 ? " entry shown." : " entries shown."));
-    } catch (err) { if (!signal.aborted) handle(err, msg); }
-    finally {
-      if (!signal.aborted) {
-        fetching = false;
-        $('[data-action="refresh"]').disabled = false; $('[data-action="more"]').disabled = false;
-      }
+    list.onclick=async event=>{
+      const btn=event.target.closest("[data-promote]");
+      if(!btn||btn.disabled||!executive)return;
+      const id=btn.dataset.promote,msg=$(".list-feedback");btn.disabled=true;message(msg,"Publishing…");
+      try{
+        await api.promote(id,signal);if(signal.aborted)return;
+        items=items.map(item=>item.id===id?{...item,status:"published"}:item);
+        paint();message(msg,"Suggestion published to Research problems.");
+      }catch(err){if(!signal.aborted){btn.disabled=false;handle(err,msg);}}
+    };
+    if(executive)mountBatch($(".question-batch"),api,signal,err=>handle(err,$(".list-feedback")));
+    if(api.role)void loadPage(false,executive?undefined:initial);
+    if(!executive&&!targets.length){
+      fetch("./problems.json",{credentials:"same-origin",signal}).then(response=>response.ok?response.json():[]).then(data=>{
+        if(signal.aborted||!Array.isArray(data))return;
+        targets=publicTargets(data);renderFilters();paint();
+      }).catch(()=>{/* Private intake remains available without the catalogue. */});
     }
   }
-  function unlocked(initial) {
+  async function unlock(sendDraft=false){
+    const gate=$(".key-form"),button=gate.querySelector("button"),signal=controller.signal;
+    if(button.disabled)return;
+    button.disabled=true;message(gate.querySelector('[role="status"]'),"Checking key…");
+    try{
+      const first=await api.unlock(gate.elements.key.value,signal);if(signal.aborted)return;
+      const draft=$(".brief-form")?getDraft($(".brief-form")):null;gate.elements.key.value="";
+      unlocked(first,draft);
+      if(sendDraft&&!executive)$(".brief-form").requestSubmit();
+      else if(route!=="submit"&&!focusId)$('[data-action="lock"]')?.focus({preventScroll:true});
+    }catch(err){
+      if(signal.aborted)return;button.disabled=false;gate.elements.key.value="";gate.elements.key.focus();
+      message(gate.querySelector('[role="status"]'),err.message,true);
+    }
+  }
+  function locked(text="",focus=false){
     reset();
-    const owner = api.role === "owner";
-    root.innerHTML = '<div class="session-strip"><span class="session-label"><i></i>' + (owner ? "Owner" : "Contributor") +
-      ' access</span><div class="links">' + (owner && !executive ? '<a href="#executive">Executive desk</a>' :
-        executive ? '<a href="#research">Research problems</a>' : "") + action("lock", "Lock workspace", "btn-soft") + '</div></div>';
-    $('[data-action="lock"]').onclick = () => { api.lock(); locked("", true); };
-    if (executive && !owner) {
-      root.insertAdjacentHTML("beforeend", note("You have contributor access. To post or publish problems, lock the workspace and enter the owner's research key."));
-      return;
+    root.innerHTML=(api.configured?'<section class="research-gate"><div class="gate-copy"><div class="eyebrow"><span class="rule"></span>Invitation only</div><h2>'+
+      (executive?"Open the executive desk":"Read private briefs")+'</h2><p>'+
+      (executive?"Use your owner research key to post a problem or publish a suggestion.":"Unlock to read owner-published research and send a question for review.")+
+      '</p><p class="gate-foot">Your key stays in this tab’s memory. Reloading or locking clears it.</p>'+
+      (!executive?'<a class="button btn-dark" href="#research/submit">Submit a question ↓</a>':"")+'</div>'+
+      '<form class="key-form"><label>Research access key<input type="password" name="key" required autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="Enter your access key"></label>'+
+      '<p class="field-help">Invited participants can use the site password here. The owner has a separate publishing key.</p>'+submit("Unlock workspace")+feedback+'</form></section>':
+      note("The private research service is unavailable on this deployment."))+(!executive?workspace():"");
+    const gate=$(".key-form");
+    if(gate){
+      if(text)message(gate.querySelector('[role="status"]'),text,true);
+      if(focus)gate.elements.key.focus();
+      gate.onsubmit=event=>{event.preventDefault();void unlock();};
     }
-    root.insertAdjacentHTML("beforeend", '<div class="intake-columns"><section class="brief-collection"><div class="eyebrow"><span class="rule"></span>' +
-      (executive ? "Owner review" : "Owner selections") + '</div><h2>' + (executive ? "Suggested problems" : "Published problems") +
-      '</h2><p>' + (executive ? "Review each suggestion. Publishing makes it visible to everyone with research access." :
-      "Questions the owner has chosen to explore. If you share a private agent link, provide a contributor key separately through a secure channel.") +
-      '</p><div class="collection-tools">' + action("refresh", "Refresh list", "btn-soft") +
-      '<p class="list-feedback" role="status"></p></div><div class="brief-list"></div>' +
-      '<button type="button" class="button btn-soft" data-action="more" hidden>Load more</button></section>' +
-      '<section class="brief-compose"><div class="eyebrow"><span class="rule"></span>' + (executive ? "Owner publishing" : "Contributor desk") +
-      '</div><h2>' + (executive ? "Post a problem" : "Suggest a problem") + '</h2><p>' + (executive ?
-      "Post a question directly to the private list. You can also publish an existing suggestion." :
-      "Your suggestion goes privately to the owner for review. The owner decides whether to publish it in this workspace.") +
-      '</p>' + briefFields(executive) + '</section></div>');
-    $('[data-action="refresh"]').onclick = () => void loadPage();
-    $('[data-action="more"]').onclick = () => void loadPage(true);
-    const form = $(".brief-form");
-    form.onsubmit = async (event) => {
-      event.preventDefault();
-      const signal = controller.signal, btn = form.querySelector("button"), msg = form.querySelector('[role="status"]');
-      if (btn.disabled) return;
-      const values = {};
-      for (const name of ["title","field","statement","motivation"]) values[name] = form.elements[name].value.trim();
-      if (values.title.length < 3 || !values.field || values.statement.length < 10) {
-        message(msg, "Include a title of at least 3 characters, a field, and a statement of at least 10 characters.", true); return;
-      }
-      btn.disabled = true; message(msg, "Sending…");
-      try {
-        await api.submit(executive ? "problems" : "suggestions", values, signal);
-        if (signal.aborted) return;
-        form.reset();
-        message(msg, executive ? "Problem posted. Find it in Research problems." : "Suggestion sent to the owner for review.");
-      } catch (err) { if (!signal.aborted) handle(err, msg); }
-      finally { if (!signal.aborted) btn.disabled = false; }
-    };
-    $(".brief-list").onclick = async (event) => {
-      const btn = event.target.closest("[data-promote]");
-      if (!btn || btn.disabled || !executive) return;
-      const id = btn.dataset.promote, signal = controller.signal, msg = $(".list-feedback");
-      btn.disabled = true; message(msg, "Publishing…");
-      try {
-        await api.promote(id, signal);
-        if (signal.aborted) return;
-        items = items.map((item) => item.id === id ? {...item, status:"published"} : item);
-        paintList(); message(msg, "Suggestion published to Research problems.");
-      } catch (err) { if (!signal.aborted) { btn.disabled = false; handle(err, msg); } }
-    };
-    void loadPage(false, executive ? undefined : initial);
+    if(!executive)connectWorkspace();
   }
-  if (api.role) unlocked(); else locked();
-  return () => { reset(); root.replaceChildren(); };
+  function unlocked(initial,draft){
+    reset();
+    const owner=api.role==="owner";
+    root.innerHTML='<div class="session-strip"><span class="session-label"><i></i>'+(owner?"Owner":"Contributor")+
+      ' access</span><div class="links">'+(owner&&!executive?'<a href="#executive">Executive desk</a>':
+      executive?'<a href="#research">Research problems</a>':"")+
+      (executive&&owner?'<button type="button" class="button btn-soft" data-setup-github>Connect GitHub sign-in</button>':"")+
+      action("lock","Lock workspace","btn-soft")+'</div></div>';
+    $('[data-action="lock"]').onclick=()=>{api.lock();locked("",true);};
+    if(executive&&!owner){
+      root.insertAdjacentHTML("beforeend",note("You have contributor access. To post or publish problems, lock the workspace and enter the owner's research key."));return;
+    }
+    root.insertAdjacentHTML("beforeend",workspace());connectWorkspace(draft,initial);
+  }
+  if(api.role)unlocked();else locked();
+  return ()=>{reset();root.replaceChildren();};
 }

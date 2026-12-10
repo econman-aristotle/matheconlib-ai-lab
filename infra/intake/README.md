@@ -1,5 +1,7 @@
 # EconSolve private problem intake
 
+The [GitHub sign-in guide](github-auth.md) covers verified player profiles on this same API. A player session grants no viewer or owner privileges. The authenticated research routes below continue to require the separate research keys.
+
 The private problem board is independent of the GitHub proof catalogue and the points ledger. The browser posts research briefs directly to the HTTP API. DynamoDB stores each record. The API sends no suggestions, briefs or keys to GitHub or the official MathEconLib project.
 
 ## Authentication
@@ -17,7 +19,7 @@ Use a recent Node.js and AWS CLI with credentials for the target account. Run th
 ```powershell
 New-Item -ItemType Directory -Path out -Force | Out-Null
 node infra/intake/build.mjs out/econsolve-intake.json
-node --test test/intake-api.test.mjs
+node --test test/intake-api.test.mjs test/github-auth.test.mjs
 aws cloudformation validate-template --template-body file://out/econsolve-intake.json --region us-east-1 --profile codex
 aws cloudformation deploy --stack-name econsolve-private-intake --template-file out/econsolve-intake.json --capabilities CAPABILITY_IAM --region us-east-1 --profile codex --parameter-overrides SiteOrigin=https://main.d1y0ib0adsleqs.amplifyapp.com ReaderKeyParameter=/econsolve/intake/viewer OwnerKeyParameter=/econsolve/intake/owner
 aws cloudformation describe-stacks --stack-name econsolve-private-intake --region us-east-1 --profile codex --query "Stacks[0].Outputs"
@@ -27,7 +29,7 @@ The generated CloudFormation template embeds the Lambda code. Deployment does no
 
 ## HTTP contract
 
-Send `Authorization: Bearer <access key>` with a key taken from a private secret store over HTTPS. The only anonymous response containing guidance is the generic agent handoff. A missing credential on all data routes yields HTTP 401. An authenticated viewer attempting an owner operation receives HTTP 403.
+Send `Authorization: Bearer <access key>` with a key taken from a private secret store over HTTPS. Of the research routes, only the generic agent handoff returns anonymous guidance. A missing credential on any research data route yields HTTP 401. An authenticated viewer attempting an owner operation receives HTTP 403.
 
 | Method and path | Authorized role | Response |
 | --- | --- | --- |

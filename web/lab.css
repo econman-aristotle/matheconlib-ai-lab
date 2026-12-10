@@ -1,0 +1,92 @@
+/* Navigation, site-wide discovery and the contributor account. */
+.top {
+  display:grid; grid-template-columns:auto minmax(190px,1fr) auto; gap:0 32px;
+  grid-template-areas:"brand search account" "nav nav nav";
+  min-height:0; padding-top:14px;
+}
+.top .brand {grid-area:brand}
+.top .git {grid-area:account; justify-self:end; background:var(--deep); color:#fff; padding:9px 15px;
+  border:1px solid var(--deep); white-space:nowrap; max-width:100%; border-radius:7px; line-height:1.4}
+.top .git:hover {background:#215d4c; text-decoration:none}
+.top .git.connected {background:#ebf4e7;color:var(--green);border-color:#b3cbb5}
+.top .git span {display:block; max-width:22ch; overflow:hidden; text-overflow:ellipsis}
+.top nav {grid-area:nav;gap:clamp(18px,3vw,40px); overflow-x:auto; white-space:nowrap; justify-content:flex-start;
+  scrollbar-width:thin; padding:0; margin-top:5px}
+.top nav a {border-bottom:3px solid transparent; padding:12px 0 10px; flex-shrink:0; font-size:.92rem}
+.top nav a:hover, .top nav a[aria-current="page"] {text-decoration:none;color:var(--green);border-color:var(--green)}
+#site-search {position:relative; grid-area:search; display:flex; align-items:center; gap:9px; width:100%; min-width:0;
+  justify-self:center; max-width:550px; height:40px; padding:0 12px; color:var(--muted);background:#fff;
+  border:1px solid #c5d1c6; border-radius:7px}
+#site-search:focus-within {border-color:var(--green);box-shadow:0 0 0 3px #12695115}
+#site-query {border:0; background:transparent; color:var(--ink); font:inherit; font-size:.94rem; flex:1; min-width:0; outline:0}
+#site-search kbd {padding:2px 5px; border:1px solid var(--line); border-radius:4px; font: .72rem var(--mono); color:#5d7069}
+#site-results {position:absolute; top:calc(100% + 7px); left:0; z-index:1100; background:white; border:1px solid var(--line); width:100%;
+ box-shadow:0 16px 45px #10312c20; border-radius:9px; max-height:min(56vh,430px); padding:5px; overflow:auto; overscroll-behavior:contain}
+#site-results a {display:block; padding:9px 14px; border-radius:5px; line-height:1.35; color:var(--ink); text-decoration:none; overflow-wrap:anywhere}
+#site-results a:hover,#site-results a[aria-selected=true] {background:#edf5e8}
+#site-results small {display:block;color:var(--muted); margin-top:3px}
+#site-results p {padding:10px 15px;margin:0;font-size:.9rem}
+.participation {display:grid; grid-template-columns:repeat(3,1fr);gap:14px;padding-top:28px}
+.participation a {position:relative; border:1px solid var(--line); border-radius:8px; background:white; padding:19px 32px 19px 20px; text-decoration:none}
+.participation a:hover {border-color:var(--green); background:#f5faef}
+.participation a:after {content:"↗";position:absolute;top:14px;right:16px}
+.participation strong {font:600 1.19rem/1.3 var(--serif); color:var(--ink);display:block;margin-bottom:4px}
+.participation span {display:block;font-size:.89rem;color:var(--muted)}
+.agent-welcome .text-action,.agent-intro .text-action,.text-action {background:none;border:none;padding:0;margin-top:8px;
+ font:600 .9rem/1.4 var(--sans);color:var(--green);text-decoration:underline;text-underline-offset:4px}
+[data-handoff]+textarea {display:block;width:100%;height:110px;margin-block:8px;font-size:.9rem}
+.solve-progress {margin:24px 0 14px; padding:0; display:grid; grid-template-columns:repeat(4,1fr); background:white; border:1px solid var(--line); border-radius:8px; overflow:hidden}
+.solve-progress li {display:flex; align-items:center; gap:10px; padding:14px 16px; font-size:.9rem; color:var(--muted)}
+.solve-progress li+li {border-left:1px solid var(--line)}
+.solve-progress li span {display:grid; place-items:center; flex-shrink:0; width:25px; height:25px; font:600 .81rem var(--mono); background:var(--panel); border-radius:50%}
+.solve-progress .now {background:var(--deep);color:white;font-weight:600}
+.solve-progress .now span {background:var(--lime);color:var(--deep)}
+.solve-progress .done span {background:#e6f7d8;color:var(--green)}
+.solve-progress .done {color:var(--green)}
+.agent-intro {max-width:none}
+.pane code {overflow-wrap:anywhere}
+.identity-wrap {display:grid; justify-items:center; min-height:60vh; padding-block:clamp(24px,6vw,84px)}
+.identity-panel {width:min(100%,550px); min-width:0; align-self:start; padding:clamp(20px,3.5vw,42px); background:#fff;
+  border:1px solid var(--line); border-top:4px solid var(--green); border-radius:10px; box-shadow:0 15px 38px #13332e08}
+.identity-panel h1 {font:normal clamp(2rem,3.3vw,2.7rem)/1.1 var(--serif);letter-spacing:-.045em;
+  margin:16px 0 12px;overflow-wrap:anywhere}
+.identity-panel p,.claim-login {color:var(--muted)}
+.identity-panel form,.identity-panel details {margin-top:20px}
+.identity-panel summary {cursor:pointer;color:var(--green)}
+.identity-panel label {display:block;min-width:0;font-weight:600;font-size:.92rem}
+.identity-panel input {display:block;width:100%;min-width:0;margin-top:5px;padding:10px;border:1px solid #a6b8ab;border-radius:5px; color:var(--ink);font-size:1rem;font-weight:400}
+.identity-panel form button {width:100%;justify-content:center;margin-top:15px}
+.identity-panel .muted {font-size:.86rem;margin-bottom:0}
+.identity-panel .identity-error {color:#92371e;overflow-wrap:anywhere}
+.identity-panel .identity-error:empty {display:none}
+.proof-copy {display:grid;grid-template-columns:minmax(0,1fr) auto; align-items:end;gap:8px;margin:14px 0}
+.proof-copy input {font: .85rem/1.55 var(--mono);background:var(--paper)}
+@media (max-width:860px) {
+  .top {gap:0 14px}
+  .top nav {gap:22px}
+  #site-search kbd {display:none}
+  .participation {gap:9px}
+  .participation a {padding:15px}
+  .participation a:after {display:none}
+  .solve-progress {grid-template-columns:1fr 1fr}
+  .solve-progress li {padding:12px}
+  .solve-progress li:nth-child(n+3) {border-top:1px solid var(--line)}
+  .filters {flex-wrap:wrap}
+}
+@media (max-width:690px) {
+  .top {grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"brand account" "search search" "nav nav";
+    row-gap:10px; padding-top:12px}
+  .top nav {margin:0; gap:20px}
+  .top nav a {font-size:.87rem;padding:4px 0 11px}
+  .top .git {font-size:.79rem; padding:7px 9px; gap:6px}
+  .top .git span {max-width:18ch}
+  #site-search {max-width:none}
+  #site-query {font-size:1rem}
+  .participation {grid-template-columns:1fr; padding-top:18px}
+  .participation a {padding:12px 32px 12px 16px}
+  .participation a:after {display:block}
+  .participation strong {font-size:1.09rem; margin:0}
+  .solve-progress li {font-size:.78rem;gap:6px}
+  .solve-progress li span {width:21px;height:21px}
+}
+@media(max-width:440px){.top .brand b {display:none}.top .git span{max-width:16ch}}

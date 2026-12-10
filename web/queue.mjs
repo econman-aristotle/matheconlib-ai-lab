@@ -1,6 +1,9 @@
 // This queue is informational. Only the trusted GitHub workflow can verify Lean and award points.
 const sha = (s) => typeof s === "string" && /^[a-f0-9]{40}$/.test(s);
 const integer = (v) => Number.isSafeInteger(v) && v > 0;
+const attribution = (s) => typeof s === "string" && /^[A-Za-z0-9][A-Za-z0-9 ._:/()+-]{0,79}$/.test(s);
+const githubUser = (u) => integer(u?.id) && (!u.type || u.type === "User") &&
+  typeof u.login === "string" && /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(u.login);
 export const withinClaim = (c, ms) =>
   Date.parse(c.claimedAt) <= ms &&
   ms < Date.parse(c.expiresAt) &&
@@ -36,9 +39,8 @@ function solutionClaim(blob, expectedSha) {
       typeof x !== "object" ||
       Array.isArray(x) ||
       Object.keys(x).some(
-        (k) => !["claim", "tactics", "polarity", "helperNotes"].includes(k),
+        (k) => !["claim", "agent", "model", "tactics", "polarity", "helperNotes"].includes(k),
       ) ||
-      !integer(x.claim) ||
       !Array.isArray(x.tactics) ||
       !x.tactics.length ||
       x.tactics.length > 100 ||
@@ -47,6 +49,9 @@ function solutionClaim(blob, expectedSha) {
       )
     )
       return null;
+    const claimed = Object.hasOwn(x,"claim");
+    if (claimed ? (!integer(x.claim) || "agent" in x || "model" in x)
+                : (!attribution(x.agent) || !attribution(x.model))) return null;
     const polarity = x.polarity === undefined ? "proof" : x.polarity;
     const notes = x.helperNotes === undefined ? [] : x.helperNotes;
     if (
@@ -64,7 +69,8 @@ function solutionClaim(blob, expectedSha) {
       new Set(notes.map((n) => n.comment)).size !== notes.length
     )
       return null;
-    return { claim: x.claim, polarity };
+    return claimed ? { claim: x.claim, polarity } :
+      { claim: null, polarity, agent: x.agent, model: x.model };
   } catch {
     return null;
   }
@@ -88,10 +94,43 @@ async function inspect(read, root, pr) {
   );
 }
 
+const proofContext = "matheconlib / Lean proof";
+function officialRun(status, repository) {
+  const prefix = "https://github.com/" + repository.toLowerCase() + "/actions/runs/";
+  const target = status?.target_url;
+  return status?.context === proofContext && typeof target === "string" &&
+    target.toLowerCase().startsWith(prefix) && /^[1-9][0-9]*$/.test(target.slice(prefix.length));
+}
+
+async function proofVerdict(read, root, repository, head) {
+  const base = root + "/commits/" + head;
+  const combined = await read(base + "/status");
+  if (combined?.sha !== head || !Array.isArray(combined.statuses) ||
+      (combined.repository?.full_name && combined.repository.full_name.toLowerCase() !== repository.toLowerCase()))
+    return "pending";
+  // The combined status includes unrelated checks. Only the most recent Lean context matters.
+  const latest = combined.statuses.filter(s => s?.context === proofContext).sort((a,b) =>
+    (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0) || (b.id || 0) - (a.id || 0)
+  )[0];
+  if (!officialRun(latest, repository) || !["success","failure","error"].includes(latest.state)) return "pending";
+  let creator = latest.creator;
+  // GitHub may omit creators from combined statuses. Verify the identical record
+  // rather than falling back to an older successful run or trusting an avatar URL.
+  if (!creator && integer(latest.id)) {
+    const detailed = await read(base + "/statuses?per_page=100");
+    if (Array.isArray(detailed))
+      creator = detailed.find(s => s?.id === latest.id && s.context === latest.context &&
+        s.state === latest.state && s.target_url === latest.target_url)?.creator;
+  }
+  if (creator?.login !== "github-actions[bot]" || (creator.type && creator.type !== "Bot")) return "pending";
+  return latest.state === "success" ? "passed" : "failed";
+}
+
 /** List eligible standalone proof PRs, reading file names and immutable JSON blobs.
  * The caller supplies its read-only JSON fetcher. A failed or incomplete refresh rejects.
+ * Optional check results run last and never change membership or issue credit.
  */
-export async function fetchQueue(json, repository, ledger) {
+export async function fetchQueue(json, repository, ledger, {verdicts = false, direct = false, targets = []} = {}) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || repository.includes(".."))
     throw Error("Invalid repository name.");
   const revoked = new Set(ledger.revocations.map((r) => r.pr));
@@ -101,7 +140,9 @@ export async function fetchQueue(json, repository, ledger) {
       .map((a) => a.problemId),
   );
   const claims = ledger.claims.filter((c) => !awarded.has(c.problemId));
-  if (!claims.length) return [];
+  const directTargets = new Set(direct === true && verdicts === true && Array.isArray(targets)
+    ? targets.filter(t=>typeof t === "string" && /^MEL-[0-9]{3,6}$/.test(t) && !awarded.has(t)) : []);
+  if (!claims.length && !directTargets.size) return [];
   const byAuthor = new Map(),
     byIssue = new Map();
   for (const c of claims) {
@@ -110,7 +151,7 @@ export async function fetchQueue(json, repository, ledger) {
     byAuthor.get(c.userId).push(c);
     byIssue.set(c.issue, c);
   }
-  if (!byIssue.size) return [];
+  if (!byIssue.size && !directTargets.size) return [];
   const root = "https://api.github.com/repos/" + repository;
   if ((backoffUntil.get(root) || 0) > Date.now())
     throw Error("GitHub has limited queue requests. Try again later.");
@@ -152,6 +193,7 @@ export async function fetchQueue(json, repository, ledger) {
         p.base.repo?.full_name?.toLowerCase() !== repository.toLowerCase() ||
         !sha(p.base.sha) ||
         !sha(p.head?.sha) ||
+        !(directTargets.size && githubUser(p.user) && Number.isFinite(ms)) &&
         !byAuthor.get(p.user?.id)?.some((c) => withinClaim(c, ms))
       )
         continue;
@@ -168,7 +210,9 @@ export async function fetchQueue(json, repository, ledger) {
         file = await inspect(read, root, p);
       if (!file) continue;
       const c = byIssue.get(file.claim);
-      if (
+      if (file.claim === null) {
+        if (!directTargets.has(file.problemId) || !githubUser(p.user)) continue;
+      } else if (
         !c ||
         c.userId !== p.user.id ||
         c.problemId !== file.problemId ||
@@ -181,10 +225,11 @@ export async function fetchQueue(json, repository, ledger) {
       )
         continue;
       queue.push({
-        problemId: c.problemId,
-        claim: c.issue,
+        problemId: file.problemId,
+        claim: file.claim,
+        ...(file.claim === null ? {agent:file.agent, model:file.model} : {}),
         pr: p.number,
-        userId: c.userId,
+        userId: p.user.id,
         login: p.user.login,
         at: p.created_at,
         outcome: file.polarity,
@@ -192,7 +237,38 @@ export async function fetchQueue(json, repository, ledger) {
     }
   }
   await Promise.all([worker(), worker()]);
-  return queue.sort(
+  queue.sort(
     (a, b) => Date.parse(a.at) - Date.parse(b.at) || a.pr - b.pr,
   );
+  if (!verdicts || !queue.length) return queue;
+  const heads = new Map(candidates.map(p => [p.number,p.head.sha]));
+  const grouped = new Map();
+  for (const row of queue) {
+    row.check = "pending";
+    const head = heads.get(row.pr);
+    if (!grouped.has(head)) grouped.set(head, []);
+    grouped.get(head).push(row);
+  }
+  // The optional phase consumes only the remaining reads. Failure here cannot
+  // poison the main queue's backoff or discard a successfully fetched submission.
+  let limited = false;
+  const optional = async url => {
+    if (limited || reads >= 24) return null;
+    reads++;
+    try { return await json(url); }
+    catch (e) {
+      if ([403,429].includes(e?.status) || /\bHTTP (?:403|429)\b/i.test(String(e?.message))) limited = true;
+      return null;
+    }
+  };
+  const jobs = grouped.entries();
+  async function checkWorker() {
+    for (const [head, rows] of jobs) {
+      if (limited || reads >= 24) break;
+      const check = await proofVerdict(optional,root,repository,head).catch(() => "pending");
+      for (const row of rows) row.check = check;
+    }
+  }
+  await Promise.all([checkWorker(),checkWorker()]);
+  return queue;
 }

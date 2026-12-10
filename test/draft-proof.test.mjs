@@ -25,6 +25,9 @@ async function directory(t) {
   return dir;
 }
 const args = (out) => ["MEL-001", "--out", out, "--claim", "27"];
+const directArgs = (out, agent = "my-agent") => [
+  "MEL-001", "--out", out, "--agent", agent,
+];
 
 test("dry runs work offline and reveal the selected pinned declaration only", async (t) => {
   const dir = await directory(t);
@@ -100,6 +103,58 @@ test("real path exercises one mock provider call and saves only validated JSON",
   );
 });
 
+test("a direct draft uses the local agent and the model requested, without a session", async (t) => {
+  const out = await directory(t);
+  let calls = 0;
+  await draft(directArgs(out, "  local-agent  "), {
+    env: { ...local, MATHECONLIB_MODEL: "  org/fixture-v2  " },
+    fetchImpl: async (_, req) => {
+      calls++;
+      assert.equal(JSON.parse(req.body).model, "org/fixture-v2");
+      assert.doesNotMatch(req.body, /local-agent/);
+      return reply({ tactics: ["intro A P a v d", "ring"] });
+    },
+  });
+  assert.equal(calls, 1);
+  const stored = JSON.parse(await readFile(join(out, "MEL-001.json"), "utf8"));
+  assert.deepEqual(validateSolution(stored), {
+    agent: "local-agent",
+    model: "org/fixture-v2",
+    tactics: ["intro A P a v d", "ring"],
+  });
+});
+
+test("ambiguous or invalid attribution is rejected before a model request", async (t) => {
+  const out = await directory(t);
+  assert.throws(() => parseCli([...args(out), "--agent", "example"]), /either/);
+  assert.throws(() => parseCli(directArgs(out, "  ")), /--agent/);
+  assert.throws(() => parseCli(["MEL-001", "--claim", "0", "--out", out]), /numeric claim/);
+  for (const [agent, model] of [["bad\nagent", "model"], ["agent", "a".repeat(81)]]) {
+    await assert.rejects(
+      draft(directArgs(out, agent), {
+        env: { ...local, MATHECONLIB_MODEL: model },
+        fetchImpl: noNetwork,
+      }),
+      /agent and model names/,
+    );
+  }
+  assert.deepEqual(await readdir(out), []);
+});
+
+test("the model cannot replace direct attribution or add a claim", async (t) => {
+  const out = await directory(t);
+  for (const extra of [{ agent: "another" }, { model: "different" }, { claim: 17 }]) {
+    await assert.rejects(
+      draft(directArgs(out), {
+        env: local,
+        fetchImpl: async () => reply({ ...extra, tactics: ["simp"] }),
+      }),
+      /unexpected fields/,
+    );
+  }
+  assert.deepEqual(await readdir(out), []);
+});
+
 test("malformed, disallowed and empty drafts never create an output directory", async (t) => {
   const parent = await directory(t);
   const out = join(parent, "still-absent");
@@ -141,7 +196,7 @@ test("provider failures leave no output and do not print the provider response b
   assert.deepEqual(await readdir(dir), []);
 });
 
-test("live mode requires explicit provider settings, output and claim", async (t) => {
+test("live mode requires explicit provider settings, output and attribution", async (t) => {
   const dir = await directory(t);
   await assert.rejects(
     draft(args(dir), { env: {}, fetchImpl: noNetwork }),

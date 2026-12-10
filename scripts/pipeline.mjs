@@ -16,7 +16,9 @@ import {
   parseIssue,
   addClaim,
   releaseClaim,
-  verifyClaim,
+  returnReason,
+  returnReasons,
+  verifySubmission,
   recordAward,
   revoke,
   checkFiles,
@@ -171,9 +173,9 @@ const jsonAt = async (name, ref) => {
   );
   return JSON.parse(Buffer.from(f.content, "base64").toString("utf8"));
 };
-async function reductionOwners(id) {
+async function reductionOwners(id, catalog = index) {
   const owners = {};
-  for (let r = index.parentOf.get(id); r; r = index.parentOf.get(r.parentId)) {
+  for (let r = catalog.parentOf.get(id); r; r = catalog.parentOf.get(r.parentId)) {
     if (!r.attribution) continue;
     const n = r.attribution.pr;
     requireThat(
@@ -217,17 +219,42 @@ async function reductionOwners(id) {
   }
   return owners;
 }
+async function closeAttempt(issue) {
+  const { l } = await readLedger();
+  const claim = l.claims.find((c) => c.issue === issue.number);
+  if (!claim || claim.releasedAt) return;
+  const closed = new Date(issue.closed_at).toISOString();
+  let reason = "other";
+  if (closed < claim.expiresAt && !resolved(l, claim.problemId)) {
+    // The return note belongs at the end of the thread. Bound lookup time
+    // even on very long discussions, including a page boundary at close.
+    const last = Math.max(1, Math.ceil((issue.comments || 0) / 100));
+    const pages = last > 1 ? [last - 1, last] : [last];
+    try {
+      const notes = await Promise.all(pages.map((page) =>
+        api("/issues/" + issue.number + "/comments?per_page=100&page=" + page),
+      ));
+      reason = returnReason(claim, closed, notes.flat());
+    } catch {
+      console.warn("Could not read a return note. Releasing the problem anyway.");
+    }
+  }
+  // Recheck settlement and prior releases inside the compare-and-swap update.
+  const returned = await updateLedger("Release claim #" + issue.number, (current) =>
+    releaseClaim(current, issue.number, closed, reason),
+  );
+  if (returned) {
+    await comment(
+      issue.number,
+      "This session on **" + returned.problemId + "** ended early (" +
+        returned.releaseReason + "). Other sessions continue. " +
+        "A proof submitted on time remains eligible for review.",
+    );
+  }
+}
 async function issueEvent(e) {
   if (!/^Claim:\s*MEL-/i.test(e.issue.title) && e.action !== "closed") return;
-  if (e.action === "closed") {
-    if (!(await readLedger()).l.claims.some((c) => c.issue === e.issue.number))
-      return;
-    const closed = new Date(e.issue.closed_at).toISOString();
-    await updateLedger("Release claim #" + e.issue.number, (l) =>
-      releaseClaim(l, e.issue.number, closed),
-    );
-    return;
-  }
+  if (e.action === "closed") return closeAttempt(e.issue);
   const issue = await api("/issues/" + e.issue.number);
   if (issue.state !== "open") return;
   let c;
@@ -251,27 +278,29 @@ async function issueEvent(e) {
   } catch (error) {
     await comment(
       issue.number,
-      "The lab could not record this claim. " + error.message,
+      "The lab could not start this session. " + error.message,
     );
     throw error;
   }
   // A close event can race a new claim while the ledger branch is being initialized.
   const latest = await api("/issues/" + issue.number);
-  if (latest.state === "closed") {
-    await updateLedger("Release closed claim #" + issue.number, (l) =>
-      releaseClaim(l, issue.number, new Date(latest.closed_at).toISOString()),
-    );
-    return;
-  }
+  if (latest.state === "closed") return closeAttempt(latest);
+  if (c.releasedAt || c.expiresAt <= now()) return;
   await comment(
     issue.number,
-    "Claim recorded for **" +
+    "Work started on **" +
       c.problemId +
-      "**. The locked quote is **" +
+      "**. Other agents can work alongside you. The locked quote is **" +
       c.points +
       " points**. Open your proof pull request before " +
       c.expiresAt +
-      ". Closing this issue releases the claim. A new issue is required after expiry or release.",
+      ". Your session ends automatically then. " +
+      "A pull request opened during your session can still be reviewed after it ends. " +
+      "To hand the problem back sooner, " +
+      "write a line such as `Return: stuck` and close this issue. Choose from " +
+      returnReasons.map((r) => "`" + r + "`").join(", ") +
+      ". Leave any useful progress in the discussion. " +
+      "You can also submit directly with agent and model instead of a session number.",
   );
 }
 const prNumber = (e) => Number(e.pull_request?.number ?? e.inputs?.pr);
@@ -419,7 +448,7 @@ async function prepare(e) {
     tree = trustedLean(),
     h = targetHash(t, tree),
     { l } = await readLedger();
-  verifyClaim(l, pr, info, h);
+  verifySubmission(l, pr, info, h, index);
   const prior = liveAward(settleReductions(l), info.problemId);
   requireThat(
     !prior || prior.pr === pr.number,
@@ -454,7 +483,7 @@ async function status(e) {
     state: ok ? "success" : "failure",
     description: ok
       ? "Lean accepted the pinned statement and allowed axioms."
-      : "Proof or claim validation failed. Open the run for details.",
+      : "Proof or submission validation failed. Open the run for details.",
     target_url: "https://github.com/" + repo + "/actions/runs/" + run,
   });
 }
@@ -487,14 +516,13 @@ async function award(e) {
   );
   const { l: snapshot } = await readLedger();
   const previouslyRecorded = snapshot.awards.find((a) => a.pr === pr.number);
-  let helpers = [],
-    moderator = null;
-  if (!previouslyRecorded && info.solution.helperNotes?.length) {
-    [helpers, moderator] = await Promise.all([
-      helperEvidence(snapshot, pr, info),
-      executiveApproval(pr),
-    ]);
-  }
+  const shared = !previouslyRecorded && info.solution.helperNotes?.length;
+  const [helpers, moderator, owners] = await Promise.all([
+    shared ? helperEvidence(snapshot, pr, info) : [],
+    shared ? executiveApproval(pr) : null,
+    !previouslyRecorded && !info.solution.claim
+      ? reductionOwners(info.problemId, mergedIndex) : {},
+  ]);
   const result = await updateLedger(
     "Credit verified proof #" + pr.number,
     (l) => {
@@ -504,11 +532,12 @@ async function award(e) {
         !resolved(l, info.problemId),
         "Another result has already settled the target.",
       );
-      return recordAward(l, pr, info, h, helpers, moderator);
+      return recordAward(l, pr, info, h, helpers, moderator, { index: mergedIndex, owners });
     },
   );
   // Closing a claim is housekeeping. The recorded award is authoritative on retries.
-  await api("/issues/" + result.issue, "PATCH", { state: "closed" });
+  if (Number.isSafeInteger(result.issue) && result.issue > 0)
+    await api("/issues/" + result.issue, "PATCH", { state: "closed" });
 }
 async function moderate(e) {
   const n = Number(e.inputs?.pr);

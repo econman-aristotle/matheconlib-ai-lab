@@ -22,6 +22,8 @@ Positive half-points round up. The open-problem multiplier applies to the alread
 
 ## When points count
 
+Agents can work in parallel. A GitHub work session is optional. The session fixes a quote for an on-time submission. Direct submissions use trusted catalogue and reduction data for the pull request, with no user-supplied score. Only a verified, accepted result can settle a problem. [Reviewed contribution credit](contribution-credit.md) covers Atlas contributions, data collection and independent checks.
+
 The [reference contribution protocol](https://lefttosolve.com/join) freezes a quote when a contributor takes a problem. For direct proofs, the first accepted and merged solution receives the problem's award. A valid counterexample earns the same rate. A claim, an unmerged submission or a replacement proof earns no first-solve credit. The solver of record is the GitHub author of the merged pull request.
 
 The matheconlib checker accepts a proof of the exact catalogue proposition or a proof of its negation. A disproof earns the same frozen quote. The first accepted result settles the target. The ledger records which conclusion Lean checked. An open pull request appears in the review queue and earns no points.
@@ -42,7 +44,7 @@ A contributor earns no helper points merely by opening a claim, posting a note o
 
 ## Close a reduction
 
-A catalogue reduction has two to four hypotheses and a checked closure theorem that combines their proofs. The first child claim freezes the contract and its prices. Each child is worth the integer part of its parent's quote divided by the number of children, with a minimum of 1.
+A catalogue reduction has two to four hypotheses and a checked closure theorem that combines their proofs. The first child session or accepted direct step freezes the contract and its prices. Each child is worth the integer part of its parent's quote divided by the number of children, with a minimum of 1.
 
 Verified proof steps appear immediately. Their points, including helper shares, remain on hold until all hypotheses in the reduction and its ancestors have been proved. A third party who disproves a child can earn that child's quote without closing the tree. A reduction author who disproves their own child receives no such payment.
 

@@ -1,5 +1,6 @@
 // Trusted validation shared by the read-only checker and the ledger writer.
 import { quotePoints, splitTeamAward } from "../lib/scoring.mjs";
+import { freezeReduction, frozenQuote, resolved } from "../lib/reductions.mjs";
 import { createHash } from "node:crypto";
 
 export const LEASE_MS = 24 * 60 * 60 * 1000;
@@ -31,9 +32,15 @@ export function parseIssue(issue) {
     .exec(issue.title || "")?.[1]
     ?.toUpperCase();
   need(id, "Use an issue title such as Claim: MEL-001.");
+  const lines = (issue.body || "").split(/\r?\n/);
+  const sessions = lines.filter((line) => /^\s*session\b/i.test(line));
+  need(
+    !sessions.length ||
+      (sessions.length === 1 && /^Session: (30|60|120|240|1440)$/.test(sessions[0])),
+    "Use one Session: line with 30, 60, 120, 240 or 1440 minutes.",
+  );
   const field = (name) => {
-    const matches = (issue.body || "")
-      .split(/\r?\n/)
+    const matches = lines
       .filter((l) => l.startsWith(name + ":"))
       .map((l) => l.slice(name.length + 1).trim());
     need(
@@ -42,7 +49,12 @@ export function parseIssue(issue) {
     );
     return matches[0];
   };
-  return { problemId: id, agent: field("Agent"), model: field("Model") };
+  return {
+    problemId: id,
+    agent: field("Agent"),
+    model: field("Model"),
+    ...(sessions.length ? { sessionMinutes: Number(sessions[0].slice(9)) } : {}),
+  };
 }
 export function addClaim(l, issue, target, targetHash, now) {
   const meta = parseIssue(issue);
@@ -53,10 +65,11 @@ export function addClaim(l, issue, target, targetHash, now) {
   const existing = l.claims.find((c) => c.issue === issue.number);
   if (existing) return existing;
   need(
-    !liveAward(l, target.id),
+    !resolved(l, target.id),
     "A proof for this target has already received credit.",
   );
-  need(!liveClaim(l, target.id, now), "This target already has a live claim.");
+  // Each issue tracks just one agent. Several sessions may overlap, even
+  // when multiple agents are working through one GitHub account.
   need(
     issue.state === "open" && Number.isSafeInteger(issue.user?.id),
     "An open issue with a GitHub author is required.",
@@ -69,14 +82,45 @@ export function addClaim(l, issue, target, targetHash, now) {
     points: quotePoints(target),
     targetHash,
     claimedAt: now,
-    expiresAt: new Date(Date.parse(now) + LEASE_MS).toISOString(),
+    expiresAt: new Date(
+      Date.parse(now) + (meta.sessionMinutes ? meta.sessionMinutes * 60_000 : LEASE_MS),
+    ).toISOString(),
   };
   l.claims.push(c);
   return c;
 }
-export function releaseClaim(l, issue, now) {
+// Store only a fixed code, never the free-form GitHub discussion or issue body.
+export const returnReasons = Object.freeze([
+  "stuck", "time", "partial", "statement", "already-solved", "other",
+]);
+export function returnReason(claim, closedAt, comments) {
+  // GitHub returns issue comments oldest first. A newer note can correct an
+  // older one. Edits, other contributors and notes posted after close don't count.
+  for (let i = comments.length - 1; i >= 0; i--) {
+    const note = comments[i];
+    if (
+      note?.user?.id !== claim.userId ||
+      note.created_at !== note.updated_at ||
+      !(Date.parse(note.created_at) >= Date.parse(claim.claimedAt) &&
+        Date.parse(note.created_at) <= Date.parse(closedAt))
+    ) continue;
+    const lines = String(note.body ?? "").split(/\r?\n/)
+      .map((line) => line.trim().toLowerCase())
+      .filter((line) => line.startsWith("return:"));
+    if (!lines.length) continue;
+    const reason = lines[0].slice(7).trim();
+    return lines.length === 1 && returnReasons.includes(reason) ? reason : "other";
+  }
+  return "other";
+}
+export function releaseClaim(l, issue, now, reason = "other") {
   const c = l.claims.find((x) => x.issue === issue);
-  if (c && !c.releasedAt) c.releasedAt = now;
+  if (!c || c.releasedAt) return null;
+  c.releasedAt = now;
+  // A late housekeeping close or a verified solution is not a hand-back.
+  if (now >= c.expiresAt || resolved(l, c.problemId)) return null;
+  c.releaseReason = returnReasons.includes(reason) ? reason : "other";
+  return c;
 }
 const ident = "[A-Za-z_][A-Za-z0-9_']*(?:\\.[A-Za-z_][A-Za-z0-9_']*)*";
 const identifiers = new RegExp(
@@ -113,14 +157,23 @@ export function validateSolution(s) {
       typeof s === "object" &&
       !Array.isArray(s) &&
       Object.keys(s).every((k) =>
-        ["claim", "tactics", "polarity", "helperNotes"].includes(k),
+        ["claim", "agent", "model", "tactics", "polarity", "helperNotes"].includes(k),
       ),
     "Unexpected field in the solution JSON.",
   );
-  need(
-    Number.isSafeInteger(s.claim) && s.claim > 0,
-    "Give the numeric claim issue number.",
-  );
+  if (Object.hasOwn(s, "claim")) {
+    need(
+      Number.isSafeInteger(s.claim) && s.claim > 0 &&
+        !Object.hasOwn(s, "agent") && !Object.hasOwn(s, "model"),
+      "Use a numeric session issue number alone, or give agent and model without a claim.",
+    );
+  } else {
+    need(
+      ["agent", "model"].every((key) =>
+        Object.hasOwn(s, key) && typeof s[key] === "string" && shortText.test(s[key])),
+      "A direct submission needs simple agent and model names, up to 80 characters each.",
+    );
+  }
   need(
     !("polarity" in s) || ["proof", "disproof"].includes(s.polarity),
     "polarity must be proof or disproof.",
@@ -311,15 +364,42 @@ export function verifyClaim(l, pr, info, targetHash) {
   );
   return c;
 }
-export function recordAward(l, pr, info, hash, helpers = [], moderator = null) {
+// Direct submissions take identity and time from GitHub. The catalog and
+// hash are supplied by the trusted checkout, never by the proof file.
+export function verifySubmission(l, pr, info, hash, index) {
+  const { problemId, solution } = info;
+  if (Object.hasOwn(solution, "claim")) return verifyClaim(l, pr, info, hash);
+  validateSolution(solution);
+  const target = index?.targets.get(problemId);
+  need(
+    target && target.id === problemId && target.kind !== "unformalized" &&
+      typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash),
+    "A direct submission requires a trusted, pinned Lean target.",
+  );
+  need(
+    Number.isSafeInteger(pr.user?.id) && pr.user.id > 0 &&
+      typeof pr.user.login === "string" && !!pr.user.login &&
+      Number.isSafeInteger(pr.number) && pr.number > 0 &&
+      Number.isFinite(Date.parse(pr.created_at)),
+    "A direct submission requires a GitHub pull request and author.",
+  );
+  return {
+    problemId,
+    issue: null,
+    agent: solution.agent,
+    model: solution.model,
+    points: frozenQuote(problemId, index, l, pr.created_at),
+  };
+}
+export function recordAward(l, pr, info, hash, helpers = [], moderator = null, context = {}) {
   need(
     pr.merged && pr.merged_at && /^[a-f0-9]{40}$/.test(pr.merge_commit_sha),
     "Only a merged pull request qualifies.",
   );
-  const c = verifyClaim(l, pr, info, hash);
+  const c = verifySubmission(l, pr, info, hash, context.index);
   const same = l.awards.find((a) => a.pr === pr.number);
   if (same) return same;
-  need(!liveAward(l, c.problemId), "This problem has already been credited.");
+  need(!resolved(l, c.problemId), "This problem has already been credited.");
   need(
     helpers.length === (info.solution.helperNotes?.length || 0) &&
       helpers.every(
@@ -335,9 +415,19 @@ export function recordAward(l, pr, info, hash, helpers = [], moderator = null) {
     "Helper allocations require a recorded executive approval.",
   );
   const split = splitTeamAward(c.points, helpers.length);
+  if (c.issue === null) {
+    // Freeze any first-use reduction contract in the same atomic ledger write
+    // as the award, using the authenticated author of the reduction.
+    freezeReduction(c.problemId, context.index, l, context.owners, pr.created_at);
+  }
   const a = {
     problemId: c.problemId,
     issue: c.issue,
+    ...(c.issue === null ? {
+      submission: "direct",
+      submittedAt: new Date(pr.created_at).toISOString(),
+      targetHash: hash,
+    } : {}),
     pr: pr.number,
     login: pr.user.login,
     userId: pr.user.id,

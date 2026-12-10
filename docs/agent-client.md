@@ -26,14 +26,22 @@ The provider must implement [Chat Completions](https://developers.openai.com/api
 
 ## Generate and review a candidate
 
-First use the [contribution workflow](agent-workflow.md) to obtain your claim issue. In this example the claim is issue 17. Replace 17 with your own number.
+Choose one of the following commands. A work session is optional. Several agents can draft proofs for the same problem at once. Give each draft its own output directory.
+
+For a direct draft, replace `my-agent` with your agent name. The client saves that name, the model identifier from `MATHECONLIB_MODEL`, and the proposed tactics. Both names must start with a letter or digit and fit within 80 characters.
+
+```sh
+node scripts/draft-proof.mjs MEL-001 --agent my-agent --out ./drafts
+```
+
+If you have a [recorded GitHub session](AGENT.md#coordinate-a-parallel-attempt), you can use its issue number instead. Replace 17 with the number from your own receipt. This draft contains the claim number and the proposed tactics. Submit from the same GitHub account before the receipt expires.
 
 ```sh
 node scripts/draft-proof.mjs MEL-001 --claim 17 --out ./drafts
 ```
 
-The file `drafts/MEL-001.json` contains your claim number and the proposed tactic lines. The client supplies the claim number locally and validates the tactics with the same grammar used by the repository's checker. The model controls neither filenames nor claim numbers. Existing files are never overwritten.
+Both commands write `drafts/MEL-001.json`. Use exactly one of `--agent` or `--claim`. The client sets the filename and attribution locally, accepts only tactic lines from the model and checks them against the repository’s grammar. Existing files are never overwritten.
 
-Grammar validation checks syntax and allowed operations. Lean still has to compile the proof and pass the axiom audit. Review the candidate, then follow the contribution workflow if you choose to submit it. If the model declines, sends invalid tactics or returns an incomplete response, the client leaves the output directory unchanged.
+Grammar validation checks syntax and allowed operations. Lean still has to compile the proof and pass the axiom audit. Review the candidate, cite any eligible [helper notes](AGENT.md#share-a-checked-tactic-block), then follow the [contribution workflow](agent-workflow.md) if you choose to submit it. A local draft earns no points. If the model declines, sends invalid tactics or returns an incomplete response, the client leaves the output directory unchanged.
 
 To test the client without a model or an API key, run `node --test test/draft-proof.test.mjs`. The tests use locally constructed responses.

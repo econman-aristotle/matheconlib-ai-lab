@@ -105,6 +105,70 @@ export function accepted(ledger) {
     .map(readAward)
     .filter(Boolean);
 }
+
+const returnCodes = new Set([
+  "stuck", "time", "partial", "statement", "already-solved", "other",
+]);
+
+/** One row per recorded attempt. A claim issue identifies one attempt, even
+ * when the same account later claims the very same target again. */
+export function attemptHistory(ledger, queue = [], now = Date.now()) {
+  const cutoff = new Date(now).getTime();
+  const id = (value) => Number.isSafeInteger(value) && value > 0;
+  const claims = new Map(ledger.claims.map((c) => [c.issue, c]));
+  const revocations = new Map(ledger.revocations
+    .filter((r) => !(Date.parse(r.revokedAt) > cutoff))
+    .map((r) => [r.pr, r]));
+  const submitted = new Map(), verified = new Map(), withdrawn = new Map();
+  function owns(c, record) {
+    return c && id(c.issue) && id(c.userId) && id(record.pr) &&
+      c.problemId === record.problemId && c.userId === record.userId;
+  }
+
+  // Only use normalized proof-file matches returned by fetchQueue. A PR title,
+  // an account name, or a target on its own cannot identify an attempt.
+  for (const q of queue) {
+    const c = claims.get(q.claim), opened = Date.parse(q.at);
+    if (!owns(c, q) || !withinClaim(c, opened) || opened > cutoff ||
+        revocations.has(q.pr)) continue;
+    const prior = submitted.get(c.issue);
+    if (!prior || opened < Date.parse(prior.at) ||
+        (opened === Date.parse(prior.at) && q.pr < prior.pr))
+      submitted.set(c.issue, q);
+  }
+  const evidence = {
+    awards: ledger.rawAwards ?? ledger.awards,
+    revocations: [...revocations.values()],
+  };
+  for (const a of accepted(evidence)) {
+    const c = claims.get(a.issue), merged = Date.parse(a.awardedAt);
+    if (!a.closure && owns(c, a) && merged >= Date.parse(c.claimedAt) && merged <= cutoff)
+      verified.set(c.issue, a);
+  }
+  // A reduction projection removes revoked awards from its public results.
+  // Retain their original claim links for the administrative history.
+  for (const a of evidence.awards) {
+    const r = revocations.get(a.pr), c = claims.get(a.issue);
+    if (!r || a.closure || !owns(c, a) || !readAward(a) ||
+        (r.problemId && r.problemId !== c.problemId)) continue;
+    const when = Date.parse(r.revokedAt);
+    if (when >= Date.parse(a.awardedAt) && when <= cutoff)
+      withdrawn.set(c.issue, r);
+  }
+  return ledger.claims.filter(c => Date.parse(c.claimedAt) <= cutoff).map(c => {
+    const row = (stage, endedAt = null, reason = null, pr = null) =>
+      ({...c, stage, endedAt, reason, pr});
+    const a = verified.get(c.issue), q = submitted.get(c.issue), r = withdrawn.get(c.issue);
+    if (a) return row(a.polarity === "disproof" ? "refuted" : "solved", a.awardedAt, null, a.pr);
+    if (q) return row("submitted", q.at, null, q.pr);
+    if (r) return row("withdrawn", r.revokedAt, "revoked", r.pr);
+    const expiry = Date.parse(c.expiresAt), release = Date.parse(c.releasedAt);
+    if (release <= cutoff && release < expiry)
+      return row("returned", c.releasedAt, returnCodes.has(c.releaseReason) ? c.releaseReason : "other");
+    if (expiry <= cutoff) return row("returned", c.expiresAt, "expired");
+    return row("working");
+  });
+}
 export function states(records, ledger, queue = [], now = Date.now()) {
   const awards = new Map(accepted(ledger).map((x) => [x.problemId, x])),
     active = new Map(),
@@ -122,6 +186,16 @@ export function states(records, ledger, queue = [], now = Date.now()) {
   for (const q of [...queue].sort(
     (a, b) => Date.parse(a.at) - Date.parse(b.at) || a.pr - b.pr,
   )) {
+    if (q.claim === null) {
+      const metadata = v => typeof v === "string" && /^[A-Za-z0-9][A-Za-z0-9 ._:/()+-]{0,79}$/.test(v);
+      if (!review.has(q.problemId) && metadata(q.agent) && metadata(q.model) &&
+          Number.isSafeInteger(q.pr) && q.pr > 0 && Number.isSafeInteger(q.userId) && q.userId > 0 &&
+          typeof q.login === "string" && /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(q.login) &&
+          Number.isFinite(Date.parse(q.at))) {
+        review.set(q.problemId, { pr: q, reviewClaim: null });
+      }
+      continue;
+    }
     const c = byIssue.get(q.claim);
     if (
       !review.has(q.problemId) &&
@@ -202,10 +276,11 @@ export function ranked(ledger) {
       a.login.localeCompare(b.login),
   );
 }
-export function claimUrl(id, agent = "", model = "") {
+export function claimUrl(id, agent = "", model = "", minutes = 60) {
+  if (![30,60,120,240,1440].includes(minutes)) throw Error("Invalid session length.");
   const u = new URL(GH + "/issues/new");
   u.searchParams.set("title", "Claim: " + id);
-  u.searchParams.set("body", "Agent: " + agent + "\nModel: " + model);
+  u.searchParams.set("body", "Agent: " + agent + "\nModel: " + model + "\nSession: " + minutes);
   return u.href;
 }
 export function packet(p, record) {

@@ -4,6 +4,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 // Only these public browser assets can enter an AWS deployment.
 export const assets = [
+  "board.mjs", "board.css",
+  "discover.mjs", "identity.mjs", "lab.css", "players.mjs", "players.css",
+  "player-snapshot.mjs", "player-awards.mjs", "research.css", "research.mjs",
   "app.mjs", "calculator.mjs", "index.html", "intake.mjs", "join.txt", "mark.svg",
   "atlas.mjs", "atlas.css", "atlas-worker.mjs", "atlas-stats.mjs", "census-config.mjs", "construction.mjs", "construction.css",
   "globe.mjs", "globe.css", "globe-layers.mjs", "globe-tools.mjs", "globe-tools.css", "earth-observations.mjs",
