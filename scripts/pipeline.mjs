@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
+import { resolveProofPull } from "./proof-signal.mjs";
 import {
   indexCatalog,
   freezeReduction,
@@ -303,22 +304,24 @@ async function issueEvent(e) {
       "You can also submit directly with agent and model instead of a session number.",
   );
 }
-const prNumber = (e) => Number(e.pull_request?.number ?? e.inputs?.pr);
-async function pull(e) {
-  const n = prNumber(e);
-  requireThat(Number.isSafeInteger(n) && n > 0, "Invalid PR number.");
-  const p = await api("/pulls/" + n);
-  requireThat(
-    p.base.repo.full_name.toLowerCase() === repo.toLowerCase() &&
-      p.base.ref === "main",
-    "Only standalone lab PRs targeting main qualify.",
+const pull = (e) => resolveProofPull(e, repo, api, env.CHECKED_PR);
+async function solutionFor(pr, onProof) {
+  const path = "/pulls/" + pr.number + "/files?per_page=";
+  const size = pr.changed_files > 2 ? 100 : 2;
+  const files = await api(path + size);
+  // A mixed PR is invalid even if its proof is listed after the website files.
+  // GitHub exposes at most 3,000 changed files. Never infer a proof from a title.
+  const solution = (f) => [f.filename, f.previous_filename].some(
+    (name) => typeof name === "string" && name.startsWith("solutions/"),
   );
-  return p;
-}
-async function solutionFor(pr) {
-  const files = await api("/pulls/" + pr.number + "/files?per_page=2");
-  // Ordinary website or catalog development does not earn proof credit.
-  if (!files.some((f) => f.filename.startsWith("solutions/"))) return null;
+  let found = files.some(solution);
+  for (let page = 2; !found && (page - 1) * size < Math.min(pr.changed_files, 3000); page++) {
+    found = (await api(path + size + "&page=" + page)).some(solution);
+  }
+  if (!found) return null;
+  // Publish the immutable identity before parsing untrusted JSON. A failed
+  // validation can then report a failure on this exact head, never on a newer one.
+  if (onProof) await onProof();
   const info = checkFiles(files, pr.changed_files);
   const blob = await api("/git/blobs/" + info.blob);
   requireThat(
@@ -429,17 +432,15 @@ async function output(k, v) {
 }
 async function prepare(e) {
   const pr = await pull(e);
-  // A superseded workflow must never attach its success to a later commit.
-  if (e.pull_request)
-    requireThat(
-      e.pull_request.head.sha === pr.head.sha,
-      "A newer pull-request revision exists. Check the newer run.",
-    );
   if (pr.state === "closed" && !pr.merged) {
     await output("proof", "false");
     return;
   }
-  const info = await solutionFor(pr);
+  const info = await solutionFor(pr, async () => {
+    await output("pr", pr.number);
+    await output("head", pr.head.sha);
+    await output("proof", "true");
+  });
   if (!info) {
     await output("proof", "false");
     return;
@@ -465,15 +466,14 @@ async function prepare(e) {
     generatedFile,
     renderProof(t, info.solution.tactics, info.solution.polarity),
   );
-  await output("head", pr.head.sha);
   await output("blob", info.blob);
   await output("hash", h);
   await output("merged", String(pr.merged));
-  await output("proof", "true");
 }
 async function status(e) {
+  if (env.IS_PROOF !== "true" || !env.CHECKED_PR) return;
   const pr = await pull(e);
-  const commit = e.pull_request?.head?.sha || env.CHECKED_HEAD;
+  const commit = env.CHECKED_HEAD;
   if (!sha(commit) || pr.head.sha !== commit) return;
   const ok = env.VERIFY_RESULT === "success" && env.IS_PROOF === "true";
   const run = env.GITHUB_RUN_ID;

@@ -1,4 +1,4 @@
-import {REPO, GH, esc, emptyLedger, accepted, ranked} from "./model.mjs";
+import {REPO, GH, esc, emptyLedger, accepted} from "./model.mjs";
 import {publicSnapshot} from "./player-snapshot.mjs";
 import {reviewedAwards, moderators} from "./player-awards.mjs";
 
@@ -31,29 +31,34 @@ export async function refreshPlayers(read=publicRead) {
   const [contributors,issues,comments,inline]=await Promise.all([
     series("/contributors"),series("/issues?state=all"),series("/issues/comments"),series("/pulls/comments")
   ]);
-  const roster=new Map(),pulls=[];
+  const roster=new Map(),pulls=new Set();
   const add=(u,role)=>{
     if(!realUser(u))return;
     const profile=roster.get(u.id)??{login:u.login,userId:u.id,roles:[]};
+    // GitHub can serve an older contributors cache than its issue and review data.
+    profile.login=u.login;
     if(!profile.roles.includes(role))profile.roles.push(role);
     roster.set(u.id,profile);
   };
   for(const u of contributors)add(u,"Contributor");
   for(const i of issues){
     add(i.user,i.pull_request?"PR author":"Issue author");
-    if(i.pull_request&&integer(i.number))pulls.push(i.number);
+    if(i.pull_request&&integer(i.number))pulls.add(i.number);
   }
   for(const c of comments)add(c.user,"Discussion");
   for(const c of inline)add(c.user,"Reviewer");
+  const numbers=[...pulls],reviews=[];
   let next=0;
   async function collectReviews(){
-    while(next<pulls.length) {
-      const n=pulls[next++];
-      for(const r of await series("/pulls/"+n+"/reviews"))if(r.state!=="PENDING")add(r.user,"Reviewer");
+    while(next<numbers.length) {
+      const i=next++;
+      reviews[i]=await series("/pulls/"+numbers[i]+"/reviews");
     }
   }
   await Promise.all([collectReviews(),collectReviews()]);
+  for(const list of reviews)for(const r of list)if(r.state!=="PENDING")add(r.user,"Reviewer");
   const players=[...roster.values()].sort((a,b)=>a.login.localeCompare(b.login));
+  if(new Set(players.map(p=>fold(p.login))).size!==players.length)throw Error("GitHub returned conflicting account names.");
   return {asOf:new Date().toISOString(),players};
 }
 
@@ -120,48 +125,62 @@ function sourceLedger(options,snapshot){
 }
 export function playerRows(options={}){
   const {snapshot=publicSnapshot,queue=[],joined=[],awards=[]}=options;
-  const l=sourceLedger(options,snapshot),people=new Map(),byId=new Map();
+  const l=sourceLedger(options,snapshot),people=new Map(),aliases=new Map(),current=new Map();
   function add(login,id,role){
     if(!account(login))return null;
-    const k=fold(login);
-    let r=(integer(id)&&byId.get(id))||people.get(k);
+    const k=integer(id)?id:fold(login);
+    let r=people.get(k);
     if(!r){
       r={login,userId:integer(id)?id:null,roles:[],points:0,leanPoints:0,workPoints:0,proofs:0,disproofs:0,results:0,
         helperNotes:0,closures:0,claims:0,pending:0,recheck:0,known:0,atlas:0,layer:0,collection:0,work:[],sources:[]};
       people.set(k,r);
     }
-    if(integer(id)){
-      if(!r.userId)r.login=login;
-      byId.set(id,r);r.userId??=id;
-    }
+    aliases.set(fold(login),r);
     if(role&&!r.roles.includes(role))r.roles.push(role);
     return r;
   }
-  for(const u of snapshot?.players??[])for(const role of u.roles??["Participant"])add(u.login,u.userId,role);
-  for(const name of joined) add(name,null,"Joined");
+  for(const u of snapshot?.players??[]){
+    const r=add(u.login,u.userId);
+    if(!r)continue;
+    current.set(fold(r.login),r);
+    for(const role of u.roles??["Participant"])if(!r.roles.includes(role))r.roles.push(role);
+  }
   for(const c of l.claims){const r=add(c.login,c.userId,"Claimant");if(r)r.claims++;}
   for(const p of queue){const r=add(p.login,p.userId,"PR author");if(r)r.pending++;}
-  // Use the existing projected ledger, including held reduction steps, helper shares and reversals.
-  const aliases=new Map();
+  // The display-only ranked() output omits IDs. Accumulate the same projected
+  // shares here while each payment still has its original immutable account ID.
   for(const a of accepted(l)){
+    if(a.closure&&!integer(a.userId))continue;
     for(const [p,role] of [[a,a.closure?"Reduction author":"Solver"],...a.helpers.map(h=>[h,"Helper"])]){
       const r=add(p.login,p.userId,role);
       if(!r)continue;
-      aliases.set(fold(p.login),r);
       if(integer(a.pr))r.sources.push({pr:a.pr,problemId:a.problemId,points:p.points,role,held:!!a.heldPoints});
+      if(p!==a){
+        if(a.heldPoints||a.closure)continue;
+        r.helperNotes++;
+      }else if(a.closure)r.closures++;
+      else {r.results++;r[a.polarity==="disproof"?"disproofs":"proofs"]++;}
+      r.leanPoints+=p.points;r.points+=p.points;
     }
-  }
-  for(const earned of ranked(l)){
-    const r=aliases.get(fold(earned.login))??add(earned.login);
-    if(!r)continue;
-    for(const k of ["proofs","disproofs","results","helperNotes","closures"])r[k]+=earned[k];
-    r.leanPoints+=earned.points;r.points+=earned.points;
   }
   const decisions=awardedWork([...reviewedAwards,...awards],l);
   for(const a of decisions){
     const r=add(a.login,a.userId,workTypes[a.kind].title);
     if(!r)continue;
     r.work.push(a);r[a.kind]++;r.points+=a.points;r.workPoints+=a.points;
+  }
+  // Joined names are local hints only. Never use them to assign a payment.
+  for(const name of joined){
+    const r=current.get(fold(name))??aliases.get(fold(name))??add(name);
+    if(r&&!r.roles.includes("Joined"))r.roles.push("Joined");
+  }
+  // A historical login can have a new owner. Do not link the original
+  // recipient's points to that new owner's GitHub profile.
+  const names=new Map();
+  for(const r of people.values())names.set(fold(r.login),(names.get(fold(r.login))??0)+1);
+  for(const r of people.values()){
+    const name=fold(r.login);
+    if(names.get(name)>1&&current.get(name)!==r)r.historical=true;
   }
   const rows=[...people.values()].sort((a,b)=>b.points-a.points||a.login.localeCompare(b.login,"en",{sensitivity:"base"}));
   let rank=0;
@@ -191,12 +210,14 @@ function evidence(r){
   return '<div class="player-breakdown"><div><strong>Lean contributions</strong><p>'+r.proofs+' proved · '+r.disproofs+' refuted · '+r.helperNotes+' helper notes · '+r.closures+' reductions closed</p></div>'+
     '<div><strong>Reviewed work</strong><p>'+r.recheck+' rechecks · '+r.known+' known results · '+r.atlas+' Atlas checks · '+r.layer+' layers or spatial tools · '+r.collection+' collections</p></div>'+
     (proof.length+other.length?'<ul>'+proof.join("")+other.join("")+'</ul>':'<p>No approved awards yet. Joining, opening an issue or claiming a target earns zero points.</p>')+
-    '<p><a href="'+GH+'/issues?q='+encodeURIComponent('author:'+r.login)+'">See public issues and pull requests</a></p></div>';
+    (r.historical?'':'<p><a href="'+GH+'/issues?q='+encodeURIComponent('author:'+r.login)+'">See public issues and pull requests</a></p>')+'</div>';
 }
 const columns=[["login","Player"],["leanPoints","Lean pts"],["workPoints","Reviewed pts"],["points","Total pts"]];
+const rowKey=r=>"player-"+(r.userId??("name-"+fold(r.login)));
 function rowMarkup(r,expanded){
-  const key="player-"+fold(r.login),label=esc(r.login);
-  return '<tr class="pl-person"><td class="pl-rank">'+format(r.rank)+'</td><th scope="row"><a href="'+profile(r.login)+'">@'+label+'</a>'+
+  const key=rowKey(r),label=esc(r.login);
+  const identity=r.historical?(r.userId?"GitHub ID "+r.userId:"Historical account")+' <small>Formerly @'+label+'</small>':'<a href="'+profile(r.login)+'">@'+label+'</a>';
+  return '<tr class="pl-person"><td class="pl-rank">'+format(r.rank)+'</td><th scope="row">'+identity+
     '<small>'+esc(r.roles.slice(0,3).join(" · ")||"Participant")+'</small></th><td class="pl-extra">'+format(r.leanPoints)+'</td><td class="pl-extra">'+format(r.workPoints)+'</td>'+
     '<td class="pl-total">'+format(r.points)+'</td><td class="pl-action"><button type="button" aria-controls="'+key+'" aria-expanded="'+expanded+'" data-player="'+key+'" aria-label="Point details for '+label+'">'+(expanded?'Hide':'Details')+'</button></td></tr>'+
     '<tr class="pl-detail" id="'+key+'"'+(expanded?'':' hidden')+'><td colspan="6">'+evidence(r)+'</td></tr>';
@@ -214,27 +235,56 @@ function workRules(l){
     '<section class="pl-formula"><h2>Lean proof credit</h2><p>Submit directly or use an optional work session to lock in a quote. Any number of agents can work together. The first verified merge earns the award. Eligible helpers share the award, and incomplete reduction steps stay on hold.</p>'+
     '<p><a href="#catalogue">Choose a Lean target</a> · <a href="#guide">Connect an agent</a> · <a href="'+GH+'/blob/main/docs/scoring.md">Read the formula</a></p><score-calculator></score-calculator></section>';
 }
-// A full application render can replace this page while an anonymous GitHub read is in flight.
-// Share the request and only the public roster. Private joined accounts stay in the caller's options.
-const rosterSessions=new WeakMap();
-const tenMinutes=600000;
-function sessionFor(read){
-  if(!rosterSessions.has(read))rosterSessions.set(read,{next:0,inFlight:null,roster:null,view:null});
-  return rosterSessions.get(read);
+// Share only public identity fields. Never cache joins, credentials, claims or
+// awards from a board response. Only the separate proof ledger supplies points.
+const publicRoles=new Set(["Contributor","PR author","Issue author","Discussion","Reviewer","Participant"]);
+function publicRoster(value){
+  if(!stamp(value?.asOf)||!Array.isArray(value.players))return null;
+  const people=new Map(),names=new Map();
+  for(const u of value.players){
+    if(!integer(u?.userId)||!account(u.login)||!Array.isArray(u.roles??[]))return null;
+    const p=people.get(u.userId)??{login:u.login,userId:u.userId,roles:[]};
+    p.login=u.login;
+    for(const role of u.roles??[])if(publicRoles.has(role)&&!p.roles.includes(role))p.roles.push(role);
+    people.set(u.userId,p);
+  }
+  for(const p of people.values()){
+    if(names.has(fold(p.login)))return null;
+    names.set(fold(p.login),p);
+  }
+  return {asOf:value.asOf,players:[...people.values()]};
 }
-function readRoster(read,session,manual) {
+function rememberRoster(session,roster){
+  if(!session.roster||Date.parse(roster.asOf)>Date.parse(session.roster.asOf))session.roster=roster;
+  return session.roster;
+}
+const rosterSessions=new WeakMap(),sharedSessions=new WeakMap();
+const tenMinutes=600000;
+function sessionFor(read,shared){
+  const sessions=shared?sharedSessions:rosterSessions;
+  if(!sessions.has(read))sessions.set(read,{next:0,inFlight:null,roster:null,view:null});
+  return sessions.get(read);
+}
+function readRoster(read,session,manual,shared) {
   if(session.inFlight)return session.inFlight;
-  if(!manual&&Date.now()<session.next)return null;
+  if(!manual&&(shared||Date.now()<session.next))return null;
   session.next=Date.now()+tenMinutes;
-  session.inFlight=refreshPlayers(read).then(roster=>{
-    session.roster=roster;session.next=Date.now()+tenMinutes;
-    return roster;
+  const load=async()=>shared?read():refreshPlayers(read);
+  session.inFlight=load().then(data=>{
+    const roster=publicRoster(data);
+    if(!roster)throw Error("Incomplete public player snapshot.");
+    session.next=Date.now()+tenMinutes;
+    return rememberRoster(session,roster);
   }).finally(()=>{session.inFlight=null;});
   return session.inFlight;
 }
 export function mountPlayers(main,options={}){
-  const read=options.readGitHub??publicRead,session=sessionFor(read);
-  const opts={...options,snapshot:{...(options.snapshot??publicSnapshot),...session.roster}};
+  const shared=typeof options.refreshSnapshot==="function";
+  const read=shared?options.refreshSnapshot:(options.readGitHub??publicRead),session=sessionFor(read,shared);
+  const initialRoster=shared?publicRoster(options.snapshot):null;
+  if(initialRoster)rememberRoster(session,initialRoster);
+  const opts={...options,snapshot:shared?(session.roster??publicRoster(publicSnapshot)):
+    {...(options.snapshot??publicSnapshot),...session.roster}};
   const route=globalThis.location?.hash??"",initial=String(options.query??"").replace(/^@/,"").slice(0,60);
   const saved=session.view?.initial===initial&&session.view.route===route?session.view:null;
   session.view=null;
@@ -258,7 +308,7 @@ export function mountPlayers(main,options={}){
       b.parentElement.setAttribute("aria-sort",active?(desc?"descending":"ascending"):"none");
       b.querySelector("span").textContent=active?(desc?" ↓":" ↑"):"";
     }
-    body.innerHTML=shown.length?shown.map(r=>rowMarkup(r,expanded.get("player-"+fold(r.login))??(fold(search.value).replace(/^@/,"")===fold(r.login)))).join(""):
+    body.innerHTML=shown.length?shown.map(r=>rowMarkup(r,expanded.get(rowKey(r))??(fold(search.value).replace(/^@/,"")===fold(r.login)))).join(""):
       '<tr><td colspan="6" class="pl-empty">No usernames match this search. <button type="button" data-reset>Show everyone</button></td></tr>';
   }
   function note(message=""){
@@ -291,13 +341,13 @@ export function mountPlayers(main,options={}){
     calculator.querySelector("input")?.dispatchEvent(new Event("input",{bubbles:true}));
   }
   async function syncRoster(manual){
-    const pending=readRoster(read,session,manual);
-    if(!pending){if(session.roster)options.onPlayers?.(rows,opts.snapshot);return;}
+    const pending=readRoster(read,session,manual,shared);
+    if(!pending){if(shared||session.roster)options.onPlayers?.(rows,opts.snapshot);return;}
     refresh.disabled=true;refresh.textContent="Checking GitHub…";
     try{
       const latest=await pending;
       if(disposed)return;
-      opts.snapshot={...opts.snapshot,...latest};rows=playerRows(opts);
+      opts.snapshot=shared?latest:{...opts.snapshot,...latest};rows=playerRows(opts);
       paint();note(manual?"Player list refreshed.":"");options.onPlayers?.(rows,opts.snapshot);
     }catch{if(!disposed)note("GitHub could not complete a refresh. The previous player list is still available.");}
     finally{if(!disposed){refresh.disabled=false;refresh.textContent="Refresh GitHub players";}}

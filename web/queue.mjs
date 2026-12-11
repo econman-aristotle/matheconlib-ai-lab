@@ -76,7 +76,7 @@ function solutionClaim(blob, expectedSha) {
   }
 }
 
-async function inspect(read, root, pr) {
+export async function inspect(read, root, pr) {
   const key = [root, pr.number, pr.base.sha, pr.head.sha].join("/");
   if (snapshotCache.has(key)) return snapshotCache.get(key);
   const files = await read(root + "/pulls/" + pr.number + "/files?per_page=2");
@@ -102,7 +102,7 @@ function officialRun(status, repository) {
     target.toLowerCase().startsWith(prefix) && /^[1-9][0-9]*$/.test(target.slice(prefix.length));
 }
 
-async function proofVerdict(read, root, repository, head) {
+export async function proofVerdict(read, root, repository, head, evidence) {
   const base = root + "/commits/" + head;
   const combined = await read(base + "/status");
   if (combined?.sha !== head || !Array.isArray(combined.statuses) ||
@@ -123,7 +123,53 @@ async function proofVerdict(read, root, repository, head) {
         s.state === latest.state && s.target_url === latest.target_url)?.creator;
   }
   if (creator?.login !== "github-actions[bot]" || (creator.type && creator.type !== "Bot")) return "pending";
+  if (evidence) {
+    evidence.run = Number(latest.target_url.split("/").at(-1));
+    evidence.checkedAt = latest.created_at;
+  }
   return latest.state === "success" ? "passed" : "failed";
+}
+
+// Read only the lab's public projection. The separate award ledger remains the
+// authority for points. A bad snapshot is rejected as a unit, never as zero PRs.
+export function reviewSnapshot(value, repository) {
+  const stamp = v => typeof v === "string" && Number.isFinite(Date.parse(v));
+  const seen = new Set();
+  const fail = () => { throw Error("Incomplete proof review snapshot."); };
+  if (value?.version !== 1 || value.repository !== repository || !stamp(value.asOf) ||
+      !Array.isArray(value.submissions) || !Array.isArray(value.players) ||
+      value.count !== value.submissions.length || Date.parse(value.asOf) > Date.now() + 300000) fail();
+  for (const q of value.submissions) {
+    if (!q || !integer(q.pr) || seen.has(q.pr) || !sha(q.head) ||
+        !githubUser({id:q.userId, login:q.login}) || !/^MEL-[0-9]{3,6}$/.test(q.problemId) ||
+        !stamp(q.at) || !["proof","disproof"].includes(q.outcome) ||
+        !["open","closed","merged","superseded"].includes(q.state) ||
+        !["passed","failed","pending"].includes(q.check) ||
+        (q.check !== "pending" && (!integer(q.run) || !stamp(q.checkedAt))) ||
+        (q.state === "merged" && (!stamp(q.mergedAt) || !sha(q.mergeCommit))) ||
+        (q.state === "closed" && !stamp(q.closedAt)) ||
+        (q.claim === null ? !attribution(q.agent) || !attribution(q.model) : !integer(q.claim))) fail();
+    seen.add(q.pr);
+  }
+  for (const p of value.players) {
+    if (!p || !githubUser({id:p.userId,login:p.login}) || !Array.isArray(p.roles) ||
+        !p.roles.every(role=>typeof role === "string" && role.length <= 40)) fail();
+  }
+  return value;
+}
+
+export function pendingReviews(snapshot, ledger, targets) {
+  const revoked = new Set(ledger.revocations.map(a => a.pr));
+  const settled = new Set(ledger.awards.filter(a=>a.closure || !revoked.has(a.pr)).map(a => a.problemId));
+  const recorded = new Set([...ledger.awards,...ledger.revocations].map(a => a.pr));
+  const claims = new Map(ledger.claims.map(c => [c.issue,c]));
+  return snapshot.submissions.filter(q => {
+    if (!targets.has(q.problemId) || settled.has(q.problemId) || recorded.has(q.pr) ||
+        !["open","merged"].includes(q.state)) return false;
+    if (q.claim === null) return true;
+    const c = claims.get(q.claim);
+    return c?.userId === q.userId && c.problemId === q.problemId && withinClaim(c,Date.parse(q.at));
+  });
 }
 
 /** List eligible standalone proof PRs, reading file names and immutable JSON blobs.

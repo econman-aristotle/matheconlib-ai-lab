@@ -354,8 +354,14 @@ export function verifyClaim(l, pr, info, targetHash) {
     "The PR author must own the claim for this problem.",
   );
   const t = new Date(pr.created_at).toISOString();
+  // GitHub timestamps have second precision. Only the original, already
+  // recorded PR may replay when opening and merging shared a timestamp.
+  const sameSecondReplay = t === c.releasedAt && l.awards.some((a) =>
+    a.issue === c.issue && a.pr === pr.number && a.userId === c.userId &&
+    a.problemId === problemId && a.awardedAt === t && a.mergeCommit === pr.merge_commit_sha);
   need(
-    c.claimedAt <= t && t < c.expiresAt && (!c.releasedAt || t < c.releasedAt),
+    c.claimedAt <= t && t < c.expiresAt &&
+      (!c.releasedAt || t < c.releasedAt || sameSecondReplay),
     "Open the proof PR while its claim is active.",
   );
   need(
@@ -442,6 +448,13 @@ export function recordAward(l, pr, info, hash, helpers = [], moderator = null, c
     mergeCommit: pr.merge_commit_sha,
   };
   l.awards.push(a);
+  // Closing the GitHub issue with the workflow token does not trigger an
+  // issues.closed run. End only this winning session in the same ledger write.
+  // An earlier return remains part of the agent's history.
+  if (c.issue !== null && (!c.releasedAt || a.awardedAt < c.releasedAt)) {
+    c.releasedAt = a.awardedAt;
+    delete c.releaseReason;
+  }
   return a;
 }
 export function revoke(l, pr, reason, now) {

@@ -1,8 +1,8 @@
 name: Lab proof check
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened, closed]
+  workflow_run:
+    workflows: ["Lab proof signal"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       pr:
@@ -12,7 +12,10 @@ on:
 permissions: {}
 jobs:
   verify:
-    if: github.repository_owner != 'matheconlib' && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    if: >-
+      github.repository_owner != 'matheconlib' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
@@ -20,6 +23,7 @@ jobs:
       pull-requests: read
       issues: read
     outputs:
+      pr: ${{ steps.payload.outputs.pr }}
       proof: ${{ steps.payload.outputs.proof }}
       head: ${{ steps.payload.outputs.head }}
       blob: ${{ steps.payload.outputs.blob }}
@@ -30,7 +34,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: ${{ github.sha }}
       - name: Validate the one-file solution and claim
         id: payload
         run: node scripts/pipeline.mjs prepare
@@ -58,7 +62,7 @@ jobs:
         run: node scripts/pipeline.mjs check
   report:
     needs: verify
-    if: always() && !cancelled() && needs.verify.result != 'skipped' && needs.verify.outputs.proof != 'false'
+    if: always() && !cancelled() && needs.verify.result != 'skipped' && needs.verify.outputs.proof == 'true' && needs.verify.outputs.head != ''
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -69,17 +73,18 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: ${{ github.sha }}
       - name: Publish the verdict on the exact PR head
         run: node scripts/pipeline.mjs status
         env:
           GH_TOKEN: ${{ github.token }}
+          CHECKED_PR: ${{ needs.verify.outputs.pr }}
           CHECKED_HEAD: ${{ needs.verify.outputs.head }}
           IS_PROOF: ${{ needs.verify.outputs.proof }}
           VERIFY_RESULT: ${{ needs.verify.result }}
   award:
     needs: verify
-    if: needs.verify.outputs.proof == 'true' && needs.verify.outputs.merged == 'true'
+    if: needs.verify.result == 'success' && needs.verify.outputs.proof == 'true' && needs.verify.outputs.merged == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 4
     permissions:
@@ -90,11 +95,12 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: ${{ github.sha }}
       - name: Reconcile the merged proof with the checked bytes
         run: node scripts/pipeline.mjs award
         env:
           GH_TOKEN: ${{ github.token }}
+          CHECKED_PR: ${{ needs.verify.outputs.pr }}
           CHECKED_HEAD: ${{ needs.verify.outputs.head }}
           CHECKED_BLOB: ${{ needs.verify.outputs.blob }}
           CHECKED_HASH: ${{ needs.verify.outputs.hash }}

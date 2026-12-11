@@ -17,9 +17,16 @@ export const typeName=p=>p.parentId?"Reduction step":({known:"Known result",warm
 
 // Availability, current collaborators and proof evidence are independent. A session
 // can end without invalidating an on-time submission or restricting other agents.
-export function boardRecords(targets,ledger,queue=[],now=Date.now()){
+export function boardRecords(targets,ledger,queue=[],now=Date.now(),history=queue){
   const base=states(targets,ledger,queue,now);
-  const rows=new Map(targets.map(p=>[p.id,{...base.get(p.id),p,team:[],reviews:[],returns:[]}]));
+  const rows=new Map(targets.map(p=>[p.id,{...base.get(p.id),p,team:[],reviews:[],returns:[],history:[]}]));
+  const pending=new Set(queue.map(q=>q.pr));
+  const revoked=new Set(ledger.revocations.map(r=>r.pr));
+  for(const q of history){
+    const r=rows.get(q.problemId);
+    if(!r || pending.has(q.pr) || r.award?.pr===q.pr)continue;
+    r.history.push({...q,revoked:revoked.has(q.pr)});
+  }
   for(const c of ledger.claims){
     const r=rows.get(c.problemId);
     if(r && !r.award && withinClaim(c,now))r.team.push(c);
@@ -37,6 +44,7 @@ export function boardRecords(targets,ledger,queue=[],now=Date.now()){
     r.open=!r.award && r.p.kind!=="unformalized";
     r.result=r.award ? r.outcome==="disproof"?"Refuted":"Solved" : r.open?"Open":"To formalize";
     r.proof=r.award ? r.award.closure?"Verified by reduction":r.outcome==="disproof"?"Lean refutation verified":"Lean proof verified"
+      :r.reviews.some(q=>q.state==="merged")?"Merged · credit pending"
       :r.reviews.some(q=>q.check==="passed")?"Lean passed · in review"
       :r.reviews.length && r.reviews.every(q=>q.check==="failed")?"Check failed · needs work"
       :r.pr ? (r.pr.outcome==="disproof"?"Refutation in review":"Proof in review")
@@ -63,8 +71,9 @@ export function remaining(until,now=Date.now()){
 function proofCell(r,queueOK){
   if(r.award)return link(proofLink(r.award),r.proof+" ↗","pb-evidence")+
     '<small>'+(r.award.login?'@'+e(r.award.login):"Reduction")+(r.award.helpers?.length?" + "+r.award.helpers.length+" helpers":"")+'</small>';
-  if(!queueOK)return '<span class="pb-muted">Review queue unavailable</span>';
-  if(r.pr)return link(target(r.p.id),r.proof,"pb-pending")+'<small>'+r.reviews.map(q=>link(pull(q.pr),"PR #"+q.pr)).join(" · ")+'</small>';
+  if(!queueOK)return link(GH+"/pulls","Check GitHub ↗","pb-muted");
+  if(r.pr)return link(target(r.p.id),r.proof,"pb-pending")+r.reviews.map(q=>'<small>'+
+    link(pull(q.pr),(q.draft?"Draft ":"")+"#"+q.pr)+" · @"+e(q.login)+'</small>').join("");
   return '<span class="pb-muted">'+e(r.proof)+'</span>';
 }
 function teamCell(r){
@@ -112,18 +121,32 @@ function sessionItem(c,login){
     clock(c)+' · '+link(issue(c.issue),"Add a note ↗")+'</div>'+
     ((!login||byName(c.login,login))?link("#return/"+c.problemId+"/"+c.issue,"Hand back","pb-action"):"")+'</li>';
 }
+function submissionItem(q){
+  const verdict=q.check==="passed"?"Lean passed":q.check==="failed"?"Check failed":"Awaiting checks";
+  const state=q.revoked?"Credit withdrawn":q.state==="merged"?"Merged":q.state==="closed"?"Closed without merge":
+    q.state==="superseded"?"Replaced":q.draft?"Draft":"In review";
+  const proof=q.outcome==="disproof"?"Refutation":"Proof";
+  const check=num(q.run)?link(GH+"/actions/runs/"+num(q.run),verdict+" ↗"):e(verdict);
+  const rev=/^[a-f0-9]{40}$/.test(q.head)?' · '+link(GH+"/commit/"+q.head,q.head.slice(0,8)):"";
+  const identity=q.claim?link(issue(q.claim),"Session #"+q.claim):e(q.agent)+(q.model?" · "+e(q.model):"");
+  return '<li><div><strong>'+e(proof)+' by @'+e(q.login)+'</strong> · '+e(state)+'<br>'+
+    '<span class="pb-agent">'+identity+' · '+e(fmt(q.at))+rev+'</span></div>'+
+    '<div>'+check+' · '+link(pull(q.pr),"PR #"+q.pr+" ↗")+'</div></li>';
+}
 export function teamPanel(r,login,queueOK){
   const {p}=r;
+  const history=r.history?.length?'<details><summary>Submission history ('+r.history.length+')</summary><ul>'+
+    r.history.map(submissionItem).join("")+'</ul></details>':"";
   if(r.award)return '<div class="pb-summary pb-done"><div><strong>'+e(r.result)+' · '+e(r.proof)+'</strong>'+
-    (r.award.login?' by @'+e(r.award.login):'')+'</div>'+link(proofLink(r.award),"Read the evidence ↗","button btn-dark")+'</div>';
-  const progress=r.reviews.map(q=>'<li><span>'+e(q.outcome==="disproof"?"Refutation":"Proof")+' by @'+e(q.login)+' · '+
-    e(q.check==="passed"?"Lean passed, awaiting acceptance":q.check==="failed"?"Check failed":"Awaiting checks")+'</span>'+link(pull(q.pr),"Review #"+q.pr+" ↗")+'</li>').join("");
-  return '<section class="pb-team"><div class="pb-summary"><div><strong>'+e(r.result)+' · '+e(queueOK?r.proof:"Review queue unavailable")+'</strong>'+
+    (r.award.login?' by @'+e(r.award.login):'')+'</div>'+link(proofLink(r.award),"Read the evidence ↗","button btn-dark")+'</div>'+
+    (history?'<section class="pb-team">'+history+'</section>':"");
+  const progress=r.reviews.map(submissionItem).join("");
+  return '<section class="pb-team"><div class="pb-summary"><div><strong>'+e(r.result)+' · '+e(queueOK?r.proof:"Reviews pending refresh")+'</strong>'+
     '<p>'+(r.team.length?"Join the work or try a different approach.":"Start immediately. Logging a session is optional.")+' Anyone can contribute.</p></div>'+
     (r.open?'<div class="pb-buttons"><button type="button" class="button btn-dark" data-handoff="'+e(p.id)+'">Copy for my agent</button>'+
       link("#session/"+p.id,r.team.length?"Join the team":"Log a session","button btn-soft")+'</div>':"")+'</div>'+
     (r.team.length?'<h3>Working together</h3><ul>'+r.team.map(c=>sessionItem(c,login)).join("")+'</ul>':"")+
-    (progress?'<h3>Submissions</h3><ul>'+progress+'</ul>':"")+
+    (progress?'<h3>Submissions</h3><ul>'+progress+'</ul>':"")+history+
     (r.returns.length?'<details><summary>Previous handoffs ('+r.returns.length+')</summary><ul>'+r.returns.map(returnNote).join("")+'</ul></details>':"")+
     (r.open?'<details><summary>How to share work and credit</summary><p>Use a session thread to divide the problem. Post a completed tactic block as a DONE note before the solver opens a pull request. The solver cites the note and its position. Each helper must use a separate GitHub account to share points. Several agents on one account can still work together.</p>'+
     link(GH+"/blob/main/docs/agent-workflow.md#share-credit-for-a-helpers-work","See the helper format ↗")+'</details>':"")+'</section>';

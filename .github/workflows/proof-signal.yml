@@ -1,0 +1,14 @@
+name: Lab proof signal
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+permissions: {}
+jobs:
+  signal:
+    if: github.repository_owner != 'matheconlib'
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      # No checkout, token, artifacts, cache or contributor-controlled inputs.
+      - run: echo "Request a trusted review of the pull request metadata."

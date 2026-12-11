@@ -1,0 +1,40 @@
+name: Publish proof review records
+on:
+  workflow_run:
+    workflows: ['Lab proof signal', 'Lab proof check', 'Lab claims', 'Lab executive']
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['scripts/review-index.mjs', 'web/queue.mjs', 'web/players.mjs', '.github/workflows/review-index.yml', 'catalog/**']
+  workflow_dispatch:
+  # Catch a delayed GitHub event, a failed refresh or a new review/comment.
+  schedule:
+    - cron: '23 */3 * * *'
+permissions: {}
+concurrency:
+  group: lab-review-index
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.repository == 'econman-aristotle/matheconlib-ai-lab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      issues: read
+      pull-requests: read
+      statuses: read
+    steps:
+      # No fork checkout, workflow artifacts, user-supplied commands or PR scripts.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Publish an authenticated snapshot of public GitHub records
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/review-index.mjs --publish || {
+            sleep 12
+            node scripts/review-index.mjs --publish
+          }

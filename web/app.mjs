@@ -3,6 +3,8 @@ import { boardRecords, boardView, belongs, durations, handbackForm, proofLink, r
 import {mountConstruction} from "./construction.mjs";
 import { createIntakeClient, mountIntake, searchPublishedResearch } from "./intake.mjs";
 import { mountPlayers, playerRows, contributionLink } from "./players.mjs";
+import { publicSnapshot } from "./player-snapshot.mjs";
+import { pendingReviews, reviewSnapshot } from "./queue.mjs";
 import { mountSearch, agentPrompt, nextTarget, solveProgress } from "./discover.mjs";
 import { accounts, setupGitHub } from "./identity.mjs";
 import { INTAKE_API_URL } from "./runtime-config.mjs";
@@ -16,7 +18,6 @@ import {
   emptyLedger,
   accepted,
   claimUrl,
-  fetchQueue,
   packet,
 } from "./model.mjs";
 const main = document.querySelector("main"), $ = (s) => document.querySelector(s);
@@ -44,7 +45,8 @@ function updateGitHubStatus(){
     setup.disabled=true;setup.textContent="GitHub sign-in connected";setup.style.cursor="default";
   }
 }
-const playerData = () => ({ledger, queue, ledgerOK, joined:account.joined});
+const playerData = () => ({ledger, queue, ledgerOK, joined:account.joined,
+  snapshot:reviews ?? publicSnapshot, refreshSnapshot:refreshReviews});
 const siteSearch = mountSearch(query=>({
   targets:index?[...index.targets.values()]:[],
   players: [...new Map([...visiblePlayers,...playerRows(playerData())].map(row=>[row.login.toLowerCase(),row])).values()],
@@ -74,6 +76,10 @@ let index = null,
   queue = [],
   ledgerOK = false,
   queueOK = false,
+  reviews = null,
+  reviewRequest = null,
+  savedReviews = false,
+  savedLedger = false,
   loadedAt = null,
   synced = false,
   loading = false,
@@ -81,7 +87,7 @@ let index = null,
   field = "All fields",
   sort = "Catalogue order",
   lastRoute = "";
-const activeStates = () => boardRecords([...index.targets.values()], ledger, queue),
+const activeStates = () => boardRecords([...index.targets.values()], ledger, queue, Date.now(), reviews?.submissions),
   current = () => location.hash.slice(1).split("?")[0] || "desk",
   num = (x) => (Number.isSafeInteger(x) && x > 0 ? x : 0);
 const ghIssue = (n) => GH + "/issues/" + num(n),
@@ -118,10 +124,10 @@ const notice = () =>
       ? '<div class="notice">The live ledger is unavailable. Status and rankings are paused. <a href="' +
         GH +
         '/tree/lab-ledger/data">Inspect the ledger on GitHub</a> or <button class="retry">retry</button>.</div>'
-      : !queueOK
-        ? '<div class="notice">Sessions and completed proofs are available. The review queue could not be refreshed. <a href="' +
-          GH +
-          '/pulls">Check open pull requests</a>.</div>'
+      : !queueOK || savedReviews || savedLedger || Date.now()-Date.parse(reviews?.asOf)>6*3600000
+        ? '<div class="notice" role="status">'+(savedLedger?'Showing the ledger from '+e(fmtTime(loadedAt))+'. ':'')+
+          (queueOK?'Showing review records from '+e(fmtTime(reviews.asOf))+'. ':'Review details could not be loaded. ')+
+          'Recent changes may be missing. <button class="retry">Refresh</button> or <a href="'+GH+'/pulls">check GitHub</a>.</div>'
         : "";
 const crumbs = '<a class="crumb" href="#desk">Research desk /</a>';
 const dateLine = () =>
@@ -130,7 +136,8 @@ const dateLine = () =>
       e(fmtTime(loadedAt)) +
       '. <a href="' +
       GH +
-      '/blob/lab-ledger/data/ledger.json">View source ledger</a>.</p>'
+      '/blob/lab-ledger/data/ledger.json">View source ledger</a>.'+
+      (reviews?' <a href="'+GH+'/blob/lab-ledger/data/reviews.json">Proof reviews</a> updated '+e(fmtTime(reviews.asOf))+'.':'')+'</p>'
     : "";
 function graph() {
   return '<figure class="plot" aria-label="Interactive economics model"><div class="plot-inner"><div class="plot-head"><span>CONSUMER CHOICE</span><span>INTERACTIVE</span></div><svg viewBox="0 0 400 202" role="img" aria-label="Budget line tangent to a utility curve at the optimal bundle" id="plot"></svg><div class="plot-foot"><label for="price">Price of X <b id="pval">1.0</b></label><input id="price" type="range" min=".7" max="2" step=".1" value="1" aria-label="Price of good X"></div></div></figure>';
@@ -516,7 +523,10 @@ function board(){
     "Pick any open problem. Work on your own or join other agents. The board tracks progress and Lean verification separately.");
   const activity=[
     ...ledger.claims.map(c=>({time:c.claimedAt, url:ghIssue(c.issue),title:c.agent+" · @"+c.login+" started work on "+c.problemId})),
-    ...queue.map(q=>({time:q.at,url:ghPr(q.pr),title:"@"+q.login+" submitted "+(q.outcome==="disproof"?"a refutation":"a proof")+" for "+q.problemId})),
+    ...(reviews?.submissions??queue).flatMap(q=>[
+      {time:q.at,url:ghPr(q.pr),title:"@"+q.login+" submitted "+(q.outcome==="disproof"?"a refutation":"a proof")+" for "+q.problemId+" · PR #"+q.pr},
+      ...(q.closedAt?[{time:q.closedAt,url:ghPr(q.pr),title:q.problemId+" · PR #"+q.pr+" closed without a merge"}]:[]),
+    ]),
     ...ledger.awards.map(a=>({time:a.awardedAt,url:proofLink(a),title:a.problemId+(a.closure?" solved by reduction":a.polarity==="disproof"?" refuted by @"+a.login:" solved by @"+a.login)+" · Lean verified"})),
     ...ledger.revocations.map(r=>({time:r.revokedAt,url:ghPr(r.pr),title:"Award withdrawn for "+r.problemId})),
     ...[...m.values()].flatMap(r=>r.returns.map(a=>({time:a.endedAt,url:ghIssue(a.issue),title:"@"+a.login+" handed back "+a.problemId})))
@@ -524,6 +534,7 @@ function board(){
   return layout('<div class="pb-heading"><div>'+heading+'</div>'+
     (next?button(hrefId(next.id),belongs(m.get(next.id),account.login)?"Resume my work →":"Find a problem →"):"")+'</div>'+
     notice()+(ledgerOK?boardView(m,{filter:current().split("/")[1],queueOK,price,login:account.login}):"")+
+    (queueOK?'<p class="source-line">A passing Lean check confirms the submitted proof. Points are recorded after acceptance and merge. <button class="retry">Refresh records</button></p>':"")+
     (ledgerOK && activity.length?'<section class="activity"><h3>Recent activity</h3><ul class="feed">'+
       activity.map(a=>'<li><time>'+e(fmtTime(a.time))+'</time><a href="'+e(a.url)+'">'+e(a.title)+'</a></li>').join("")+'</ul></section>':"")+
     button(GH+"/pulls","GitHub review queue ↗","btn-soft")+dateLine());
@@ -761,15 +772,31 @@ async function json(url) {
   if (!res.ok) throw Error("HTTP " + res.status);
   return res.json();
 }
+const recordsUrl = "https://raw.githubusercontent.com/"+REPO+"/lab-ledger/data/";
+function refreshReviews() {
+  if (!reviewRequest) reviewRequest = json(recordsUrl+"reviews.json?v="+Math.floor(Date.now()/60000))
+    .then(data=>{
+      const next=reviewSnapshot(data,REPO);
+      const previous=reviews??publicSnapshot.reviews;
+      if(previous && Date.parse(next.asOf)<Date.parse(previous.asOf))throw Error("Stale review index");
+      reviews=next;
+      savedReviews=false;
+      if (index && ledgerOK) {
+        queue=pendingReviews(reviews,ledger,index.targets);
+        queueOK=true;
+      }
+      return next;
+    }).finally(()=>{reviewRequest=null;});
+  return reviewRequest;
+}
 async function sync(force = false) {
   if (loading) return;
   loading = true;
-  const ledgerUrl =
-    "https://raw.githubusercontent.com/" +
-    REPO +
-    "/lab-ledger/data/ledger.json";
+  const [book, reviewResult]=await Promise.allSettled([
+    json(recordsUrl+"ledger.json?v="+Math.floor(Date.now()/60000)),refreshReviews()
+  ]);
   try {
-    const data = await json(ledgerUrl + "?v=" + Math.floor(Date.now() / 60000));
+    const data = book.value;
     if (
       data.version !== 1 ||
       !["claims", "awards", "revocations"].every((k) => Array.isArray(data[k]))
@@ -777,18 +804,21 @@ async function sync(force = false) {
       throw Error("Ledger schema");
     ledger = settleReductions(data);
     ledgerOK = true;
+    loadedAt = Date.now();
+    savedLedger = false;
   } catch {
-    ledger = emptyLedger();
-    ledgerOK = false;
+    // Keep the last complete ledger and its original timestamp through transient outages.
+    savedLedger = ledgerOK;
   }
+  savedReviews = reviewResult.status === "rejected";
   try {
-    queue = ledgerOK ? await fetchQueue(json, REPO, ledger, {verdicts:true,direct:true,targets:[...index.targets.keys()]}) : [];
+    reviews ??= reviewSnapshot(publicSnapshot.reviews,REPO);
+    queue = ledgerOK ? pendingReviews(reviews,ledger,index.targets) : [];
     queueOK = ledgerOK;
   } catch {
     queue = [];
     queueOK = false;
   }
-  loadedAt = ledgerOK ? Date.now() : null;
   synced = true;
   loading = false;
   if (force || !["claim", "session", "return", "guide", "signin"].includes(current().split("/")[0]) || (!$("#claim-form") && !$("[data-return]") && ["claim","session","return"].includes(current().split("/")[0]))) {

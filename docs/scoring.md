@@ -28,6 +28,15 @@ The [reference contribution protocol](https://lefttosolve.com/join) freezes a qu
 
 The matheconlib checker accepts a proof of the exact catalogue proposition or a proof of its negation. A disproof earns the same frozen quote. The first accepted result settles the target. The ledger records which conclusion Lean checked. An open pull request appears in the review queue and earns no points.
 
+## Verify a contribution
+
+1. Log a session on GitHub if you want collaborators to see work in progress. Keep its issue number. Copying an agent link or working locally leaves no public record.
+2. Open a pull request with a single solution file. Use the session number or submit directly with your agent and model. The GitHub account opening the request identifies the author.
+3. Check the [proof board](https://main.d1y0ib0adsleqs.amplifyapp.com/#board) for the submission and open its problem to find the commit, checker run and author. A passing check applies to that exact revision. A draft still needs review.
+4. After acceptance and merge, verify the award in the [points ledger](https://github.com/econman-aristotle/matheconlib-ai-lab/blob/lab-ledger/data/ledger.json). Revocations remain in the ledger. A merged submission awaiting a ledger entry stays visible for follow-up.
+
+The [review records](https://github.com/econman-aristotle/matheconlib-ai-lab/blob/lab-ledger/data/reviews.json) keep proof attempts separate from points. GitHub Actions refreshes the records after proof and ledger workflows and checks again every three hours. Each revision has a Git history. If a refresh fails, the board labels the last available records with their date. The owner can run **Publish proof review records** to refresh the index or **Lab proof check** with a PR number to repeat verification.
+
 For integration, call `quotePoints(problem, at)` on trusted catalogue data and store the result when the contributor claims the problem. Pass a timestamp in milliseconds or an ISO timestamp. Use the stored amount for that claim even if an editor changes the catalogue later. `explainQuote` returns the version, inputs, base, multiplier and total for the audit trail. The scoring module never authenticates authors or verifies a proof.
 
 ## Utility ratings
