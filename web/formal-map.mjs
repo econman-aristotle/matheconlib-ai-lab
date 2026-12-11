@@ -267,6 +267,20 @@ const compactDate = date => {
   const time = new Date(date);
   return date && Number.isFinite(time.getTime()) ? time.toISOString().slice(0, 10) : "";
 };
+export function completionSummary(model, data) {
+  const tally = Object.fromEntries(stateKeys.map(key => [key, 0]));
+  for (const state of model.statuses.values()) tally[state]++;
+  const total = model.tasks.length, done = tally.accepted + tally.reviewed;
+  const complete = model.areas.every(area => area.completeData);
+  const checked = knownCount(tally.checked, Boolean(data.queueOK && data.ledgerOK));
+  const remaining = complete ? number(total - done) : "Unknown";
+  return '<section class="fm-completion" aria-label="EconSolve research progress"><div><h2>Our research progress</h2>' +
+    '<span><b>' + remaining + '</b> remaining</span></div>' +
+    (complete && total ? '<progress aria-label="Completed EconSolve tasks" value="' + done + '" max="' + total + '"></progress>' : '') +
+    '<p><b>' + knownCount(tally.accepted, complete) + '</b> accepted Lean results · <b>' + knownCount(tally.reviewed, complete) +
+    '</b> other reviewed results · <b>' + checked + '</b> Lean checks awaiting acceptance</p></section>';
+}
+
 function overview(model, data) {
   const source = data.inventory?.source, base = repoRoot(source);
   const evidence = data.inventory?.buildEvidence;
@@ -285,14 +299,15 @@ function overview(model, data) {
   const stages = [];
   if (asOf) stages.push("Proof records " + asOf);
   if (evidenceDate) stages.push("Research evidence " + evidenceDate);
-  return '<header class="fm-hero"><p class="fm-kicker">MathEconLib × EconSolve</p><h1>Formalization map</h1>' +
-    '<p>Explore the Lean source by research area and follow the tasks EconSolve has scoped around it.</p></header>' +
+  return '<header class="fm-hero"><p class="fm-kicker">Independent EconSolve research</p><h1>Formalization map</h1>' +
+    '<p>Explore MathEconLib’s Lean source by area and track EconSolve’s work on the research problems below.</p></header>' +
     '<div class="fm-metrics"><div><span>Pinned upstream modules</span><strong>' + number(model.modules.length) +
     '</strong><small>' + (Number.isSafeInteger(counts?.productionModules) ? number(counts.productionModules) + " production · " : "Revision ") +
     pin + '</small></div><div><span>Scoped EconSolve tasks</span><strong>' +
     number(model.tasks.length) + '</strong><small>Across ' + quantity(model.areas.filter(area => area.tasks).length, "area") +
     '</small></div><div><span>Completed tasks</span><strong>' + knownCount(finished, complete) + '</strong><small>' +
     (complete ? 'Accepted Lean results and reviewed research' : 'Available acceptance records only') + '</small></div></div>' +
+    completionSummary(model, data) +
     (notices.length ? '<p class="fm-notice" role="status">' + esc(notices.join(" ")) + '</p>' : "") +
     '<details class="fm-method"><summary>Scope and evidence</summary><p>The module count includes each indexed Lean file once, including examples, tests and tooling. A source declaration records what appears in a file. The task denominator includes each published EconSolve task once in its assigned area. Accepted Lean outcomes and reviewed research receipts count as completed. Active sessions and pending checks appear separately.</p>' +
     (Number.isSafeInteger(counts?.declarations) ? '<p>The inventory includes ' + quantity(counts.declarations, "source declaration") +

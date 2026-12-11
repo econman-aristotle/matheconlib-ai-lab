@@ -2,10 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {
-  formalAgentLink, formalMapModel, formalTaskDetail, formalTaskLink, moduleSource, selectFormalRows,
+  completionSummary, formalAgentLink, formalMapModel, formalTaskDetail, formalTaskLink, moduleSource, selectFormalRows,
 } from "../web/formal-map.mjs";
 
 const sha = "7".repeat(40);
+test("the public progress meter shows outstanding work and separates checks from accepted results", () => {
+  const data={tasks:[task("practice","MEL-001"),task("survey"),task("extension")],ledgerOK:true,queueOK:true,researchEvidenceOK:true,
+    submissions:[{problemId:"MEL-001",check:"passed",state:"open"}],acceptedResearch:new Map([["survey",{kind:"research"}]])};
+  const html=completionSummary(formalMapModel(data),data);
+  assert.match(html,/<b>2<\/b> remaining/);
+  assert.match(html,/value="1" max="3"/);
+  assert.match(html,/<b>0<\/b> accepted Lean results/);
+  assert.match(html,/<b>1<\/b> other reviewed results/);
+  assert.match(html,/<b>1<\/b> Lean checks awaiting acceptance/);
+  const partial={...data,researchEvidenceOK:false};
+  const unknown=completionSummary(formalMapModel(partial),partial);
+  assert.match(unknown,/Unknown<\/b> remaining/);
+  assert.doesNotMatch(unknown,/<progress/);
+});
 const source = {repo:"matheconlib/matheconlib", sha};
 const rootModule = {
   name:"MathEconLib.GameTheory.Basic", path:"MathEconLib/GameTheory/Basic.lean", role:"library", area:"GameTheory",
