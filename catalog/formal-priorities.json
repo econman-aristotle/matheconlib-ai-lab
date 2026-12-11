@@ -1,0 +1,1433 @@
+{
+  "about": "EconSolve editorial groups and independent verification questions. relatedPulls identifies overlapping work at the recorded coordination snapshot. Each PR is checked against the current snapshot before it is displayed.",
+  "milestones": {
+    "273": [
+      {
+        "number": "F1",
+        "title": "Basic risk aversion",
+        "sourceChecked": true
+      },
+      {
+        "number": "F1a",
+        "title": "General risk aversion and monetary specialization",
+        "sourceChecked": true
+      },
+      {
+        "number": "F2",
+        "title": "Certainty equivalents and risk premia",
+        "sourceChecked": true
+      },
+      {
+        "number": "F3",
+        "title": "Arrow–Pratt comparisons and utility families",
+        "sourceChecked": false
+      },
+      {
+        "number": "F4",
+        "title": "Preferences over lotteries and expected-utility representation",
+        "sourceChecked": false
+      },
+      {
+        "number": "F5",
+        "title": "Shared moments and probability/linear-algebra interfaces",
+        "sourceChecked": false
+      },
+      {
+        "number": "F6",
+        "title": "One-period securities primitives",
+        "sourceChecked": false
+      },
+      {
+        "number": "F7",
+        "title": "Law of one price, arbitrage, and state prices",
+        "sourceChecked": false
+      },
+      {
+        "number": "F8",
+        "title": "Stochastic discount factors",
+        "sourceChecked": false
+      },
+      {
+        "number": "F9",
+        "title": "SDF geometry, bounds, and factor pricing",
+        "sourceChecked": false
+      },
+      {
+        "number": "F10",
+        "title": "Mean–variance frontiers",
+        "sourceChecked": false
+      },
+      {
+        "number": "F11",
+        "title": "Portfolio choice and CAPM",
+        "sourceChecked": false
+      },
+      {
+        "number": "F12",
+        "title": "Shared dynamic programming",
+        "sourceChecked": false
+      },
+      {
+        "number": "F13",
+        "title": "Exchange economies, welfare, and securities-market bridges",
+        "sourceChecked": false
+      },
+      {
+        "number": "F14",
+        "title": "Auction and market-microstructure connections",
+        "sourceChecked": false
+      },
+      {
+        "number": "F15",
+        "title": "General mathematical support",
+        "sourceChecked": false
+      },
+      {
+        "number": "F16",
+        "title": "Finite and measure-theoretic conditioning",
+        "sourceChecked": false
+      },
+      {
+        "number": "F17",
+        "title": "Gaussian probability, conditioning, and exponential integrals",
+        "sourceChecked": false
+      },
+      {
+        "number": "F18",
+        "title": "Option-payoff integrals",
+        "sourceChecked": false
+      },
+      {
+        "number": "F19",
+        "title": "Non-expected-utility preferences",
+        "sourceChecked": false
+      },
+      {
+        "number": "F20",
+        "title": "Recursive preferences and announcement premia",
+        "sourceChecked": false
+      },
+      {
+        "number": "F21",
+        "title": "Ambiguity, multiple priors, and nonparticipation",
+        "sourceChecked": false
+      },
+      {
+        "number": "F22",
+        "title": "Multi-period arbitrage and state-price deflators",
+        "sourceChecked": false
+      },
+      {
+        "number": "F23",
+        "title": "Binomial pricing, American exercise, and option-formula analysis",
+        "sourceChecked": false
+      },
+      {
+        "number": "F24",
+        "title": "Market price of risk and risk-neutral probabilities",
+        "sourceChecked": false
+      },
+      {
+        "number": "F25",
+        "title": "Arbitrage pricing theory",
+        "sourceChecked": false
+      },
+      {
+        "number": "F26",
+        "title": "Intertemporal portfolio choice, ICAPM, and HJB algebra",
+        "sourceChecked": false
+      },
+      {
+        "number": "F27",
+        "title": "Liquidity-adjusted CAPM",
+        "sourceChecked": false
+      },
+      {
+        "number": "F28",
+        "title": "Lucas economies and consumption-based pricing",
+        "sourceChecked": false
+      },
+      {
+        "number": "F29",
+        "title": "Recursive-utility asset pricing",
+        "sourceChecked": false
+      },
+      {
+        "number": "F30",
+        "title": "Habit formation and limited commitment",
+        "sourceChecked": false
+      },
+      {
+        "number": "F31",
+        "title": "Long-run risk and rare disasters",
+        "sourceChecked": false
+      },
+      {
+        "number": "F32",
+        "title": "Uninsurable income risk and trader survival",
+        "sourceChecked": false
+      },
+      {
+        "number": "F33",
+        "title": "Multiple consumption goods",
+        "sourceChecked": false
+      },
+      {
+        "number": "F34",
+        "title": "Production state prices and stochastic growth",
+        "sourceChecked": false
+      },
+      {
+        "number": "F35",
+        "title": "q theory and investment",
+        "sourceChecked": false
+      },
+      {
+        "number": "F36",
+        "title": "CIR production economies",
+        "sourceChecked": false
+      },
+      {
+        "number": "F37",
+        "title": "Real options and irreversible investment",
+        "sourceChecked": false
+      },
+      {
+        "number": "F38",
+        "title": "Heterogeneous beliefs, aggregation, and speculation",
+        "sourceChecked": false
+      },
+      {
+        "number": "F39",
+        "title": "No-trade theorems",
+        "sourceChecked": false
+      },
+      {
+        "number": "F40",
+        "title": "Learning and filtering formulas",
+        "sourceChecked": false
+      },
+      {
+        "number": "F41",
+        "title": "Revealing and noisy rational-expectations equilibria",
+        "sourceChecked": false
+      },
+      {
+        "number": "F42",
+        "title": "Kyle models and price impact",
+        "sourceChecked": false
+      },
+      {
+        "number": "F43",
+        "title": "Glosten–Milgrom and sequential Bayesian pricing",
+        "sourceChecked": false
+      },
+      {
+        "number": "F44",
+        "title": "Inventory, bid–ask bounce, and transaction-price dynamics",
+        "sourceChecked": false
+      },
+      {
+        "number": "F45",
+        "title": "Term structure and affine bond pricing",
+        "sourceChecked": false
+      },
+      {
+        "number": "F46",
+        "title": "Structural and reduced-form credit",
+        "sourceChecked": false
+      },
+      {
+        "number": "F47",
+        "title": "Rational bubbles and transversality",
+        "sourceChecked": false
+      }
+    ],
+    "397": [
+      {
+        "number": 1,
+        "title": "Positive affine invariance"
+      },
+      {
+        "number": 2,
+        "title": "Score combinations and report randomization"
+      },
+      {
+        "number": 3,
+        "title": "Brier score and exact regret"
+      },
+      {
+        "number": 4,
+        "title": "Log score, Gibbs’ inequality, and KL divergence"
+      },
+      {
+        "number": 5,
+        "title": "Spherical, pseudospherical, and power scores"
+      },
+      {
+        "number": 6,
+        "title": "Convexity of truthful expected reward"
+      },
+      {
+        "number": 7,
+        "title": "Savage–McCarthy representation"
+      },
+      {
+        "number": 8,
+        "title": "Strict propriety and strict convexity"
+      },
+      {
+        "number": 9,
+        "title": "Bregman regret"
+      },
+      {
+        "number": 10,
+        "title": "Strong propriety and quantitative truthfulness"
+      },
+      {
+        "number": 11,
+        "title": "Binary Savage formulas"
+      },
+      {
+        "number": 12,
+        "title": "Schervish’s integral representation"
+      },
+      {
+        "number": 13,
+        "title": "Conditional truthfulness"
+      },
+      {
+        "number": 14,
+        "title": "Value of information"
+      },
+      {
+        "number": 15,
+        "title": "Blackwell comparisons"
+      },
+      {
+        "number": 16,
+        "title": "Murphy decomposition and recalibration"
+      },
+      {
+        "number": 17,
+        "title": "Bayes acts and properization"
+      },
+      {
+        "number": 18,
+        "title": "Log-score information gain"
+      },
+      {
+        "number": 19,
+        "title": "Marginal and conditional scores"
+      },
+      {
+        "number": 20,
+        "title": "Linear properties"
+      },
+      {
+        "number": 21,
+        "title": "Quantiles and expectiles"
+      },
+      {
+        "number": 22,
+        "title": "Convex level sets"
+      },
+      {
+        "number": 23,
+        "title": "Variance and expected shortfall"
+      },
+      {
+        "number": 24,
+        "title": "Joint elicitation"
+      },
+      {
+        "number": 25,
+        "title": "Osband’s principle"
+      },
+      {
+        "number": 26,
+        "title": "Elicitation complexity and Bayes risk"
+      },
+      {
+        "number": 27,
+        "title": "Multi-observation elicitation"
+      },
+      {
+        "number": 28,
+        "title": "Measure-theoretic representation"
+      },
+      {
+        "number": 29,
+        "title": "CRPS and weighted versions"
+      },
+      {
+        "number": 30,
+        "title": "Energy scores"
+      },
+      {
+        "number": 31,
+        "title": "Kernel scores"
+      },
+      {
+        "number": 32,
+        "title": "Zero-order locality"
+      },
+      {
+        "number": 33,
+        "title": "Hyvärinen and higher-order local scores"
+      },
+      {
+        "number": 34,
+        "title": "Risk preferences and binary lotteries"
+      },
+      {
+        "number": 35,
+        "title": "Experts with known decision interests"
+      },
+      {
+        "number": 36,
+        "title": "Randomized decision markets"
+      },
+      {
+        "number": 37,
+        "title": "Decision scoring for recommendations"
+      },
+      {
+        "number": 38,
+        "title": "Market scoring rules"
+      },
+      {
+        "number": 39,
+        "title": "Cost-function duality and LMSR"
+      },
+      {
+        "number": 40,
+        "title": "Liquid markets for elicitable properties"
+      },
+      {
+        "number": 41,
+        "title": "Budget-balanced wagering"
+      },
+      {
+        "number": 42,
+        "title": "Peer prediction"
+      },
+      {
+        "number": 43,
+        "title": "Information-theoretic peer prediction"
+      },
+      {
+        "number": 44,
+        "title": "Forecasting competitions"
+      },
+      {
+        "number": 45,
+        "title": "Finite optimal design as linear programming"
+      },
+      {
+        "number": 46,
+        "title": "One-dimensional optimal information acquisition"
+      },
+      {
+        "number": 47,
+        "title": "Multidimensional optimality and approximation"
+      },
+      {
+        "number": 48,
+        "title": "Robust optimal design"
+      },
+      {
+        "number": 49,
+        "title": "Learning optimal scoring contracts"
+      },
+      {
+        "number": 50,
+        "title": "Eliciting priors while controlling information acquisition"
+      },
+      {
+        "number": 51,
+        "title": "Proper composite losses"
+      },
+      {
+        "number": 52,
+        "title": "Mixability and log-loss curvature"
+      },
+      {
+        "number": 53,
+        "title": "U-calibration"
+      },
+      {
+        "number": 54,
+        "title": "Adaptive U-calibration"
+      },
+      {
+        "number": 55,
+        "title": "Causal estimation"
+      },
+      {
+        "number": 56,
+        "title": "Performative prediction"
+      },
+      {
+        "number": 57,
+        "title": "Conditional forecasts and decision incentives"
+      },
+      {
+        "number": 58,
+        "title": "Joint zero-sum scoring"
+      },
+      {
+        "number": 59,
+        "title": "Imprecise forecasts"
+      },
+      {
+        "number": 60,
+        "title": "Belief-only incentive compatibility"
+      },
+      {
+        "number": 61,
+        "title": "Joint screening and minimum implementation rent"
+      },
+      {
+        "number": 62,
+        "title": "Optimal thresholds and rent-adjusted concavification"
+      }
+    ],
+    "447": [
+      {
+        "number": 1,
+        "title": "Discounted deterministic dynamic programming, Bellman verification and policy optimality",
+        "source": "https://github.com/LeanEconomics/LeanEconomics/blob/75806a31efa54219defb2a5f3ad154f54ec7784a/LeanEconomics/DynamicProgramming/Blackwell.lean"
+      },
+      {
+        "number": 2,
+        "title": "Finite Markov kernels and stationary laws",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Probability/Markov/Basic.lean"
+      },
+      {
+        "number": 3,
+        "title": "Transferable-utility cooperative games and Shapley value",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/GameTheory/Cooperative/Shapley.lean"
+      },
+      {
+        "number": 4,
+        "title": "Debreu continuous utility representation"
+      },
+      {
+        "number": 5,
+        "title": "Second-order stochastic dominance and mean-preserving spread",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Probability/Order/SOSD/Equivalence.lean"
+      },
+      {
+        "number": 6,
+        "title": "Finite-state optimal stopping and policy verification",
+        "source": "https://github.com/LeanEconomics/DynamicProgramming/blob/0d9ef27d23dede6661b9ffeb71d653cf37a426cc/FiniteStates/OptimalStopping/OptimalStopping/Problem.lean"
+      },
+      {
+        "number": 7,
+        "title": "EF1 fair division and shared allocation benchmarks",
+        "source": "https://github.com/gametheoryinlean/EconCSLib/blob/7cf3a05abbad108bdda61e018444aa58995e47cc/EconCSLib/SocialChoice/FairDivision/Indivisible/RoundRobin.lean"
+      },
+      {
+        "number": 8,
+        "title": "Taxation principle"
+      },
+      {
+        "number": 9,
+        "title": "Cobb–Douglas demand",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Equilibrium/CobbDouglasDemand.lean"
+      },
+      {
+        "number": 10,
+        "title": "Bondareva–Shapley"
+      },
+      {
+        "number": 11,
+        "title": "Iterated elimination of strictly dominated strategies",
+        "source": "https://github.com/gametheoryinlean/EconCSLib/blob/7cf3a05abbad108bdda61e018444aa58995e47cc/EconCSLib/GameTheory/StrategicGame/IESDS.lean"
+      },
+      {
+        "number": 12,
+        "title": "Arrow–Pratt risk aversion and comparative risk aversion",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Preferences/Risk/ArrowPratt.lean"
+      },
+      {
+        "number": 13,
+        "title": "Finite-support Strassen martingale coupling",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Probability/Order/Strassen/DiscreteGeneral.lean"
+      },
+      {
+        "number": 14,
+        "title": "Static envelope, Hotelling and Shephard",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Optimization/Envelope.lean"
+      },
+      {
+        "number": 15,
+        "title": "Foundational population causal identification: standardization and IPW",
+        "source": "https://github.com/StatLean/Stat-Lean/blob/b972a0814e305fc132179660e3b2f9f1bfaf5b92/StatLean/CausalInference/Observational/Standardization.lean"
+      },
+      {
+        "number": 16,
+        "title": "Stochastically monotone kernels and extremal stationary laws",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Probability/Markov/FOSDLattice.lean"
+      },
+      {
+        "number": 17,
+        "title": "Evolutionarily stable and neutrally stable strategies",
+        "source": "https://github.com/gametheoryinlean/EconCSLib/blob/7cf3a05abbad108bdda61e018444aa58995e47cc/EconCSLib/GameTheory/StrategicGame/ESS.lean"
+      },
+      {
+        "number": 18,
+        "title": "Prudence and precautionary saving",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Preferences/Utility/Prudence.lean"
+      },
+      {
+        "number": 19,
+        "title": "Divisible fair division: cut-and-choose and Dubins–Spanier",
+        "source": "https://github.com/gametheoryinlean/EconCSLib/blob/7cf3a05abbad108bdda61e018444aa58995e47cc/EconCSLib/SocialChoice/FairDivision/Divisible/CutAndChoose.lean"
+      },
+      {
+        "number": 20,
+        "title": "Benveniste–Scheinkman dynamic envelope",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Optimization/DynamicProgramming/Concavity/BenvenisteScheinkman.lean"
+      },
+      {
+        "number": 21,
+        "title": "Monotone likelihood ratio dominance implies first-order stochastic dominance (Milgrom 1981)",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Probability/Order/MLRP/Basic.lean"
+      },
+      {
+        "number": 22,
+        "title": "Population doubly robust ATE identification",
+        "source": "https://github.com/StatLean/Stat-Lean/blob/b972a0814e305fc132179660e3b2f9f1bfaf5b92/StatLean/CausalInference/Observational/AIPW.lean"
+      },
+      {
+        "number": 23,
+        "title": "Gaussian signal extraction and Bayesian updating",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Probability/Distributions/GaussianConjugate.lean"
+      },
+      {
+        "number": 24,
+        "title": "Discounted conditional present value of a bounded cash-flow process",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Probability/Markov/PresentValue.lean"
+      },
+      {
+        "number": 25,
+        "title": "Roy's identity: recover Marshallian demand from indirect utility",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Equilibrium/RoyIdentity.lean"
+      },
+      {
+        "number": 26,
+        "title": "Finite signaling perfect Bayesian equilibrium and strategic BNE bridge",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/GameTheory/Signaling/PBE.lean"
+      },
+      {
+        "number": 27,
+        "title": "Kuhn's theorem: realization equivalence of mixed and behavioral strategies",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/GameTheory/ExtensiveForm/Kuhn/Forward.lean"
+      },
+      {
+        "number": 28,
+        "title": "One-shot deviation principle for infinitely repeated discounted games",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/GameTheory/Repeated/Basic.lean"
+      },
+      {
+        "number": 29,
+        "title": "Transferable-utility strong equilibrium implies coalitional core membership",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/GameTheory/Cooperative/StrongEquilibrium.lean"
+      },
+      {
+        "number": 30,
+        "title": "Milgrom–Weber distributional Bayesian equilibrium existence",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/GameTheory/Strategic/Bayesian/Measurable/Existence.lean"
+      },
+      {
+        "number": 31,
+        "title": "Weighted-supremum dynamic programming",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Optimization/DynamicProgramming/Core/Weighted.lean"
+      },
+      {
+        "number": 32,
+        "title": "Manski worst-case ATE bounds and endpoint sharpness",
+        "source": "https://github.com/StatLean/Stat-Lean/blob/b972a0814e305fc132179660e3b2f9f1bfaf5b92/StatLean/CausalInference/Sensitivity/ManskiBounds.lean"
+      },
+      {
+        "number": 33,
+        "title": "Neyman finite-population randomized-experiment inference",
+        "source": "https://github.com/StatLean/Stat-Lean/blob/b972a0814e305fc132179660e3b2f9f1bfaf5b92/StatLean/CausalInference/Randomized/Neyman.lean"
+      },
+      {
+        "number": 34,
+        "title": "Horvitz–Thompson design-based survey estimation",
+        "source": "https://github.com/StatLean/Stat-Lean/blob/b972a0814e305fc132179660e3b2f9f1bfaf5b92/StatLean/ExperimentalDesign/SurveySampling/HorvitzThompson.lean"
+      },
+      {
+        "number": 35,
+        "title": "Median voter / Condorcet winner for single-peaked preferences",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/SocialChoice/MedianVoter.lean"
+      },
+      {
+        "number": 36,
+        "title": "Gibbard–Satterthwaite and Müller–Satterthwaite",
+        "source": "https://github.com/gametheoryinlean/EconCSLib/blob/7cf3a05abbad108bdda61e018444aa58995e47cc/EconCSLib/SocialChoice/Voting/GibbardSatterthwaite.lean"
+      },
+      {
+        "number": 37,
+        "title": "Envy-freeness up to any good for two agents",
+        "source": "https://github.com/gametheoryinlean/EconCSLib/blob/7cf3a05abbad108bdda61e018444aa58995e47cc/EconCSLib/SocialChoice/FairDivision/Indivisible/EFX.lean"
+      },
+      {
+        "number": 38,
+        "title": "Stationary laws induced by continuous optimal-choice policies",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Optimization/DynamicProgramming/Core/EndogenousChain.lean"
+      },
+      {
+        "number": 39,
+        "title": "Myerson ironing for irregular single-parameter distributions",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/MechanismDesign/Transfers/SingleParameter/Screening/Ironing.lean"
+      },
+      {
+        "number": 40,
+        "title": "Quantile regression and check-loss minimization",
+        "source": "https://github.com/StatLean/Stat-Lean/blob/b972a0814e305fc132179660e3b2f9f1bfaf5b92/StatLean/RobustStatistics/Regression/MRegression.lean"
+      },
+      {
+        "number": 41,
+        "title": "Finite-market fundamental theorem of asset pricing",
+        "source": "https://github.com/alexfleetcommander/lean-proofs/blob/bb80cbf5db56223eb9b7bd1ff9c32e0cbbf7d085/Finance/ftap.lean"
+      },
+      {
+        "number": 42,
+        "title": "Second welfare theorem and decentralization with transfers",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Equilibrium/SecondWelfare.lean"
+      },
+      {
+        "number": 43,
+        "title": "Stochastic budget-set comparative statics with weighted rewards",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/Optimization/DynamicProgramming/Budget/StochasticBudgetWeighted.lean"
+      },
+      {
+        "number": 44,
+        "title": "Cho–Kreps intuitive criterion",
+        "source": "https://github.com/danlyng/Econlib/blob/d7bd9477476cade1c6695c8891746048ceddc52f/Econlib/GameTheory/Signaling/IntuitiveCriterion.lean"
+      },
+      {
+        "number": 45,
+        "title": "ATT and weighted treatment-effect identification",
+        "source": "https://github.com/StatLean/Stat-Lean/blob/b972a0814e305fc132179660e3b2f9f1bfaf5b92/StatLean/CausalInference/Observational/ATT.lean"
+      },
+      {
+        "number": 46,
+        "title": "Observable instrumental inequalities",
+        "source": "https://github.com/StatLean/Stat-Lean/blob/b972a0814e305fc132179660e3b2f9f1bfaf5b92/StatLean/CausalInference/IV/InstrumentalInequalities.lean"
+      },
+      {
+        "number": 47,
+        "title": "Fisher exact randomization test",
+        "source": "https://github.com/StatLean/Stat-Lean/blob/b972a0814e305fc132179660e3b2f9f1bfaf5b92/StatLean/CausalInference/Randomized/Fisher.lean"
+      },
+      {
+        "number": 48,
+        "title": "Performative prediction: distribution-dependent risk minimization",
+        "source": "https://github.com/nikhgarg/AppliedModelingLib/blob/194edcc95df74806a39b961d10dedddc6e730cce/papers/PZMH20PerformativePrediction/PaperInterface.lean"
+      },
+      {
+        "number": 49,
+        "title": "Generalized second-price position auctions and local envy-freeness",
+        "source": "https://github.com/nikhgarg/AppliedModelingLib/blob/194edcc95df74806a39b961d10dedddc6e730cce/papers/EOS07GSP/PaperInterface.lean"
+      },
+      {
+        "number": 50,
+        "title": "Budget-constrained online advertising allocation",
+        "source": "https://github.com/nikhgarg/AppliedModelingLib/blob/194edcc95df74806a39b961d10dedddc6e730cce/papers/MSVV07AdWords/PaperInterface.lean"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "issues": [
+        42,
+        46,
+        48,
+        70,
+        209,
+        211,
+        212,
+        213,
+        218,
+        272,
+        278
+      ],
+      "area": "Auction",
+      "project": "all-purchase-ledger",
+      "check": "Compute a bidder deviation and the seller’s receipts on one joint report. Identify which distributions, beliefs, and accounting terms the cited result actually uses."
+    },
+    {
+      "issues": [
+        215,
+        216,
+        217,
+        409
+      ],
+      "area": "Auction",
+      "project": "affiliation",
+      "check": "Compare two signal specifications at a zero-weight or off-support profile. Verify support, normalization and the distinction between a density representative and its induced law."
+    },
+    {
+      "issues": [
+        47,
+        110
+      ],
+      "area": "Library-wide",
+      "project": "ipv-revenue",
+      "check": "Reconstruct a concrete instance of one advertised theorem, discharge each joint hypothesis and identify the source line that applies the theorem to the instance."
+    },
+    {
+      "issues": [
+        137,
+        138,
+        141,
+        144,
+        145,
+        146,
+        147,
+        152,
+        153,
+        154,
+        155,
+        158
+      ],
+      "area": "Matching",
+      "project": "contracts-fixed-points",
+      "check": "Specify contract terms, participating agents and blocking coalitions in a small market. Check the exact choice conditions and the stated direction of each stability claim."
+    },
+    {
+      "issues": [
+        139,
+        143,
+        150
+      ],
+      "area": "Matching",
+      "project": "cumulative-offers",
+      "check": "Record an explicit proposal history, its allowed transitions and the terminal assignment. Distinguish a property of the terminal assignment from a property of the path."
+    },
+    {
+      "issues": [
+        140,
+        142,
+        148,
+        149,
+        151,
+        156,
+        157,
+        248,
+        249,
+        250
+      ],
+      "area": "Matching",
+      "project": "stable-marriage-order",
+      "check": "Construct a preference profile and verify the named selection, order, enumeration or incentive claim. Test ties, outside options or reporting restrictions precisely where the source permits them."
+    },
+    {
+      "issues": [
+        161,
+        200,
+        207
+      ],
+      "area": "Preferences",
+      "project": "preference-orders",
+      "check": "Give a concrete indifference class and two admissible resolutions of its tie. Trace a public representation theorem or choice comparison through both."
+    },
+    {
+      "issues": [
+        166,
+        192,
+        240
+      ],
+      "area": "Matching",
+      "project": "marriage-algorithm",
+      "check": "Specify the distribution of preference reports and the exact set of acceptable partners. Separate a deterministic matching result from a probabilistic statement about its distribution."
+    },
+    {
+      "issues": [
+        167,
+        197,
+        342
+      ],
+      "area": "Matching",
+      "project": "continuum-matching",
+      "check": "Supply measurable participant spaces, compatible marginals and an assignment. Check pointwise, almost-everywhere and distributional stability under the hypotheses in the issue."
+    },
+    {
+      "issues": [
+        177,
+        277,
+        310,
+        362,
+        393,
+        434,
+        465,
+        552
+      ],
+      "area": "GameTheory",
+      "project": "equilibrium-deviations",
+      "check": "Enumerate unilateral deviations for one explicit game and identify the exact proposed bridge to a fixed point, potential, simulation, or elimination step."
+    },
+    {
+      "issues": [
+        184,
+        186,
+        187,
+        188,
+        189,
+        190,
+        191
+      ],
+      "area": "ForMathlib",
+      "project": "measure-payoffs",
+      "check": "Locate the currently pinned Mathlib declaration and its economic caller. Compare complete signatures, dependencies and one compiled downstream application."
+    },
+    {
+      "issues": [
+        201,
+        202,
+        505,
+        506
+      ],
+      "area": "RevealedPreference",
+      "project": "afriat",
+      "check": "Build an exact finite observation set and check revealed edges and expenditure ties. Identify the additional argument required to pass from finite observations to any stated general case."
+    },
+    {
+      "issues": [
+        204
+      ],
+      "area": "Matching",
+      "project": "contracts-fixed-points",
+      "check": "Relabel agents and contracts in a small market, transport its choices and prove which stability comparisons are preserved."
+    },
+    {
+      "issues": [
+        221,
+        222,
+        235,
+        237,
+        242,
+        243,
+        244,
+        246,
+        247,
+        276,
+        300,
+        301,
+        318,
+        371,
+        378,
+        404,
+        407,
+        448,
+        454
+      ],
+      "area": "Mechanism",
+      "project": "mechanism-types",
+      "check": "Specify a type, a truthful action, a deviation and an admissible outcome. Calculate each payoff with its own information and feasibility assumptions before applying the proposed incentive result."
+    },
+    {
+      "issues": [
+        491
+      ],
+      "area": "GameTheory",
+      "project": "bellman",
+      "check": "Write the states, moves, transitions, discount factor and solution concept for a finite dynamic game. Verify one continuation value and distinguish strategy evaluation from equilibrium existence."
+    },
+    {
+      "issues": [
+        256,
+        365,
+        504
+      ],
+      "area": "Choice",
+      "project": "choice-ties",
+      "check": "Give a menu with a tie or an outside option, state precisely which items are feasible and distinguish an attained choice from a supremum or a random choice probability."
+    },
+    {
+      "issues": [
+        308,
+        309,
+        475
+      ],
+      "area": "Economic networks",
+      "project": "equilibrium-deviations",
+      "check": "Specify the economic unit, feasible actions and the observed network or group data. Compute one baseline and one counterfactual under the explicit behavioral assumptions."
+    },
+    {
+      "issues": [
+        311,
+        400,
+        445,
+        446,
+        549,
+        550
+      ],
+      "area": "Econometrics",
+      "project": "bounded-exclusion",
+      "check": "Give exact sample moments with an explicit estimand. Check rank or denominator conditions and distinguish algebraic identification from sampling or approximation error."
+    },
+    {
+      "issues": [
+        320
+      ],
+      "area": "Matching",
+      "project": "roommates",
+      "check": "Enumerate feasible partner maps and give a blocking or stability certificate. State how unmatched participants are represented."
+    },
+    {
+      "issues": [
+        322,
+        441,
+        455,
+        462,
+        519,
+        523,
+        531,
+        532,
+        559
+      ],
+      "area": "GeneralEquilibrium",
+      "project": "pure-exchange",
+      "check": "State the feasible allocation, budget and welfare comparison for an explicit household. Check weak versus strict improvement, wealth changes and any use of market clearing."
+    },
+    {
+      "issues": [
+        323,
+        391,
+        432,
+        476,
+        562
+      ],
+      "area": "GameTheory",
+      "project": "games-information",
+      "check": "Construct a finite signal experiment or recommendation scheme and compute its conditional decisions. Treat zero-probability observations explicitly."
+    },
+    {
+      "issues": [
+        354,
+        483,
+        495
+      ],
+      "area": "Proper scoring rules",
+      "project": "finite-beliefs",
+      "check": "Choose two predictive laws and evaluate the score under the true law for each report. Check integrability, truthful regret and the effect of a zero-probability event."
+    },
+    {
+      "issues": [
+        356,
+        486
+      ],
+      "area": "Competition",
+      "project": "externality-prices",
+      "check": "Exhibit a feasible allocation and supporting marginal prices. Check unilateral deviations and complementary slackness before drawing a welfare conclusion."
+    },
+    {
+      "issues": [
+        363
+      ],
+      "area": "Social choice",
+      "project": "preference-orders",
+      "check": "Specify voters, alternatives, rankings and the social comparison. Check the exact domain and axioms on an explicit profile with a pivotal or cyclic comparison."
+    },
+    {
+      "issues": [
+        370,
+        415,
+        501,
+        560
+      ],
+      "area": "Probability",
+      "project": "dominance",
+      "check": "Compare exact finite event probabilities or tails and identify the order and normalization assumptions. Verify the stated direction, including an equality or atom."
+    },
+    {
+      "issues": [
+        399,
+        401
+      ],
+      "area": "Taxation",
+      "project": "risk-lotteries",
+      "check": "Compute the tax or redistribution on two distinct incomes, checking the rate or convexity conditions and a boundary between the applicable cases."
+    },
+    {
+      "issues": [
+        231,
+        408,
+        499,
+        500,
+        503,
+        507,
+        521,
+        522,
+        524,
+        525,
+        527,
+        529,
+        530,
+        533,
+        543,
+        544,
+        551
+      ],
+      "area": "Financial economics",
+      "project": "risk-lotteries",
+      "check": "Choose a finite risk, wealth domain and utility. Calculate one exact objective or certainty equivalent and test a degeneracy, domain constraint or equality case."
+    },
+    {
+      "issues": [
+        410,
+        431
+      ],
+      "area": "GameTheory",
+      "project": "mixed-minimax",
+      "check": "Give a zero-sum payoff rule, certify opposing bounds on its value and check the strategy domains needed for the stated minimax or saddle-point result."
+    },
+    {
+      "issues": [
+        416,
+        442,
+        508,
+        513,
+        514,
+        515,
+        516,
+        517,
+        518,
+        520,
+        526,
+        539,
+        540,
+        541,
+        547,
+        548,
+        554,
+        555,
+        556,
+        563
+      ],
+      "area": "Macroeconomics",
+      "project": "bellman",
+      "check": "Specify the timing, feasible path and parameter domain of the proposed economic law. Compute one exact path or optimum and check an endpoint, transversality or boundedness condition where applicable."
+    },
+    {
+      "issues": [
+        443
+      ],
+      "area": "Economic measurement",
+      "project": "finite-beliefs",
+      "check": "Construct exact prices and quantities for two goods and periods. Compute the proposed index in both directions and verify the stated reversal identity."
+    },
+    {
+      "issues": [
+        444
+      ],
+      "area": "Economic networks",
+      "project": "fixed-points",
+      "check": "Give a nonnegative input matrix and final-demand vector, supply a productivity certificate and compare a finite truncation with the exact production requirements."
+    },
+    {
+      "issues": [
+        447,
+        457
+      ],
+      "area": "Library-wide",
+      "project": "equilibrium-deviations",
+      "check": "Trace the candidate’s existing source, author, permissions, import direction, duplicate work and a checked economic client before proposing an adaptation."
+    },
+    {
+      "issues": [
+        459,
+        469,
+        474,
+        488,
+        502,
+        509,
+        511,
+        512,
+        528
+      ],
+      "area": "DynamicProgramming",
+      "project": "bellman",
+      "check": "Build a finite transition and reward table. Compute a policy or value comparison with an explicit bound and distinguish fixed-policy evaluation from optimality."
+    },
+    {
+      "issues": [
+        464,
+        484,
+        510
+      ],
+      "area": "Probability",
+      "project": "finite-beliefs",
+      "check": "Write a stochastic matrix with rational entries. Check mass preservation and the stated iteration, ordering or contraction property, including a case attaining the bound when claimed."
+    },
+    {
+      "issues": [
+        470
+      ],
+      "area": "Cooperative games",
+      "project": "equilibrium-deviations",
+      "check": "Specify a normalized characteristic function and enumerate marginal contributions on a finite player set. Check efficiency of the Shapley value and distinguish it from core membership."
+    },
+    {
+      "issues": [
+        471
+      ],
+      "area": "Fair division",
+      "project": "choice-ties",
+      "check": "Run a specific picking order on indivisible goods with additive valuations. For every envious comparison exhibit an item whose removal certifies EF1."
+    },
+    {
+      "issues": [
+        498
+      ],
+      "area": "GeneralEquilibrium",
+      "project": "pure-exchange",
+      "check": "Choose lower and upper prices with opposite excess-demand signs, track a bisection interval and certify the price or residual bound under the exact continuity assumptions."
+    },
+    {
+      "issues": [
+        534,
+        535,
+        536,
+        537,
+        538,
+        542,
+        545,
+        546,
+        553
+      ],
+      "area": "Competition",
+      "project": "cournot",
+      "check": "Choose explicit primitives for demand, technologies and participation. Compute the named price or quantity comparison and verify the chosen branch and feasible deviations."
+    },
+    {
+      "issues": [
+        577
+      ],
+      "area": "Probability",
+      "project": "finite-beliefs",
+      "check": "Compute an event-weighted expectation in a finite law, compare it with conditional expectation at positive mass and handle the zero-mass event directly."
+    },
+    {
+      "issues": [
+        588
+      ],
+      "area": "Economic measurement",
+      "project": "finite-beliefs",
+      "check": "Build a discrete distribution with a mass point at a quantile cutoff, compute the associated top share and test the stated bound at equality."
+    }
+  ],
+  "checks": {
+    "42": "Compare an asymmetric pair of bidder strategies with the current symmetric specialization and identify the first theorem hypothesis that fails.",
+    "46": "Reconcile the advertised all-purchase result against the later welfare decomposition and interior-pricing examples at the source pin.",
+    "47": "Check the two-bidder uniform IPV application and audit the compact continuous mixed-game witness separately. The issue tracks several independent acceptance checks.",
+    "139": "Trace seller proposal eligibility and the buyer’s conditioning menu at every round of a finite cumulative-offer run.",
+    "148": "Check whether a seeded rejection history rules out a proposed stable partner while preserving all remaining attainable partners.",
+    "177": "Compare constrained maximization over a fixed feasible menu with the best-response correspondence of a concrete game.",
+    "190": "Check likelihood-ratio and tail-order comparisons on the same probability law, including a support point where division is unavailable.",
+    "201": "Compare the existing finite Afriat and coherent-CMU clients on an observation cycle that separates GARP and WGARP.",
+    "211": "Select one of the six audited semantic findings and identify its current repair, regression witness and any remaining follow-up.",
+    "212": "Average utility against the true bidder’s conditional belief in a correlated two-bidder example with a profitable misreport.",
+    "213": "Compare the joint expected payment with the expectation of the realized sum and identify when a marginal formula requires independence.",
+    "231": "Construct a finite one-period securities market. Calculate its marketed payoffs, identify which payoff vectors rule out arbitrage and compare the state-price or discount-factor representation with the proposed Finance interface.",
+    "244": "Choose an outcome excluded by feasibility and test whether the maximization statement would select it on the unrestricted domain.",
+    "250": "Build a manipulation that distinguishes weak and strong group strategy-proofness and state who must benefit under each definition.",
+    "256": "Contrast an empty offered set, an unattained supremum and the actual selection of an outside option.",
+    "278": "Trace gross receipts, resale and net costs separately in the existing worked all-purchase model before applying the welfare or interior-price theorem.",
+    "301": "Compute a Clarke pivot transfer by removing one agent and re-optimizing over the feasible outcomes.",
+    "308": "Calculate the concentration index for a specified allocation, conditioning on the economic unit and null model in the design.",
+    "311": "Reproduce the checked bounded-exclusion example on main, including the sample Wald slope and the violation level at which zero enters the set.",
+    "320": "Extend the check from the existing basic roommates model and nonexistence witness, after identifying the specific unreconciled algorithmic claim.",
+    "354": "Check integrability for every admissible true-law/report pair and verify the sign convention on one finite proper score.",
+    "378": "Sum the report-deviation inequalities around a finite cycle and show how an admissible payment potential satisfies them.",
+    "400": "Map the admissible exclusion-violation set through the IV moment for each sign of the first stage, treating a zero first stage separately.",
+    "408": "Exhibit a probability law with a known equivalent, then state the support, integrability and utility conditions needed to extend the finite result.",
+    "416": "Check steady-state feasibility and consumption of the proposed Solow instance, separating stationarity, stability and the Golden Rule.",
+    "442": "Iterate the debt recursion for a finite horizon and exhibit a fiscal balance path that attains the proposed bound.",
+    "445": "Compute the same IV moment from unit exposures and shock-level aggregates, identifying any negative weights.",
+    "446": "Move the Oaxaca–Blinder reference coefficient between two choices and check the decomposition and its sensitivity numerically and symbolically.",
+    "459": "Check the existing deterministic Bellman fixed-point development and equipment example before identifying any unverified lifetime-plan claim.",
+    "464": "Distinguish the Markov-law design draft from an implemented theorem and check the exact transition iterations provided by each substantive PR.",
+    "469": "Compare the candidate policy with every admissible finite-state lifetime plan and record the attainment and discount assumptions needed.",
+    "503": "Choose a finite return vector and stochastic discount factor and verify the Hansen–Jagannathan bound, including a case attaining it.",
+    "513": "Verify nonnegative capital and the parameter conditions that turn the square-root production first-order condition into a global demand choice.",
+    "517": "Specify a positive initial capital stock and certify the claimed convergence estimate against the square-root Solow recursion.",
+    "518": "Compare bounded perfect-foresight solutions on either side of the parameter threshold and treat the equality case on its own.",
+    "529": "Define the stopped wealth process and bankruptcy event, then compare the finite-horizon calculation with the asserted limit.",
+    "534": "Compute integrated and decentralized monopoly markups under the same linear demand and check participation and nonnegative quantities.",
+    "539": "Transform both intertemporal household budgets to present value and exhibit how the tax change is offset within the feasible allocation set.",
+    "547": "Substitute the proposed discretionary policy into the quadratic loss and verify global optimality and the targeting condition.",
+    "549": "Bound the difference between exact and approximate finite log likelihoods with the required positive probability floor explicit.",
+    "556": "Derive the current-account response to two income paths with equal current income and different persistence.",
+    "563": "Separate the general Golden Rule from its Cobb–Douglas specialization and check the parent Solow example and its active PR first."
+  },
+  "relatedPulls": {
+    "47": [
+      176
+    ],
+    "139": [
+      279
+    ],
+    "140": [
+      436
+    ],
+    "148": [
+      561
+    ],
+    "156": [
+      327
+    ],
+    "166": [
+      182
+    ],
+    "177": [
+      433
+    ],
+    "190": [
+      558
+    ],
+    "200": [
+      326
+    ],
+    "202": [
+      302
+    ],
+    "212": [
+      487
+    ],
+    "235": [
+      367
+    ],
+    "240": [
+      245
+    ],
+    "242": [
+      339
+    ],
+    "249": [
+      436
+    ],
+    "250": [
+      436
+    ],
+    "300": [
+      339
+    ],
+    "310": [
+      328
+    ],
+    "322": [
+      334
+    ],
+    "323": [
+      324
+    ],
+    "354": [
+      568
+    ],
+    "356": [
+      373,
+      392
+    ],
+    "362": [
+      414
+    ],
+    "363": [
+      286
+    ],
+    "365": [
+      366
+    ],
+    "370": [
+      496
+    ],
+    "371": [
+      372
+    ],
+    "378": [
+      387,
+      405,
+      427
+    ],
+    "391": [
+      395
+    ],
+    "393": [
+      403,
+      449
+    ],
+    "399": [
+      406
+    ],
+    "400": [
+      419
+    ],
+    "401": [
+      412
+    ],
+    "404": [
+      421
+    ],
+    "409": [
+      29,
+      369
+    ],
+    "410": [
+      429
+    ],
+    "416": [
+      453
+    ],
+    "431": [
+      435,
+      581
+    ],
+    "432": [
+      437
+    ],
+    "441": [
+      481
+    ],
+    "454": [
+      456,
+      458
+    ],
+    "464": [
+      468,
+      482,
+      582
+    ],
+    "486": [
+      373
+    ],
+    "488": [
+      494
+    ],
+    "491": [
+      578
+    ],
+    "559": [
+      315,
+      481
+    ],
+    "560": [
+      558
+    ],
+    "562": [
+      567
+    ],
+    "563": [
+      453
+    ],
+    "577": [
+      583
+    ]
+  }
+}

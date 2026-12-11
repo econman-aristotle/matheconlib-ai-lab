@@ -8,6 +8,7 @@ import {indexCatalog} from "../lib/reductions.mjs";
 import {inspect, proofVerdict, reviewSnapshot, withinClaim} from "../web/queue.mjs";
 import {REPO} from "../web/model.mjs";
 import {refreshPlayers} from "../web/players.mjs";
+import {collectResearch} from "./research-receipts.mjs";
 
 const branch = "lab-ledger", path = "data/reviews.json";
 const hash = s => typeof s === "string" && /^[a-f0-9]{40}$/.test(s);
@@ -111,6 +112,8 @@ async function main(){
   const targets=indexCatalog(roots,groups).targets;
   const [submissions,roster]=await Promise.all([collectSubmissions(api,l,targets,prior),refreshPlayers(api)]);
   const snapshot=createSnapshot(submissions,roster);
+  const [agenda,receipts]=await Promise.all(["../web/formal-tasks.json","../catalog/formal-acceptances.json"].map(async path=>JSON.parse(await readFile(new URL(path,import.meta.url),"utf8"))));
+  snapshot.research=await collectResearch(api,new Set(agenda.tasks.filter(t=>!t.proofTarget).map(t=>t.id)),receipts);
   console.log("Proof submissions:",snapshot.count,"players:",roster.players.length);
   for(const q of submissions)console.log(q.problemId,"PR",q.pr,q.state,q.check,q.head.slice(0,8));
   if(publishMode)await publish(snapshot, previous);

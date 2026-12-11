@@ -5,6 +5,8 @@ const pages = [
   ["Submit a question", "#research/submit", "Research problems · suggest a task"],
   ["Research problems", "#research", "Economics questions · health economics · data collection · Lean formalization"],
   ["Census atlas", "#atlas", "Maps · tracts · ACS · GIS · satellite · spatial econometrics"],
+  ["Research map", "#research-map", "MathEconLib formalization · modules · declarations · dependencies · progress"],
+  ["MathEconLib source index", "#research-sources", "Upstream files · issues · pull requests · discussions"],
   ["Problem catalogue", "#catalogue", "Find a Lean target to claim"],
   ["Proof board", "#board", "Activity · attempts · claims · submissions · review queue · solved · Lean proofs"],
   ["Returned problems", "#board/returned", "Handed back · previous attempts · try again · notes"],
@@ -15,7 +17,7 @@ const pages = [
 ];
 const normalize = value => String(value ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 
-export function findSiteResults(query, {targets=[],players=[],briefs=[]}={}) {
+export function findSiteResults(query, {targets=[],players=[],briefs=[],agenda=[]}={}) {
   const q = normalize(query).slice(0,128);
   const terms = q.split(" ").filter(Boolean);
   if (!terms.length) return pages.slice(0,7).map(([title,href,subtitle]) => ({title,href,subtitle}));
@@ -31,6 +33,8 @@ export function findSiteResults(query, {targets=[],players=[],briefs=[]}={}) {
   for (const row of players) add("@"+row.login,"#rankings/"+encodeURIComponent(row.login),"GitHub contributor · "+
     (Number.isFinite(row.points)?row.points+" pts":"points pending"));
   for (const b of briefs) if (/^#research\/[^/]+$/.test(b.href)) add(b.title,b.href,"Research · "+b.field,b.statement);
+  for (const t of agenda) if(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,120}$/.test(t.id))
+    add(t.title,"#research/task/"+encodeURIComponent(t.id),t.area+" · "+t.kind,[t.id,t.proofTarget,t.statement,...t.modules].join(" "));
   return results.sort((a,b)=>a.score-b.score);
 }
 

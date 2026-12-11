@@ -61,3 +61,15 @@
   #intake .question-categories{grid-template-columns:minmax(0,1fr)}
   #intake .question-categories button {gap:3px;padding:12px}
 }
+.agenda-shell {margin:1.4rem auto 2rem;padding:clamp(1rem,2.6vw,2rem);border:1px solid var(--line);border-top:3px solid var(--green);background:#fbfcfa;border-radius:.55rem}
+.agenda-shell h2 {font:600 clamp(1.6rem,3vw,2.4rem)/1.14 var(--serif);margin:.5rem 0}
+.agenda-controls {display:flex;flex-wrap:wrap;gap:.75rem;margin:1.1rem 0}
+.agenda-controls label {display:grid;gap:.3rem;flex:1 1 170px;color:var(--muted);font-size:.86rem}
+.agenda-controls input,.agenda-controls select {min-width:0;width:100%;padding:.68rem .8rem;border:1px solid var(--line);border-radius:.35rem;background:white;color:var(--ink);font:inherit}
+.agenda-list {list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.65rem}
+.agenda-list li {padding:.9rem;background:white;border:1px solid var(--line);border-radius:.35rem;min-width:0;overflow-wrap:anywhere}
+.agenda-list small,.agenda-list span {display:block;color:var(--muted);font-size:.83rem}
+.agenda-list a {display:block;font-weight:650;margin:.25rem 0 .4rem}
+.agenda-list span {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.agenda-shell [hidden]{display:none}
+.formal-source-link,.formal-actions,.fm-contribute {margin-block:1rem 2rem}

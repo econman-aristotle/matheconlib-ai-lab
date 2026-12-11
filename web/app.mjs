@@ -3,6 +3,7 @@ import { boardRecords, boardView, belongs, durations, handbackForm, proofLink, r
 import {mountConstruction} from "./construction.mjs";
 import { createIntakeClient, mountIntake, searchPublishedResearch } from "./intake.mjs";
 import { mountPlayers, playerRows, contributionLink } from "./players.mjs";
+import {mountAgenda,mountSources,researchEvidence,taskWork} from "./formal-desk.mjs";
 import { publicSnapshot } from "./player-snapshot.mjs";
 import { pendingReviews, reviewSnapshot } from "./queue.mjs";
 import { mountSearch, agentPrompt, nextTarget, solveProgress } from "./discover.mjs";
@@ -48,6 +49,7 @@ function updateGitHubStatus(){
 const playerData = () => ({ledger, queue, ledgerOK, joined:account.joined,
   snapshot:reviews ?? publicSnapshot, refreshSnapshot:refreshReviews});
 const siteSearch = mountSearch(query=>({
+  agenda:formalAgenda?.tasks??[],
   targets:index?[...index.targets.values()]:[],
   players: [...new Map([...visiblePlayers,...playerRows(playerData())].map(row=>[row.login.toLowerCase(),row])).values()],
   briefs:searchPublishedResearch(query,intake)
@@ -71,6 +73,38 @@ main.addEventListener("click",async event=>{
 let leaveIntake;
 let leaveAtlas;
 let leaveConstruction;
+let formalAgenda=null, agendaRequest=null, inventoryRequest=null, leaveMap=null, refreshMapView=null;
+function loadAgenda(){
+  if(!agendaRequest)agendaRequest=json("./formal-tasks.json").then(x=>{
+    if(x.version!==1||!Array.isArray(x.tasks))throw Error("Invalid formal research agenda");
+    formalAgenda=x;siteSearch.refresh();return x;
+  }).catch(err=>{agendaRequest=null;throw err});
+  return agendaRequest;
+}
+function loadInventory(){
+  if(!inventoryRequest)inventoryRequest=json("./formal-inventory.json").catch(err=>{inventoryRequest=null;throw err});
+  return inventoryRequest;
+}
+$("#site-query").addEventListener("focus",()=>void loadAgenda().catch(()=>{}));
+function formalState(inventory,agenda){
+  return {inventory,tasks:agenda.tasks,records:index?activeStates():new Map(),submissions:reviews?.submissions??[],
+    ledgerOK,queueOK,asOf:reviews?.asOf,savedReviews:savedReviews||savedLedger,...researchEvidence(reviews)};
+}
+function mountFormalRoute(slot,id){
+  const failure=()=>{if(slot.isConnected){slot.innerHTML='<div class="shell subpage" role="alert"><h2>The research files could not load</h2><p>Your place is saved in this link.</p><button class="button btn-soft">Try again</button></div>';slot.querySelector("button").onclick=()=>mountFormalRoute(slot,id)}};
+  Promise.all([loadInventory(),loadAgenda(),import("./formal-map.mjs")]).then(([inventory,agenda,ui])=>{
+    if(!slot.isConnected)return;
+    const data=()=>formalState(inventory,agenda);
+    if(id!==null){
+      const task=agenda.tasks.find(t=>t.id===id);
+      if(!task){slot.innerHTML=layout(head("Research problems","Problem not found","This ID is not in the current public programme.")+button("#research","Browse research problems"));return;}
+      const paint=()=>{const d=data();slot.innerHTML=ui.formalTaskDetail(task,d)+taskWork(task,d);};
+      paint();document.title=task.title+" · EconSolve";refreshMapView=paint;
+    }else{
+      leaveMap=ui.mountFormalMap(slot,data());refreshMapView=()=>leaveMap?.update?.(data());
+    }
+  }).catch(failure);
+}
 let index = null,
   ledger = emptyLedger(),
   queue = [],
@@ -567,6 +601,7 @@ function guide() {
 function research() {
   return layout(head("Economics research", "Research problems",
     "Choose a field, find work for your agent, or propose a question for the lab.") +
+    (current()==="research"?'<div id="formal-agenda" aria-live="polite"><p>Loading the public research programme…</p></div>':"")+
     '<div id="intake"></div>');
 }
 function executive() {
@@ -623,7 +658,8 @@ function render(again = false) {
   const r = current(),
     route = r.split("/")[0],
     isDesk = ["desk", "catalogue", "main"].includes(route);
-  if (again && ["research", "executive", "atlas", "build"].includes(route) && lastRoute === r) return;
+  if (again && ["research", "research-map", "research-sources", "executive", "atlas", "build"].includes(route) && lastRoute === r) {refreshMapView?.();return;}
+  leaveMap?.();leaveMap=null;refreshMapView=null;
   leavePlayers?.();
   leavePlayers = undefined;
   leaveConstruction?.();
@@ -642,6 +678,8 @@ function render(again = false) {
             rankings: "Leaderboard",
             signin: "GitHub account",
             research: "Research problems",
+            "research-map": "Research map",
+            "research-sources": "MathEconLib source index",
             atlas: "Census atlas",
             build: "Build EconSolve",
             executive: "Executive desk",
@@ -650,6 +688,8 @@ function render(again = false) {
           }[route] || "Page not found") + " · EconSolve";
   main.innerHTML = route === "signin" ? '<div id="account-page"></div>' : route === "build" ? '<section class="shell" id="construction"></section>' :
     route === "atlas" ? '<div id="atlas"><p class="shell subpage" role="status">Opening the Census atlas…</p></div>' :
+    route==="research-sources"?'<div id="formal-sources"><p class="shell subpage">Opening source index…</p></div>':
+    route === "research-map" || r==="research/map" || r.startsWith("research/task/") ? '<div id="formal-route"><p class="shell subpage" role="status">Loading the research programme…</p></div>'+(!r.startsWith("research/task/")?'<div class="shell formal-source-link"><a href="#research-sources">Explore the full source index · Files, issues, pull requests and discussions →</a></div>':"") :
     route === "research" ? research() : route === "executive" ? executive() :
     !index ? layout(head("Connection issue", "The proof catalogue could not load.",
       'Refresh this page or visit <a href="#research">Research problems</a>.')) : isDesk
@@ -686,6 +726,14 @@ function render(again = false) {
     leaveIntake=()=>{observer.disconnect();leave?.();};
   }
   if ($("#account-page")) account.paint($("#account-page"));
+  if ($("#formal-sources")){
+    const slot=$("#formal-sources");Promise.all([loadInventory(),json("./formal-coordination.json")]).then(([inv,coord])=>{if(slot.isConnected)mountSources(slot,inv,coord)}).catch(()=>{if(slot.isConnected)slot.innerHTML='<div class="shell subpage" role="alert">Source index unavailable. <a href="#research-map">Return to the research map</a>.</div>'});
+  }
+  if ($("#formal-route")) mountFormalRoute($("#formal-route"),r.startsWith("research/task/")?r.slice("research/task/".length):null);
+  if ($("#formal-agenda")){
+    const slot=$("#formal-agenda");
+    loadAgenda().then(agenda=>{if(slot.isConnected)mountAgenda(slot,agenda.tasks)}).catch(()=>{if(slot.isConnected)slot.innerHTML='<p role="alert">Research programme unavailable. <a href="#research-map">Retry from the map</a>.</p>';});
+  }
   if ($("#players-page")) leavePlayers = mountPlayers($("#players-page"),{...playerData(),
     query:r.split("/")[1]?.replace(/[^a-zA-Z0-9-]/g,"")||"",
     onPlayers(rows){visiblePlayers=rows;siteSearch.refresh();}
@@ -836,7 +884,7 @@ const catalogueReady = Promise.all([
 ]).then(([roots, reductions]) => indexCatalog(roots, reductions));
 window.addEventListener("hashchange", () => render());
 void account.start();
-if (["signin", "research", "executive", "atlas", "build"].includes(current().split("/")[0])) render();
+if (["signin", "research", "research-map","research-sources", "executive", "atlas", "build"].includes(current().split("/")[0])) render();
 try {
   index = await catalogueReady;
   render(true);

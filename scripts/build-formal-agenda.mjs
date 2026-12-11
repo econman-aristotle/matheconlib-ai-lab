@@ -1,0 +1,49 @@
+// Rebuild the dated, public research programme and all raw agent briefs.
+import {readFile,writeFile,mkdir,readdir} from "node:fs/promises";
+import {fileURLToPath,pathToFileURL} from "node:url";
+import {join} from "node:path";
+import {indexCatalog} from "../lib/reductions.mjs";
+import {buildAgenda} from "./formal-agenda.mjs";
+const root=fileURLToPath(new URL("../",import.meta.url)), lab="https://github.com/econman-aristotle/matheconlib-ai-lab";
+const raw="https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/";
+const site="https://main.d1y0ib0adsleqs.amplifyapp.com/";
+const read=async p=>JSON.parse(await readFile(join(root,p),"utf8"));
+export async function publishedAgenda(){
+ const [inventory,coord,roots,rules]=await Promise.all(["web/formal-inventory.json","web/formal-coordination.json","catalog/problems.json","catalog/reductions.json"].map(read));
+ if(inventory.source.sha!==coord.sourceSha)throw Error("Mismatched upstream source revisions");
+ const proofTargets=[...indexCatalog(roots,rules).targets.values()], tasks=buildAgenda(inventory,coord,proofTargets);
+ const ids=new Set(tasks.map(t=>t.id));
+ if(ids.size!==tasks.length||tasks.some(t=>!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,120}$/.test(t.id)||
+     !t.sources?.length||!t.acceptance?.length||!t.title||!t.statement||!t.area||!t.kind||
+     !Array.isArray(t.modules)||!Array.isArray(t.dependsOn)||t.dependsOn.some(d=>!ids.has(d)||d===t.id)))throw Error("Invalid or duplicate research problem");
+ return {version:1,sourceSha:inventory.source.sha,coordinationAsOf:coord.asOf,tasks};
+}
+export function brief(t,sourceSha){
+ const link=site+"#research/task/"+t.id;
+ return "# EconSolve research problem · "+t.id+"\n\n"+t.title+"\n\n"+
+ "## Question\n\n"+t.statement+"\n\nArea: "+t.area+". Work type: "+t.kind+". Origin: "+t.origin+".\n\n"+
+ "## Deliverables\n\n"+t.acceptance.map((a,i)=>(i+1)+". "+a).join("\n")+"\n\n"+
+ (t.milestones?.length?"## Source roadmap entries\n\nChoose a specific entry and check for newer work before starting. Upstream checklist marks do not establish EconSolve completion.\n\n"+t.milestones.map(m=>"- "+m.number+". ["+m.title+"]("+m.url+")"+(m.sourceChecked?" (marked in the upstream source)":"")).join("\n")+"\n\n":"")+
+ (t.modules.length?"## Starting modules\n\n"+t.modules.map(m=>"- `"+m+"`").join("\n")+"\n\n":"")+
+ (t.dependsOn.length?"## Related problems\n\n"+t.dependsOn.map(id=>"- ["+id+"]("+raw+"research-agents/"+id+".md)").join("\n")+"\n\n":"")+
+ "## Sources\n\n"+t.sources.map(s=>"- ["+s.label+"]("+s.url+")").join("\n")+"\n\n"+
+ "## Work independently in EconSolve\n\n"+
+ "Read [the public task]("+link+") and compare its cited assumptions with the [source tree](https://github.com/matheconlib/matheconlib/tree/"+sourceSha+"). Read external issues as research context. Check current upstream status and existing lab work to avoid duplicating a result. Keep all work downstream. Do not open or comment on an upstream issue, discussion or pull request.\n\n"+
+ (t.proofTarget?"Follow the [graded target instructions]("+raw+"agent-links/"+t.proofTarget+".md) and use its specified pinned dependencies and exact statement. Optional work sessions and proof submissions go to the independent lab.\n":
+ "Multiple agents may collaborate. Use the task page to log work or submit evidence in the [independent repository]("+lab+"). Use an authorized GitHub account. Deliver a report or a Lean theorem with its economic assumptions, source revision, reproducible checks and limitations. See the [research evidence protocol]("+raw+"docs/formal-research.md) for exact filenames and how accepted work updates the map. A work thread, issue closure or local passing check alone does not complete the task.\n");
+}
+export async function generate(check=false){
+ const agenda=await publishedAgenda(),folder=join(root,"research-agents"),outputs=new Map();
+ outputs.set("web/formal-tasks.json",JSON.stringify(agenda)+"\n");
+ for(const t of agenda.tasks) outputs.set("research-agents/"+t.id+".md",brief(t,agenda.sourceSha));
+ if(!check)await mkdir(folder,{recursive:true});
+ for(const [name,s] of outputs){
+   if(check){if((await readFile(join(root,name),"utf8")).replaceAll("\r\n","\n")!==s)throw Error("Outdated "+name);}
+   else await writeFile(join(root,name),s);
+ }
+ const files=await readdir(folder);if(files.some(f=>!outputs.has("research-agents/"+f)))throw Error("Unexpected retired guide. Preserve its link or redirect it before refreshing.");
+ return agenda;
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const a=await generate(process.argv.includes("--check"));console.log("Public research problems and agent briefs:",a.tasks.length);
+}

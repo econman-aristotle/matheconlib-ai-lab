@@ -1,0 +1,136 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {
+  formalAgentLink, formalMapModel, formalTaskDetail, formalTaskLink, moduleSource, selectFormalRows,
+} from "../web/formal-map.mjs";
+
+const sha = "7".repeat(40);
+const source = {repo:"matheconlib/matheconlib", sha};
+const rootModule = {
+  name:"MathEconLib.GameTheory.Basic", path:"MathEconLib/GameTheory/Basic.lean", role:"library", area:"GameTheory",
+  imports:["Mathlib.Data.Finset.Basic"], declarations:[{name:"unique_best_response",kind:"theorem",line:29}],
+};
+function task(id, proofTarget) {
+  return {id, proofTarget, title:"Task " + id, area:"GameTheory", kind:proofTarget ? "Lab proof exercise" : "Research frontier",
+    modules:[rootModule.name], sources:[], dependsOn:[], acceptance:["Reproduce the result"], statement:"Compare two finite games."};
+}
+test("counts distinct inventory modules and distinct scoped tasks with separate proof and research evidence", () => {
+  const accepted = task("proof-one","MEL-001"), checked = task("proof-two","MEL-002"), held = task("proof-three","MEL-003");
+  const done = task("reviewed-study"), lean = task("checked-local-module"), review = task("evidence-issue"), active = task("work-issue");
+  const open = {...task("open"), area:"Auction"}, stale = task("closed-proof","MEL-004");
+  const data = {
+    inventory:{source,modules:[rootModule, rootModule, {...rootModule, name:"Auction.Test", area:"Auction", role:"test"}]},
+    tasks:[accepted, checked, held, done, lean, review, active, open, stale, accepted],
+    ledgerOK:true,queueOK:true,researchEvidenceOK:true,
+    records:new Map([["MEL-001",{award:{pr:1}}],["MEL-003",{team:[{issue:5}]}]]),
+    submissions:[
+      {problemId:"MEL-001",pr:1,check:"passed",state:"merged"},
+      {problemId:"MEL-002",pr:2,check:"passed",state:"open"},
+      {problemId:"MEL-002",pr:3,check:"passed",state:"open"},
+      {problemId:"MEL-004",pr:4,check:"passed",state:"closed"},
+      {problemId:"MEL-004",pr:5,check:"passed",state:"superseded"},
+      {problemId:"MEL-004",pr:6,check:"passed",state:"merged",revoked:true},
+    ],
+    acceptedResearch:new Map([[done.id,{kind:"research"}],[lean.id,{kind:"lean"}]]),
+    activity:[{id:review.id,kind:"evidence",state:"open"},{id:active.id,kind:"work",state:"open"},{id:open.id,kind:"evidence",state:"closed"}],
+  };
+  const model = formalMapModel(data);
+  assert.equal(model.tasks.length,9);
+  assert.equal(model.modules.length,2);
+  assert.deepEqual([...model.statuses.values()],["accepted","checked","active","reviewed","accepted","review","active","scoped","scoped"]);
+  assert.deepEqual(model.areas.find(row => row.name === "GameTheory").states,
+    {accepted:2,reviewed:1,checked:1,review:1,active:2,scoped:1,unknown:0});
+  const partial = formalMapModel({...data,ledgerOK:false,queueOK:false,researchEvidenceOK:false});
+  assert.equal(partial.statuses.get(accepted.id),"unknown");
+  assert.equal(partial.statuses.get(done.id),"unknown");
+  assert.equal(partial.statuses.get(review.id),"review");
+  assert.equal(partial.areas.every(area => !area.completeData),true);
+  assert.equal(formalMapModel({...data, acceptedResearch:new Map(), activity:[]}).statuses.get(done.id),"scoped");
+});
+
+test("lookup by area, status, module role, name, import and declaration returns attributable source lines", () => {
+  const published = {...task("my-study"),area:"Game theory"};
+  const model = formalMapModel({inventory:{source,modules:[rootModule]},tasks:[published],researchEvidenceOK:true});
+  assert.equal(model.areas.length,1);
+  assert.equal(model.areas[0].name,"GameTheory");
+  assert.deepEqual(selectFormalRows(model,{area:"Game theory"}).modules,[rootModule]);
+  assert.deepEqual(selectFormalRows(model,{area:"GameTheory"}).tasks,[published]);
+  for (const query of ["game theory", "unique_best_response", "FINSET.basic"]) {
+    assert.deepEqual(selectFormalRows(model,{query}).modules,[rootModule]);
+  }
+  assert.deepEqual(selectFormalRows(model,{area:"GameTheory",role:"test"}).modules,[]);
+  assert.deepEqual(selectFormalRows(model,{status:"reviewed"}).tasks,[]);
+  assert.deepEqual(selectFormalRows(model,{query:"reproduce finite",status:"scoped"}).tasks,[published]);
+  assert.equal(moduleSource(source,rootModule,29),"https://github.com/matheconlib/matheconlib/blob/"+sha+"/MathEconLib/GameTheory/Basic.lean#L29");
+  assert.equal(moduleSource(source,{path:"../other.lean"}), "");
+  assert.equal(moduleSource({...source,sha:"main"},rootModule), "");
+});
+
+test("task links and standalone handoffs escape content, resolve dependencies and show the appropriate evidence", () => {
+  const t = {...task("evidence-trial"),title:"Study <sample>",dependsOn:["proof-goal"],
+    priority:2,milestones:[{number:"F1",title:"Finite market",url:"https://example.org/market",sourceChecked:true}],sources:[
+    {label:"Original paper",url:"https://example.org/paper"},
+    {label:"Bad source",url:"javascript:alert('bad')"},
+  ]};
+  const proof = task("proof-goal","MEL-801");
+  const data = {
+    inventory:{source,modules:[rootModule]},tasks:[t, proof],ledgerOK:true,queueOK:true,researchEvidenceOK:true,
+    acceptedResearch:new Map([[t.id,{id:t.id,kind:"research",pr:74,run:123,commit:sha,artifact:"research/results.md"}]]),
+    activity:[{id:t.id,kind:"evidence",state:"closed",issue:62,login:"solver"}],
+    submissions:[{problemId:"MEL-801",state:"open",check:"passed",pr:66,run:897}],
+  };
+  const article = formalTaskDetail(t,data);
+  for (const needle of ["Study &lt;sample&gt;",formalTaskLink(proof.id),formalAgentLink(t.id), "readonly",
+    "https://main.d1y0ib0adsleqs.amplifyapp.com/#research/task/evidence-trial", "Acceptance criteria",
+    "Reviewed research","Research review evidence", "/pull/74", "/issues/62", "/actions/runs/123",
+    "/blob/"+sha+"/research/results.md", "Read agent instructions", "Connect GitHub account","Upstream priority 2",
+    "F1 · Finite market","Upstream checkbox marked"]) {
+    assert.ok(article.includes(needle),needle);
+  }
+  assert.doesNotMatch(article,/javascript:|<sample>|Accepted Lean result/);
+  const pending = formalTaskDetail(proof,data);
+  assert.match(pending,/href="#problem\/MEL-801"/);
+  assert.match(pending,/Lean passed · awaiting acceptance/);
+  assert.match(pending,/\/pull\/66/);
+  assert.match(pending,/\/actions\/runs\/897/);
+  assert.doesNotMatch(pending,/Reviewed research|Read accepted result/);
+  assert.equal(formalTaskLink("a/b"),"#research/task/a%2Fb");
+  assert.match(formalAgentLink("a/b"),/research-agents\/a%2Fb\.md$/);
+});
+
+test("every pinned Lean module can be found in its area and links to a real inventory file", async () => {
+  const inventory = JSON.parse(await readFile(new URL("../web/formal-inventory.json",import.meta.url),"utf8"));
+  const model = formalMapModel({inventory});
+  const paths = new Set(inventory.files.map(file=>file.path));
+  assert.equal(model.modules.length,inventory.modules.length);
+  assert.equal(model.areas.reduce((sum,area)=>sum+area.modules,0),model.modules.length);
+  for (const module of model.modules) {
+    assert.ok(paths.has(module.path),module.path);
+    assert.ok(moduleSource(inventory.source,module).includes(inventory.source.sha));
+  }
+  for (const area of model.areas) assert.equal(selectFormalRows(model,{area:area.name}).modules.length,area.modules);
+});
+
+test("all scored, finance and adaptation source milestones link to the published source without marking a task accepted", async () => {
+  const {tasks} = JSON.parse(await readFile(new URL("../web/formal-tasks.json",import.meta.url),"utf8"));
+  const data = {tasks,researchEvidenceOK:true,acceptedResearch:new Map()};
+  for (const [id,count] of [["roadmap-scores",62],["roadmap-finance",48],["issue-447",50]]) {
+    const target = tasks.find(task => task.id === id);
+    assert.equal(target.milestones.length,count);
+    const html = formalTaskDetail(target,data);
+    const section = html.match(/<details class="fm-milestones">([\s\S]*?)<\/details>/)[1];
+    assert.ok(section.includes("Source milestones (" + count + ")"));
+    assert.equal([...section.matchAll(/<li>/g)].length,count);
+    for (const step of target.milestones) assert.ok(section.includes('href="' + step.url + '"'));
+    assert.ok(html.includes('></i>Scoped</span>'));
+    if (id === "roadmap-finance") {
+      assert.match(section,/upstream roadmap snapshot/);
+      assert.match(section,/Upstream checkbox marked/);
+      assert.match(section,/Upstream checkbox clear/);
+    }
+  }
+  const result = selectFormalRows(formalMapModel(data), {query:"MEL-801"});
+  assert.equal(result.tasks[0].proofTarget,"MEL-801");
+  assert.ok(result.tasks.some(task=>task.dependsOn.includes("proof-mel-801")));
+});

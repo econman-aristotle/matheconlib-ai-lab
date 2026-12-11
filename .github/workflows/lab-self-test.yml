@@ -40,6 +40,15 @@ jobs:
           lake build Lab.Targets Lab.Reductions
       - name: Compile and audit the proof fixture without scoring it
         run: node scripts/pipeline.mjs smoke
+      - name: Check the research theorem audit without recording progress
+        env:
+          RESEARCH_TASK: smoke
+          UPSTREAM_ROOT: ${{ github.workspace }}/lean
+          SUBMISSION_ROOT: ${{ runner.temp }}/formal-smoke
+        run: |
+          mkdir -p "$SUBMISSION_ROOT/research-work/smoke"
+          printf 'theorem EconSolveResearch.result (n : Nat) : n = n := rfl\n' > "$SUBMISSION_ROOT/research-work/smoke/Proof.lean"
+          python scripts/check-research-artifact.py
   initialize-ledger:
     if: github.repository_owner != 'matheconlib' && github.ref == 'refs/heads/main'
     permissions:

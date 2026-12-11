@@ -5,7 +5,9 @@ on:
     types: [completed]
   push:
     branches: [main]
-    paths: ['scripts/review-index.mjs', 'web/queue.mjs', 'web/players.mjs', '.github/workflows/review-index.yml', 'catalog/**']
+    paths: ['scripts/review-index.mjs', 'scripts/research-receipts.mjs', 'web/formal-tasks.json', 'web/queue.mjs', 'web/players.mjs', '.github/workflows/review-index.yml', 'catalog/**']
+  issues:
+    types: [opened, reopened, closed, edited]
   workflow_dispatch:
   # Catch a delayed GitHub event, a failed refresh or a new review/comment.
   schedule:
@@ -21,6 +23,7 @@ jobs:
     timeout-minutes: 8
     permissions:
       contents: write
+      actions: read
       issues: read
       pull-requests: read
       statuses: read

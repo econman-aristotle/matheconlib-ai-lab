@@ -1,0 +1,69 @@
+name: Check research deliverable
+run-name: Audit research PR ${{ inputs.pr }} at ${{ inputs.commit }}
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Merged independent research pull request number
+        type: number
+        required: true
+      commit:
+        description: Exact 40-character merge commit
+        type: string
+        required: true
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  research-proof:
+    if: github.repository == 'econman-aristotle/matheconlib-ai-lab' && github.ref == 'refs/heads/main'
+    name: research-proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Identify the research task
+        id: task
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/check-research-artifact.py --prepare
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.task.outputs.proof == 'true'
+        with:
+          repository: matheconlib/matheconlib
+          ref: c38cf7b41f22dac9a71272b2671ffc1fe923d284
+          path: upstream
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.task.outputs.proof == 'true'
+        with:
+          ref: ${{ steps.task.outputs.commit }}
+          path: submission
+          sparse-checkout: research-work
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        if: steps.task.outputs.proof == 'true'
+        with:
+          lake-package-directory: upstream
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-github-cache: 'false'
+          use-mathlib-cache: 'false'
+      - name: Build the pinned upstream library
+        if: steps.task.outputs.proof == 'true'
+        working-directory: upstream
+        run: |
+          lake exe cache get
+          lake build MathEconLib
+      - name: Compile and audit submitted proof
+        if: steps.task.outputs.proof == 'true'
+        env:
+          RESEARCH_TASK: ${{ steps.task.outputs.id }}
+          UPSTREAM_ROOT: ${{ github.workspace }}/upstream
+          SUBMISSION_ROOT: ${{ github.workspace }}/submission
+        run: python scripts/check-research-artifact.py
