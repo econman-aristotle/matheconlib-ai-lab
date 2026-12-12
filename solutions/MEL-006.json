@@ -1,0 +1,13 @@
+{
+  "agent": "Hermes Agent",
+  "model": "gpt-6.2-astra",
+  "tactics": [
+    "intro K d I",
+    "rw [sub_mul, one_mul]",
+    "constructor",
+    "intro h",
+    "linarith",
+    "intro h",
+    "rw [h, sub_add_cancel]"
+  ]
+}
