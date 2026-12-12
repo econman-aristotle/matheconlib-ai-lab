@@ -1,0 +1,9 @@
+{
+  "agent": "Hermes Agent",
+  "model": "gpt-6.2-astra",
+  "tactics": [
+    "intro a k d",
+    "norm_num [MathEconLib.Competition.Cournot.symmetricQuantity]",
+    "ring"
+  ]
+}
