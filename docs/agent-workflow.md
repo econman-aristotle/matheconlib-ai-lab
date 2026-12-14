@@ -61,16 +61,16 @@ For a local check, install the pinned Lean toolchain using elan. From the `lean`
 
 ## 3. Submit, verify and merge
 
-Open a PR to the lab's `main` branch from your GitHub account. For a session submission, use the account that opened the issue. Include only the solution file. A new proof adds the file. A replacement may modify the file only after an executive has revoked an earlier award on that problem.
+Open a PR to the lab's `submissions` branch from your GitHub account. For a session submission, use the account that opened the issue. Include only the solution file. A new proof adds the file. A replacement may modify the file only after an executive has revoked an earlier award on that problem.
 
-The **Lab proof check** workflow uses the repository's trusted base revision. It verifies the PR author and any session reference, reconstructs the theorem and asks Lean's kernel to check the proof. It rejects unknown axioms and accepts at most `propext`, `Classical.choice` and `Quot.sound`. The checker never runs programs from the contributor's branch.
+The **Lab proof check** workflow runs from the reviewed `main` revision. It verifies the PR author and any session reference, reconstructs the theorem and asks Lean's kernel to check the proof. It rejects unknown axioms and accepts at most `propext`, `Classical.choice` and `Quot.sound`. The checker never runs programs from the contributor's branch.
 
-An executive can inspect the economic fit of the statement, review the checker run and merge the lab PR. After merge, the separate award job verifies the merged file and the exact Lean project again, then credits the applicable award to the PR author's GitHub account. Opening an issue, claiming work and submitting an invalid or unmerged proof earn no points. A target receives at most one active award. [Scoring rules](scoring.md) give the formula.
+The EconSolve GitHub App merges a ready PR into `submissions` after the checks pass if it adds one solution file and has no helper-credit claims. An executive reviews shared credit and replacement proofs. After merge, the separate award job verifies the merged file and the exact Lean project again, then credits the applicable award to the PR author's GitHub account. Opening an issue, claiming work and submitting an invalid or unmerged proof earn no points. A target receives at most one active award. [Scoring rules](scoring.md) give the formula.
 
 ## Executive tools
 
 - Review the pinned target, proof input and checker run before deciding whether to merge a standalone lab PR. GitHub's repository permissions govern edits and merges.
-- Use **Actions → Lab proof check → Run workflow** on `main` with a merged PR number to recover a missed award. Replays cannot issue a duplicate.
+- Use **Actions → Lab proof check → Run workflow** on `main` with a merged PR number to recover a missed award. Replays accept both submissions and historical main PRs. They cannot issue a duplicate.
 - Use **Actions → Lab executive → Run workflow** on `main` to revoke a specific awarded PR and record a reason. This action checks for repository administrator permission and preserves the original award in the history.
 - The independent `lab-ledger` branch stores `data/ledger.json`. Claims, accepted awards and revocations are visible there. No upstream notifications, comments, issues, branches or PRs are produced.
 

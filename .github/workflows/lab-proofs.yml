@@ -29,6 +29,8 @@ jobs:
       blob: ${{ steps.payload.outputs.blob }}
       hash: ${{ steps.payload.outputs.hash }}
       merged: ${{ steps.payload.outputs.merged }}
+      base: ${{ steps.payload.outputs.base }}
+      auto_merge: ${{ steps.payload.outputs.auto_merge }}
     steps:
       # Never checkout a contributor's branch or execute a submitted script.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -80,11 +82,50 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHECKED_PR: ${{ needs.verify.outputs.pr }}
           CHECKED_HEAD: ${{ needs.verify.outputs.head }}
+          CHECKED_BASE: ${{ needs.verify.outputs.base }}
           IS_PROOF: ${{ needs.verify.outputs.proof }}
           VERIFY_RESULT: ${{ needs.verify.result }}
+  merge:
+    needs: [verify, report]
+    if: >-
+      needs.verify.result == 'success' && needs.verify.outputs.auto_merge == 'true' &&
+      needs.report.result == 'success' && vars.ECONSOLVE_MERGE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: econsolve-submissions
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.ECONSOLVE_MERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ECONSOLVE_MERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Merge the verified proof into submissions
+        id: merge
+        run: node scripts/pipeline.mjs merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE_TOKEN: ${{ steps.app.outputs.token }}
+          CHECKED_PR: ${{ needs.verify.outputs.pr }}
+          CHECKED_HEAD: ${{ needs.verify.outputs.head }}
+          CHECKED_BLOB: ${{ needs.verify.outputs.blob }}
+          CHECKED_HASH: ${{ needs.verify.outputs.hash }}
   award:
-    needs: verify
-    if: needs.verify.result == 'success' && needs.verify.outputs.proof == 'true' && needs.verify.outputs.merged == 'true'
+    needs: [verify, merge]
+    if: >-
+      always() && !cancelled() && needs.verify.result == 'success' &&
+      needs.verify.outputs.proof == 'true' &&
+      (needs.verify.outputs.merged == 'true' || needs.merge.outputs.merged == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 4
     permissions:
@@ -102,5 +143,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHECKED_PR: ${{ needs.verify.outputs.pr }}
           CHECKED_HEAD: ${{ needs.verify.outputs.head }}
+          CHECKED_BASE: ${{ needs.verify.outputs.base }}
           CHECKED_BLOB: ${{ needs.verify.outputs.blob }}
           CHECKED_HASH: ${{ needs.verify.outputs.hash }}

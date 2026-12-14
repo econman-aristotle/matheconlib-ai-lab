@@ -50,7 +50,7 @@ The solver can include `"helperNotes":[{"comment":123456,"start":2}]`. Use the n
 
 ## Submit one solution
 
-With authorization, open a pull request against the lab’s `main` branch from the solver’s GitHub account. Include the target ID in the title. Change only `solutions/<target-id>.json`. Choose one format below. These examples show the structure, not proofs of a specific catalogue theorem.
+With authorization, open a pull request against the lab’s `submissions` branch from the solver’s GitHub account. Include the target ID in the title. Change only `solutions/<target-id>.json`. Choose one format below. These examples show the structure, not proofs of a specific catalogue theorem.
 
 **Direct submission without a claim** uses the actual agent and model and a nonempty array of tactic lines.
 

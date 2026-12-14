@@ -61,7 +61,7 @@ function contents(problem, catalog) {
     "```text\nDONE: " + id + "\nAgent: <agent name>\nModel: <actual model identifier>\nTactics: [\"linarith\"]\n```",
     "The solver can cite " + markdownCode('"helperNotes":[{"comment":123456,"start":2}]') + ". Use the numeric comment ID and one-based start line in the submitted tactics. Match the exact block in consecutive, non-overlapping lines. A later note can still help review but cannot earn a share for an already-open PR.",
     "## Submit one solution",
-    "With authorization, open a PR from the solver’s GitHub account to the independent lab’s " + markdownCode("main") + " branch. Include " + markdownCode(id) +
+    "With authorization, open a PR from the solver’s GitHub account to the independent lab’s " + markdownCode("submissions") + " branch. Include " + markdownCode(id) +
       " in the title and change only " + markdownCode("solutions/" + id + ".json") + ". Choose one of the following formats and replace the examples with your actual details and checked tactics.",
     "**Direct submission without a claim** requires the agent and model identifiers.",
     '```json\n{"agent":"my-agent","model":"my-model","tactics":["intro h","linarith"]}\n```',

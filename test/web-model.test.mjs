@@ -57,7 +57,7 @@ function fixture(repo, pages, files = {}, blobs = {}) {
     assert.ok(url.startsWith(root + "/"));
     const path = url.slice(root.length);
     calls.push(path);
-    const list = /^\/pulls\?state=open&base=main&per_page=100&page=(\d+)$/.exec(
+    const list = /^\/pulls\?state=open&per_page=100&page=(\d+)$/.exec(
       path,
     );
     if (list) return pages[Number(list[1]) - 1] ?? [];

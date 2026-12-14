@@ -5,7 +5,7 @@ import {promisify} from "node:util";
 import {readFile, mkdir, writeFile} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 import {indexCatalog} from "../lib/reductions.mjs";
-import {inspect, proofVerdict, reviewSnapshot, withinClaim} from "../web/queue.mjs";
+import {inspect, isProofBranch, proofVerdict, reviewSnapshot, withinClaim} from "../web/queue.mjs";
 import {REPO} from "../web/model.mjs";
 import {refreshPlayers} from "../web/players.mjs";
 import {collectResearch} from "./research-receipts.mjs";
@@ -45,7 +45,7 @@ export async function collectSubmissions(read, ledger, targets, previous = []) {
         p.base?.repo?.full_name?.toLowerCase()===REPO && hash(p.base.sha) && hash(p.head?.sha) &&
         ["open","closed"].includes(p.state), "Partial or overlapping GitHub pages.");
       seen.add(p.number);
-      if (p.base.ref==="main" && p.user?.type==="User") pulls.push(p);
+      if (isProofBranch(p.base.ref) && p.user?.type==="User") pulls.push(p);
     }
     if(batch.length<100)break;
   }
@@ -61,7 +61,7 @@ export async function collectSubmissions(read, ledger, targets, previous = []) {
           !withinClaim(claim,Date.parse(p.created_at))))continue;
       if(file.modified && !ledger.revocations.some(r=>r.problemId===file.problemId))continue;
       const q = {
-        problemId:file.problemId, pr:p.number, head:p.head.sha, userId:p.user.id, login:p.user.login,
+        problemId:file.problemId, pr:p.number, baseBranch:p.base.ref, head:p.head.sha, userId:p.user.id, login:p.user.login,
         claim:file.claim, ...(file.claim===null?{agent:file.agent,model:file.model}:{}),
         at:p.created_at, outcome:file.polarity, state, draft:p.draft===true,
         ...(state==="closed"?{closedAt:p.closed_at}:{}),
@@ -71,7 +71,7 @@ export async function collectSubmissions(read, ledger, targets, previous = []) {
       // Reject a file/status pair if the contributor pushed during inspection.
       const confirmed=await read("/pulls/"+p.number);
       requireThat(confirmed.head?.sha===q.head && confirmed.base?.sha===p.base.sha &&
-        confirmed.state===p.state && confirmed.base.ref==="main" && confirmed.user?.id===q.userId,
+        confirmed.state===p.state && confirmed.base.ref===p.base.ref && confirmed.user?.id===q.userId,
         "Pull request changed during refresh. Retry the complete scan.");
       current.set(p.number,q);
     }

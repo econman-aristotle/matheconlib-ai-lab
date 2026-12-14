@@ -1,5 +1,7 @@
 // The permissionless workflow provides only a signal. Trust GitHub's association
 // and fresh PR metadata, never a PR body, branch name as a ref, or a run artifact.
+import { isProofBranch } from "../web/queue.mjs";
+
 const signalPath = ".github/workflows/proof-signal.yml";
 const id = (n) => Number.isSafeInteger(n) && n > 0;
 const sha = (s) => typeof s === "string" && /^[a-f0-9]{40}$/.test(s);
@@ -25,7 +27,7 @@ function validateSignal(e, repo) {
 }
 
 function matchesSignal(pr, run) {
-  return id(pr?.number) && pr.base?.ref === "main" &&
+  return id(pr?.number) && isProofBranch(pr.base?.ref) &&
     pr.base.repo?.id === run.repository.id && pr.head?.sha === run.head_sha &&
     pr.head.ref === run.head_branch && pr.head.repo?.id === run.head_repository.id;
 }
@@ -57,8 +59,8 @@ export async function resolveProofPull(e, repo, read, checkedPr) {
   if (checkedPr !== undefined) need(String(n) === checkedPr, "Checked PR changed.");
   const pr = await read("/pulls/" + n);
   need(pr?.number === n && sameName(pr.base?.repo?.full_name, repo) &&
-    pr.base.ref === "main" && sha(pr.head?.sha),
-  "Only standalone lab PRs targeting main qualify.");
+    isProofBranch(pr.base.ref) && sha(pr.head?.sha),
+  "Only standalone lab PRs targeting main or submissions qualify.");
   if (e.workflow_run) {
     need(matchesSignal(pr, e.workflow_run) &&
       sameName(pr.head.repo.full_name, e.workflow_run.head_repository.full_name),

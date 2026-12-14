@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
+import { proofStatusContext, submissionsBranch } from "../web/queue.mjs";
 import { resolveProofPull } from "./proof-signal.mjs";
 import {
   indexCatalog,
@@ -71,7 +72,7 @@ const targetHash = (t, tree, idx = index) =>
     )
     .digest("hex");
 const generatedFile = join(root, "lean", "LabSubmittedProof.lean");
-async function api(path, method = "GET", payload) {
+async function api(path, method = "GET", payload, token = env.GH_TOKEN) {
   requireThat(
     /^[\w.-]+\/[\w.-]+$/.test(repo || "") && !/^matheconlib\//i.test(repo),
     "Run the pipeline only in an independent lab repository.",
@@ -84,7 +85,7 @@ async function api(path, method = "GET", payload) {
     method,
     headers: {
       Accept: "application/vnd.github+json",
-      Authorization: "Bearer " + env.GH_TOKEN,
+      Authorization: "Bearer " + token,
       "X-GitHub-Api-Version": "2022-11-28",
       "Content-Type": "application/json",
     },
@@ -440,6 +441,7 @@ async function prepare(e) {
     await output("pr", pr.number);
     await output("head", pr.head.sha);
     await output("proof", "true");
+    await output("base", pr.base.ref);
   });
   if (!info) {
     await output("proof", "false");
@@ -469,17 +471,19 @@ async function prepare(e) {
   await output("blob", info.blob);
   await output("hash", h);
   await output("merged", String(pr.merged));
+  await output("auto_merge", String(pr.base.ref === submissionsBranch && !pr.merged &&
+    pr.state === "open" && pr.draft === false && !info.modified && !info.solution.helperNotes?.length));
 }
 async function status(e) {
   if (env.IS_PROOF !== "true" || !env.CHECKED_PR) return;
   const pr = await pull(e);
   const commit = env.CHECKED_HEAD;
-  if (!sha(commit) || pr.head.sha !== commit) return;
+  if (!sha(commit) || pr.head.sha !== commit || pr.base.ref !== env.CHECKED_BASE) return;
   const ok = env.VERIFY_RESULT === "success" && env.IS_PROOF === "true";
   const run = env.GITHUB_RUN_ID;
   requireThat(/^\d+$/.test(run), "Invalid workflow run.");
   await api("/statuses/" + commit, "POST", {
-    context: "matheconlib / Lean proof",
+    context: proofStatusContext(pr.base.ref),
     state: ok ? "success" : "failure",
     description: ok
       ? "Lean accepted the pinned statement and allowed axioms."
@@ -487,29 +491,57 @@ async function status(e) {
     target_url: "https://github.com/" + repo + "/actions/runs/" + run,
   });
 }
+// Only the merge job receives an installation token. GitHub's branch rules
+// independently prevent the app from updating main if a PR is retargeted mid-run.
+async function merge(e) {
+  const pr = await pull(e);
+  if (pr.base.ref !== submissionsBranch || pr.state !== "open" || pr.draft !== false ||
+      pr.head.sha !== env.CHECKED_HEAD) return;
+  const info = await solutionFor(pr);
+  if (!info || info.modified || info.solution.helperNotes?.length || info.blob !== env.CHECKED_BLOB)
+    return;
+  await regularSolution(pr.head.sha, info);
+  const { index: baseIndex, hash } = await pinnedTargetAt(info.problemId, pr.base.sha);
+  requireThat(hash === env.CHECKED_HASH,
+    "The submissions branch needs to catch up with the reviewed Lean targets.");
+  const { l } = await readLedger();
+  verifySubmission(l, pr, info, hash, baseIndex);
+  if (resolved(l, info.problemId)) return;
+  requireThat(env.MERGE_TOKEN, "The EconSolve merge app token is unavailable.");
+  // Use GitHub's exact-head precondition. The protected submissions branch
+  // also requires the submission-specific status from GitHub Actions.
+  const result = await api("/pulls/" + pr.number + "/merge", "PUT",
+    { sha: pr.head.sha, merge_method: "squash" }, env.MERGE_TOKEN);
+  requireThat(result?.merged === true && sha(result.sha), "GitHub did not merge the checked proof.");
+  await output("merged", "true");
+}
+
+async function pinnedTargetAt(problemId, ref) {
+  requireThat(sha(ref), "Invalid catalogue revision.");
+  const [roots, groups, tree] = await Promise.all([
+    jsonAt("problems", ref),
+    jsonAt("reductions", ref),
+    treeAt(ref, "lean"),
+  ]);
+  const baseIndex = indexCatalog(roots, groups);
+  const target = baseIndex.targets.get(problemId);
+  requireThat(target && sha(tree), "The checked catalogue revision has no pinned target.");
+  return { index: baseIndex, hash: targetHash(target, tree, baseIndex) };
+}
+
 async function award(e) {
   const pr = await pull(e),
     info = await solutionFor(pr);
   requireThat(
     pr.merged &&
       info &&
+      pr.base.ref === env.CHECKED_BASE &&
       pr.head.sha === env.CHECKED_HEAD &&
       info.blob === env.CHECKED_BLOB,
     "The merged PR does not match this checked revision.",
   );
   await regularSolution(pr.merge_commit_sha, info);
-  const [roots, groups, tree] = await Promise.all([
-    jsonAt("problems", pr.merge_commit_sha),
-    jsonAt("reductions", pr.merge_commit_sha),
-    treeAt(pr.merge_commit_sha, "lean"),
-  ]);
-  const mergedIndex = indexCatalog(roots, groups),
-    mergedTarget = mergedIndex.targets.get(info.problemId);
-  requireThat(
-    mergedTarget,
-    "The merged catalog no longer contains this problem.",
-  );
-  const h = targetHash(mergedTarget, tree, mergedIndex);
+  const { index: mergedIndex, hash: h } = await pinnedTargetAt(info.problemId, pr.merge_commit_sha);
   requireThat(
     h === env.CHECKED_HASH,
     "The trusted Lean project changed during merge. Run proof replay against the merged base.",
@@ -651,6 +683,7 @@ async function main(mode) {
   const e = JSON.parse(await readFile(env.GITHUB_EVENT_PATH, "utf8"));
   if (mode === "issue") await issueEvent(e);
   else if (mode === "prepare") await prepare(e);
+  else if (mode === "merge") await merge(e);
   else if (mode === "award") await award(e);
   else if (mode === "moderate") await moderate(e);
   else if (mode === "status") await status(e);
