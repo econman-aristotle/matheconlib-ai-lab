@@ -111,14 +111,14 @@ test("a checked direct PR replays without closing an issue or duplicating the le
   process.argv = ["node", "pipeline.mjs", "award"];
   process.env = {
     ...oldEnv, GITHUB_EVENT_PATH: path, GITHUB_REPOSITORY: repo, GH_TOKEN: "test",
-    CHECKED_HEAD: head, CHECKED_BLOB: blob, CHECKED_HASH: pinned,
+    CHECKED_HEAD: head, CHECKED_BASE: "submissions", CHECKED_BLOB: blob, CHECKED_HASH: pinned,
   };
   const encoded = (x) => ({
     encoding: "base64", size: Buffer.byteLength(JSON.stringify(x)),
     content: Buffer.from(JSON.stringify(x)).toString("base64"),
   });
   const routes = new Map([
-    ["/pulls/27", { ...pr, base: { ref: "main", repo: { full_name: repo } }, head: { sha: head }, changed_files: 1 }],
+    ["/pulls/27", { ...pr, base: { ref: "submissions", repo: { full_name: repo } }, head: { sha: head }, changed_files: 1 }],
     ["/pulls/27/files?per_page=2", [{ filename: "solutions/MEL-001.json", status: "added", sha: blob }]],
     ["/git/blobs/" + blob, encoded(solution)],
     ["/git/trees/" + pr.merge_commit_sha, { tree: [
@@ -150,4 +150,96 @@ test("a checked direct PR replays without closing an issue or duplicating the le
   assert.equal(ledger.awards.length, 1);
   assert.equal(ledger.awards[0].issue, null);
   assert.equal(ledger.awards[0].targetHash, pinned);
+});
+
+
+test("only a ready, exact-head addition to submissions uses the merge app", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "econsolve-merge-"));
+  const eventPath = join(dir, "event.json");
+  const output = join(dir, "outputs");
+  const previous = { env: process.env, argv: process.argv };
+  t.after(async () => {
+    process.env = previous.env;
+    process.argv = previous.argv;
+    await rm(dir, { recursive: true, force: true });
+  });
+  await writeFile(eventPath, JSON.stringify({ inputs: { pr: pr.number } }));
+  const head = "e".repeat(40), blob = "b".repeat(40), lean = "c".repeat(40);
+  const folder = "d".repeat(40), base = "a".repeat(40), merged = "1".repeat(40);
+  const target = index.targets.get(info.problemId);
+  const pinned = createHash("sha256").update(JSON.stringify([
+    target.id, target.leanModule, target.leanName, target.statement, target.assumptions, lean,
+  ])).digest("hex");
+  const pull = {
+    ...pr, state: "open", merged: false, draft: false,
+    base: { ref: "submissions", repo: { full_name: repo }, sha: base },
+    head: { sha: head }, changed_files: 1,
+  };
+  const file = { filename: "solutions/MEL-001.json", status: "added", sha: blob };
+  let submitted = solution, tree = lean, ledger = emptyLedger();
+  let merges = 0;
+  const encoded = (value) => ({
+    encoding: "base64", size: Buffer.byteLength(JSON.stringify(value)),
+    content: Buffer.from(JSON.stringify(value)).toString("base64"),
+  });
+  const routes = {
+    ["/pulls/27"]: () => pull,
+    ["/pulls/27/files?per_page=2"]: () => [file],
+    ["/git/blobs/" + blob]: () => encoded(submitted),
+    ["/git/trees/" + head]: () => ({ tree: [{path: "solutions", type: "tree", sha: folder}] }),
+    ["/git/trees/" + folder]: () => ({ tree: [{path: "MEL-001.json", mode: "100644", sha: blob}] }),
+    ["/git/trees/" + base]: () => ({ tree: [{path: "lean", type: "tree", sha: tree}] }),
+    ["/contents/catalog/problems.json?ref=" + base]: () => encoded(roots),
+    ["/contents/catalog/reductions.json?ref=" + base]: () => encoded(groups),
+    ["/contents/data/ledger.json?ref=lab-ledger"]: () => ({ sha: "ledger", ...encoded(ledger) }),
+  };
+  t.mock.method(globalThis, "fetch", async (url, request) => {
+    const root = "https://api.github.com/repos/" + repo;
+    assert.ok(url.startsWith(root + "/"));
+    const route = url.slice(root.length);
+    if (request.method === "PUT") {
+      assert.equal(route, "/pulls/27/merge");
+      assert.equal(request.headers.Authorization, "Bearer app-token");
+      assert.deepEqual(JSON.parse(request.body), { sha: head, merge_method: "squash" });
+      merges++;
+      return Response.json({ merged: true, sha: merged });
+    }
+    assert.equal(request.headers.Authorization, "Bearer read-token");
+    assert.equal(request.method, "GET");
+    assert.ok(routes[route], "Unexpected GitHub operation " + route);
+    return Response.json(routes[route]());
+  });
+  process.argv = ["node", "pipeline.mjs", "merge"];
+  process.env = {
+    GITHUB_EVENT_PATH: eventPath, GITHUB_OUTPUT: output, GITHUB_REPOSITORY: repo,
+    GH_TOKEN: "read-token", MERGE_TOKEN: "app-token", CHECKED_PR: "27",
+    CHECKED_HEAD: head, CHECKED_BLOB: blob, CHECKED_HASH: pinned,
+  };
+  let run = 0;
+  const attempt = () => import("../scripts/pipeline.mjs?merge=" + ++run);
+  pull.base.ref = "main";
+  await attempt();
+  pull.base.ref = "submissions";
+  pull.draft = true;
+  await attempt();
+  pull.draft = false;
+  process.env.CHECKED_HEAD = base;
+  await attempt();
+  process.env.CHECKED_HEAD = head;
+  file.status = "modified";
+  await attempt();
+  file.status = "added";
+  submitted = {...solution, helperNotes: [{comment: 11, start: 1}]};
+  await attempt();
+  submitted = solution;
+  tree = "9".repeat(40);
+  await assert.rejects(attempt(), /catch up/);
+  tree = lean;
+  ledger = {...emptyLedger(), awards: [{problemId: info.problemId, pr: 26}]};
+  await attempt();
+  assert.equal(merges, 0);
+  ledger = emptyLedger();
+  await attempt();
+  assert.equal(merges, 1);
+  assert.equal(await readFile(output, "utf8"), "merged=true\n");
 });

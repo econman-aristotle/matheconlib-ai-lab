@@ -10,12 +10,12 @@ const head = "a".repeat(40);
 const other = "b".repeat(40);
 const path = ".github/workflows/proof-signal.yml";
 const association = "/commits/" + head + "/pulls?per_page=100";
-function fixture(fork = false) {
+function fixture(fork = false, branch = "main") {
   const base = { id: 10, full_name: repo };
   const source = fork ? { id: 20, full_name: "contributor/fork" } : base;
   const pr = {
     number: 15, state: "open", merged: false, changed_files: 1,
-    base: { ref: "main", repo: base },
+    base: { ref: branch, repo: base },
     head: { ref: "topic", sha: head, repo: source },
   };
   const event = {
@@ -24,7 +24,7 @@ function fixture(fork = false) {
       status: "completed", event: "pull_request", conclusion: "success",
       workflow_id: 100, path, repository: base, head_repository: source,
       head_sha: head, head_branch: "topic", pull_requests: fork ? [] : [{
-        number: pr.number, base: { ref: "main", repo: { id: base.id } },
+        number: pr.number, base: { ref: branch, repo: { id: base.id } },
         head: { ref: "topic", sha: head, repo: { id: source.id } },
       }],
     },
@@ -40,8 +40,8 @@ function fixture(fork = false) {
 }
 
 test("resolve both direct and fork signals from GitHub, then read the live target", async () => {
-  for (const fork of [false, true]) {
-    const { event, pr, calls, read } = fixture(fork);
+  for (const [fork, branch] of [[false, "main"], [true, "main"], [false, "submissions"], [true, "submissions"]]) {
+    const { event, pr, calls, read } = fixture(fork, branch);
     event.inputs = { pr: 999 }; // an unrelated payload field cannot redirect a signal
     assert.deepEqual(await resolveProofPull(event, repo, read), pr);
     assert.deepEqual(calls, fork ? [association, "/pulls/15"] : ["/pulls/15"]);
@@ -138,8 +138,8 @@ test("invalid proof can report a failure on its precise head; ordinary website c
     await import("../scripts/pipeline.mjs?signal=" + ++step);
   };
   await assert.rejects(pipeline("prepare"), SyntaxError);
-  assert.equal(await readFile(outputs, "utf8"), "pr=15\nhead=" + head + "\nproof=true\n");
-  const checked = { IS_PROOF: "true", CHECKED_PR: "15", CHECKED_HEAD: head, VERIFY_RESULT: "failure" };
+  assert.equal(await readFile(outputs, "utf8"), "pr=15\nhead=" + head + "\nproof=true\nbase=main\n");
+  const checked = { IS_PROOF: "true", CHECKED_PR: "15", CHECKED_HEAD: head, CHECKED_BASE: "main", VERIFY_RESULT: "failure" };
   await pipeline("status", checked);
   assert.equal(posts.length, 1);
   assert.equal(posts[0][0], "/statuses/" + head);
@@ -158,23 +158,23 @@ test("invalid proof can report a failure on its precise head; ordinary website c
   routes.set("/pulls/15/files?per_page=100&page=2", [{ filename: "solutions/MEL-001.json" }]);
   await writeFile(outputs, "");
   await assert.rejects(pipeline("prepare"), /exactly one/);
-  assert.equal(await readFile(outputs, "utf8"), "pr=15\nhead=" + head + "\nproof=true\n");
+  assert.equal(await readFile(outputs, "utf8"), "pr=15\nhead=" + head + "\nproof=true\nbase=main\n");
 });
 
 test("the signal has no permissions or checkout and only trusted main runs the pinned tools", async () => {
   const [signal, proof] = await Promise.all(["proof-signal", "lab-proofs"].map((name) =>
     readFile(new URL("../.github/workflows/" + name + ".yml", import.meta.url), "utf8")));
-  assert.match(signal, /pull_request:\s+branches: \[main\]\s+types: \[opened, synchronize, reopened, closed\]/);
+  assert.match(signal, /pull_request:\s+branches: \[main, submissions\]\s+types: /);
   assert.match(signal, /permissions: \{\}/);
   assert.doesNotMatch(signal, /uses:|secrets\.|github\.token|: write|: read/);
   assert.match(proof, /workflow_run:\s+workflows: \["Lab proof signal"\]/);
   assert.match(proof, /workflow_dispatch:/);
   assert.match(proof, /github\.ref == 'refs\/heads\/main'/);
   assert.doesNotMatch(proof, /pull_request_target|download-artifact|head_repository\.|pull_request\.head|@v\d/);
-  assert.equal((proof.match(/ref: \$\{\{ github\.sha \}\}/g) || []).length, 3);
+  assert.equal((proof.match(/ref: \$\{\{ github\.sha \}\}/g) || []).length, 4);
   assert.doesNotMatch(proof.split("\n  report:")[0], /: write/);
-  assert.match(proof, /needs\.verify\.result == 'success'.*outputs\.merged == 'true'/);
+  assert.match(proof, /needs\.verify\.result == 'success'[\s\S]+needs\.merge\.outputs\.merged == 'true'/);
   const actions = [...proof.matchAll(/^[ \t]+(?:- )?uses: (\S+)/gm)];
-  assert.equal(actions.length, 4);
+  assert.equal(actions.length, 6);
   for (const use of actions) assert.match(use[1], /@[a-f0-9]{40}$/);
 });

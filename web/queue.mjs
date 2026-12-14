@@ -1,4 +1,11 @@
 // This queue is informational. Only the trusted GitHub workflow can verify Lean and award points.
+// Main remains eligible for legacy/manual proof awards. Only submissions can auto-merge.
+export const submissionsBranch = "submissions";
+export const isProofBranch = (branch) => branch === "main" || branch === submissionsBranch;
+export const proofStatusContext = (branch) => branch === submissionsBranch
+  ? "EconSolve / Submission proof"
+  : "matheconlib / Lean proof";
+
 const sha = (s) => typeof s === "string" && /^[a-f0-9]{40}$/.test(s);
 const integer = (v) => Number.isSafeInteger(v) && v > 0;
 const attribution = (s) => typeof s === "string" && /^[A-Za-z0-9][A-Za-z0-9 ._:/()+-]{0,79}$/.test(s);
@@ -94,15 +101,15 @@ export async function inspect(read, root, pr) {
   );
 }
 
-const proofContext = "matheconlib / Lean proof";
-function officialRun(status, repository) {
+function officialRun(status, repository, context) {
   const prefix = "https://github.com/" + repository.toLowerCase() + "/actions/runs/";
   const target = status?.target_url;
-  return status?.context === proofContext && typeof target === "string" &&
+  return status?.context === context && typeof target === "string" &&
     target.toLowerCase().startsWith(prefix) && /^[1-9][0-9]*$/.test(target.slice(prefix.length));
 }
 
-export async function proofVerdict(read, root, repository, head, evidence) {
+export async function proofVerdict(read, root, repository, head, evidence, branch = evidence?.baseBranch) {
+  const proofContext = proofStatusContext(branch);
   const base = root + "/commits/" + head;
   const combined = await read(base + "/status");
   if (combined?.sha !== head || !Array.isArray(combined.statuses) ||
@@ -112,7 +119,7 @@ export async function proofVerdict(read, root, repository, head, evidence) {
   const latest = combined.statuses.filter(s => s?.context === proofContext).sort((a,b) =>
     (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0) || (b.id || 0) - (a.id || 0)
   )[0];
-  if (!officialRun(latest, repository) || !["success","failure","error"].includes(latest.state)) return "pending";
+  if (!officialRun(latest, repository, proofContext) || !["success","failure","error"].includes(latest.state)) return "pending";
   let creator = latest.creator;
   // GitHub may omit creators from combined statuses. Verify the identical record
   // rather than falling back to an older successful run or trusting an avatar URL.
@@ -142,6 +149,7 @@ export function reviewSnapshot(value, repository) {
   for (const q of value.submissions) {
     if (!q || !integer(q.pr) || seen.has(q.pr) || !sha(q.head) ||
         !githubUser({id:q.userId, login:q.login}) || !/^MEL-[0-9]{3,6}$/.test(q.problemId) ||
+        (q.baseBranch !== undefined && !isProofBranch(q.baseBranch)) ||
         !stamp(q.at) || !["proof","disproof"].includes(q.outcome) ||
         !["open","closed","merged","superseded"].includes(q.state) ||
         !["passed","failed","pending"].includes(q.check) ||
@@ -225,7 +233,7 @@ export async function fetchQueue(json, repository, ledger, {verdicts = false, di
     seen = new Set();
   for (let page = 1; ; page++) {
     const list = await read(
-      root + "/pulls?state=open&base=main&per_page=100&page=" + page,
+      root + "/pulls?state=open&per_page=100&page=" + page,
     );
     if (!Array.isArray(list))
       throw Error("GitHub did not return a pull-request list.");
@@ -235,7 +243,7 @@ export async function fetchQueue(json, repository, ledger, {verdicts = false, di
         !integer(p.number) ||
         seen.has(p.number) ||
         p.state !== "open" ||
-        p.base?.ref !== "main" ||
+        !isProofBranch(p.base?.ref) ||
         p.base.repo?.full_name?.toLowerCase() !== repository.toLowerCase() ||
         !sha(p.base.sha) ||
         !sha(p.head?.sha) ||
@@ -287,13 +295,13 @@ export async function fetchQueue(json, repository, ledger, {verdicts = false, di
     (a, b) => Date.parse(a.at) - Date.parse(b.at) || a.pr - b.pr,
   );
   if (!verdicts || !queue.length) return queue;
-  const heads = new Map(candidates.map(p => [p.number,p.head.sha]));
+  const revisions = new Map(candidates.map(p => [p.number, p]));
   const grouped = new Map();
   for (const row of queue) {
     row.check = "pending";
-    const head = heads.get(row.pr);
-    if (!grouped.has(head)) grouped.set(head, []);
-    grouped.get(head).push(row);
+    const p = revisions.get(row.pr), key = p.base.ref + "/" + p.head.sha;
+    if (!grouped.has(key)) grouped.set(key, []);
+    grouped.get(key).push(row);
   }
   // The optional phase consumes only the remaining reads. Failure here cannot
   // poison the main queue's backoff or discard a successfully fetched submission.
@@ -307,11 +315,13 @@ export async function fetchQueue(json, repository, ledger, {verdicts = false, di
       return null;
     }
   };
-  const jobs = grouped.entries();
+  const jobs = grouped.values();
   async function checkWorker() {
-    for (const [head, rows] of jobs) {
+    for (const rows of jobs) {
       if (limited || reads >= 24) break;
-      const check = await proofVerdict(optional,root,repository,head).catch(() => "pending");
+      const p = revisions.get(rows[0].pr);
+      const check = await proofVerdict(optional, root, repository, p.head.sha, undefined, p.base.ref)
+        .catch(() => "pending");
       for (const row of rows) row.check = check;
     }
   }
