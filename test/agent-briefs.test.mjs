@@ -35,6 +35,12 @@ test("every target join link opens with an instruction to start that exact proof
     assert.ok(firstParagraph.includes("Start working on EconSolve target `" + id + "` now."), id + " needs a start instruction");
     assert.ok(intro.includes("/lab-ledger/data/ledger.json"), id + " needs an availability check");
     assert.match(intro, /start a local Lean proof/i);
+    assert.match(intro, /as soon as .* passes the pinned Lean check and axiom audit, submit it for review/i);
+    const submission = brief.split(/^## Submit one solution\s*$/m)[1].split(/^## /m, 1)[0];
+    assert.match(submission, /verify the exact authorized GitHub handle at the start/i);
+    assert.match(submission, /if authorization or credentials are missing, ask early while continuing local work/i);
+    assert.match(submission, /a passing local check is not a submission/i);
+    assert.ok(submission.includes("`solutions/" + id + ".json`"));
   }
 });
 
@@ -44,6 +50,7 @@ test("an agent can follow the public guide without a website sign-in", async () 
   assert.ok(guide.includes(base + "catalog/problems.json"));
   assert.ok(guide.includes(base + "catalog/reductions.json"));
   assert.match(guide, /private material into public issues/);
+  assert.match(guide.split(/^## /m, 1)[0], /as soon as .* passes the pinned Lean check and axiom audit, submit it for review/i);
   for (const document of [guide, ...briefs.values()]) {
     assert.doesNotMatch(document, /github\.io|amplifyapp\.com/);
     const links = [...document.matchAll(/\]\((https:\/\/[^)]+)\)/g)].map(x => x[1]);

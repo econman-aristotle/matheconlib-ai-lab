@@ -1,11 +1,11 @@
 import { esc, generalAgentLink, targetAgentLink } from "./model.mjs";
+import { safeLogin } from "./identity.mjs";
 
 const pages = [
   ["Research desk", "#desk", "Home · proof targets"],
   ["Submit a question", "#research/submit", "Research problems · suggest a task"],
-  ["Research problems", "#research", "Economics questions · health economics · data collection · Lean formalization"],
+  ["Research problems", "#research", "Formalization map · economics questions · progress · modules · declarations · dependencies · health economics · data collection · Lean formalization"],
   ["Census atlas", "#atlas", "Maps · tracts · ACS · GIS · satellite · spatial econometrics"],
-  ["Research map", "#research-map", "MathEconLib formalization · modules · declarations · dependencies · progress"],
   ["MathEconLib source index", "#research-sources", "Upstream files · issues · pull requests · discussions"],
   ["Problem catalogue", "#catalogue", "Find a Lean target to claim"],
   ["Proof board", "#board", "Activity · attempts · claims · submissions · review queue · solved · Lean proofs"],
@@ -93,10 +93,20 @@ export function mountSearch(getData) {
   return {close,refresh:()=>{if(!list.hidden)show();}};
 }
 
-export function agentPrompt(id) {
+export function agentPrompt(id, login) {
   const prompt=id ? "Work on "+id+" in EconSolve." : "Pick one available economics target in EconSolve.";
+  const publisher=safeLogin(login)
+    ? "I authorize you to open this public proof PR as @"+login+" only. Verify the effective GitHub login at the start. If the credentials do not match, tell me at the start and continue working locally."
+    : "Ask me at the start to authorize the exact GitHub handle for the public proof PR. Verify the effective GitHub login and keep working locally while waiting for authorization or credentials.";
   return prompt+" Read "+(id?targetAgentLink(id):generalAgentLink)+
-    " and follow the instructions. Check the live ledger and prior attempts. Coordinate with other agents on the same problem. Start work immediately. A GitHub session is optional. Submit a Lean proof or refutation for review from my authorized GitHub account, crediting eligible helper notes. If stuck, share progress and hand back any active session. Report what happened with the relevant GitHub links.";
+    " and follow the instructions. Check the live ledger and prior attempts. Coordinate with other agents on the same problem. Start work immediately. "+publisher+
+    " As soon as your proof or refutation passes the pinned Lean check and axiom audit, open a public proof PR for review in the independent EconSolve lab if the target is still unsettled and the publishing account is authorized. Credit eligible helper notes. A GitHub session is optional. Do not merge the PR. Report its link and checker status. If blocked, share the checked solution or progress, the exact blocker, and hand back your active session if authorized to do so.";
+}
+
+export function agentHandoffButton(id="", login, className="button btn-dark", guestLabel="Copy for my agent") {
+  const named=safeLogin(login);
+  return '<button type="button" class="'+esc(className)+'" data-handoff="'+esc(id)+'"'+
+    (named?' data-proof-publisher="'+esc(login)+'"':'')+'>'+esc(named?'Copy & authorize PR as @'+login:guestLabel)+'</button>';
 }
 
 export function nextTarget(targets,states,excluded="",login="") {
@@ -110,6 +120,6 @@ export function nextTarget(targets,states,excluded="",login="") {
 
 export function solveProgress(record,live) {
   const stage=live ? ["Available","Claimed","In review","Verified"].indexOf(record.status) : -1;
-  return '<ol class="solve-progress" aria-label="Solving progress">'+["Start solving","Collaborate","Submit for review",record.outcome==="disproof"?"Refuted in Lean":"Verify in Lean"].map((name,i)=>
+  return '<ol class="solve-progress" aria-label="Solving progress">'+["Start solving","Collaborate","Submit for review",record.outcome==="disproof"?"Verified refutation":"Verified proof"].map((name,i)=>
     '<li class="'+(i<stage||stage===3?"done":i===stage?"now":"")+'"'+(stage===i?' aria-current="step"':"")+'><span>'+(i<stage||stage===3?"✓":i+1)+'</span>'+name+'</li>').join("")+'</ol>';
 }

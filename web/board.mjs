@@ -1,5 +1,6 @@
 import { GH, esc as e, attemptHistory, states } from "./model.mjs";
 import { withinClaim } from "./queue.mjs";
+import { agentHandoffButton } from "./discover.mjs";
 
 const num=n=>Number.isSafeInteger(n) && n>0 ? n : 0;
 const target=id=>"#problem/"+encodeURIComponent(id);
@@ -94,7 +95,7 @@ export function boardView(records,{filter="all",queueOK,price,login}){
   const visible=rows.filter(selected[2]);
   const table=visible.map(r=>{
     const {p}=r;
-    const quote=r.award?.quotedPoints??r.claim?.points??price(p);
+    const quote=r.award?.quotedPoints??price(p);
     const label=r.award?"See result":r.team.length?"Join team":r.pr?"See review":r.open?"Start solving":"View target";
     return '<tr><th scope="row"><small>'+e(p.id)+' · '+e(p.category)+'</small>'+link(target(p.id),p.title,"pb-title")+
       '<small>'+e(typeName(p))+' · '+e(quote)+' pts</small></th>'+
@@ -142,8 +143,9 @@ export function teamPanel(r,login,queueOK){
     (history?'<section class="pb-team">'+history+'</section>':"");
   const progress=r.reviews.map(submissionItem).join("");
   return '<section class="pb-team"><div class="pb-summary"><div><strong>'+e(r.result)+' · '+e(queueOK?r.proof:"Reviews pending refresh")+'</strong>'+
-    '<p>'+(r.team.length?"Join the work or try a different approach.":"Start immediately. Logging a session is optional.")+' Anyone can contribute.</p></div>'+
-    (r.open?'<div class="pb-buttons"><button type="button" class="button btn-dark" data-handoff="'+e(p.id)+'">Copy for my agent</button>'+
+    '<p>'+(r.team.length?"Join the work or try a different approach.":"Start immediately. Logging a session is optional.")+' Submit for review as soon as your proof or refutation passes the local Lean checks.'+
+    (login&&r.open?' Pasting the copied instructions into your agent authorizes one public proof PR, not a merge.':'')+'</p></div>'+
+    (r.open?'<div class="pb-buttons">'+agentHandoffButton(p.id,login)+
       link("#session/"+p.id,r.team.length?"Join the team":"Log a session","button btn-soft")+'</div>':"")+'</div>'+
     (r.team.length?'<h3>Working together</h3><ul>'+r.team.map(c=>sessionItem(c,login)).join("")+'</ul>':"")+
     (progress?'<h3>Submissions</h3><ul>'+progress+'</ul>':"")+history+

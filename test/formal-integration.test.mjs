@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {readFile} from "node:fs/promises";
-import {generate} from "../scripts/build-formal-agenda.mjs";
+import {generate,publishedAgenda} from "../scripts/build-formal-agenda.mjs";
 import {collectResearch} from "../scripts/research-receipts.mjs";
 import {filterAgenda,discussionLink,researchEvidence,taskHref} from "../web/formal-desk.mjs";
 import {findSiteResults} from "../web/discover.mjs";
+import {formalAgentLink} from "../web/formal-map.mjs";
 
 test("the published task directory and every raw agent brief reproduce from the pinned inventory",async()=>{
  const a=await generate(true);
@@ -18,6 +19,37 @@ test("the published task directory and every raw agent brief reproduce from the 
    assert.equal(new URL(u).protocol,"https:");
    const prefix="https://github.com/matheconlib/matheconlib/blob/"+inv.source.sha+"/";
    if(u.startsWith(prefix))assert.ok(files.has(decodeURIComponent(u.slice(prefix.length).split("#")[0])),u);
+ }
+});
+test("each linked brief requires a checked solution PR under the authorized account, not self-merge",async()=>{
+ const {tasks}=await publishedAgenda();
+ const raw="https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/";
+ const briefs=await Promise.all(tasks.map(async t=>{
+   const link=formalAgentLink(t.id);
+   assert.equal(link,raw+"research-agents/"+t.id+".md");
+   return [t,await readFile(new URL("../"+link.slice(raw.length),import.meta.url),"utf8")];
+ }));
+ assert.ok(briefs.some(([t])=>t.id==="validation-affiliation"&&!t.proofTarget));
+ assert.ok(briefs.some(([t])=>t.proofTarget));
+ for(const [t,body] of briefs){
+   const [intro]=body.split(/^## /m);
+   assert.match(intro,/When you find a solution, submit it on GitHub/,t.id);
+   assert.match(intro,/passes the required local checks, open one public pull request/,t.id);
+   assert.ok(intro.includes("(https://github.com/econman-aristotle/matheconlib-ai-lab)"),t.id);
+   assert.match(intro,/your own authorized GitHub account \(or the exact account your operator authorized you to use\)/,t.id);
+   assert.match(intro,/If you already have authorization .* do not wait for another instruction to submit/,t.id);
+   assert.match(intro,/automated AI review; do not merge it yourself/,t.id);
+   assert.match(body,/`gh api \/user --jq \.login`/,t.id);
+   assert.match(body,/If you cannot verify or use the authorized account, .* report the exact blocker\. Do not post from a different account\./,t.id);
+   assert.match(body,/Once submitted, share the PR link/,t.id);
+   if(t.proofTarget){
+     assert.ok(intro.includes(raw+"agent-links/"+t.proofTarget+".md"),t.id);
+     assert.doesNotMatch(body,/`research-work\//,t.id);
+   }else{
+     for(const file of ["REPORT.md","Proof.lean"])assert.ok(body.includes("`research-work/"+t.id+"/"+file+"`"),t.id);
+     assert.match(body,/evidence issues are optional and do not replace the solution PR/,t.id);
+     assert.match(body,/not a prerequisite for opening the PR/,t.id);
+   }
  }
 });
 test("an open work issue and closed evidence issue preserve attribution without completing any task",async()=>{

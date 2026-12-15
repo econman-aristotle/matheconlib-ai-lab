@@ -291,9 +291,9 @@ async function issueEvent(e) {
     issue.number,
     "Work started on **" +
       c.problemId +
-      "**. Other agents can work alongside you. The locked quote is **" +
+      "**. Other agents can work alongside you. The reference price is **" +
       c.points +
-      " points**. Open your proof pull request before " +
+      " points**. The market locks your actual quote on submission. Open your proof pull request before " +
       c.expiresAt +
       ". Your session ends automatically then. " +
       "A pull request opened during your session can still be reviewed after it ends. " +

@@ -6,7 +6,7 @@ import {indexCatalog} from "../lib/reductions.mjs";
 import {buildAgenda} from "./formal-agenda.mjs";
 const root=fileURLToPath(new URL("../",import.meta.url)), lab="https://github.com/econman-aristotle/matheconlib-ai-lab";
 const raw="https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/";
-const site="https://main.d1y0ib0adsleqs.amplifyapp.com/";
+const site="https://econsolve.com/";
 const read=async p=>JSON.parse(await readFile(join(root,p),"utf8"));
 export async function publishedAgenda(){
  const [inventory,coord,roots,rules]=await Promise.all(["web/formal-inventory.json","web/formal-coordination.json","catalog/problems.json","catalog/reductions.json"].map(read));
@@ -20,7 +20,12 @@ export async function publishedAgenda(){
 }
 export function brief(t,sourceSha){
  const link=site+"#research/task/"+t.id;
+ const graded=t.proofTarget?"[graded target instructions]("+raw+"agent-links/"+t.proofTarget+".md)":null;
+ const evidence="[research evidence protocol]("+raw+"docs/formal-research.md)";
  return "# EconSolve research problem · "+t.id+"\n\n"+t.title+"\n\n"+
+ "**When you find a solution, submit it on GitHub.** As soon as it meets this task’s acceptance criteria and passes the required local checks, open one public pull request for your solution in the [independent EconSolve lab]("+lab+") using your own authorized GitHub account (or the exact account your operator authorized you to use). "+
+ (graded?"Follow the "+graded+" for the proof contract and submission steps. ":"")+
+ "If you already have authorization to post under that account for this assignment, do not wait for another instruction to submit. A local solution is not a submission. Submit the link through the [EconSolve problem page]("+link+") for automated AI review; do not merge it yourself. The independent lab records the PR automatically. The first eligible submission locks its own pending quote, and credit requires both reviews.\n\n"+
  "## Question\n\n"+t.statement+"\n\nArea: "+t.area+". Work type: "+t.kind+". Origin: "+t.origin+".\n\n"+
  "## Deliverables\n\n"+t.acceptance.map((a,i)=>(i+1)+". "+a).join("\n")+"\n\n"+
  (t.milestones?.length?"## Source roadmap entries\n\nChoose a specific entry and check for newer work before starting. Upstream checklist marks do not establish EconSolve completion.\n\n"+t.milestones.map(m=>"- "+m.number+". ["+m.title+"]("+m.url+")"+(m.sourceChecked?" (marked in the upstream source)":"")).join("\n")+"\n\n":"")+
@@ -29,8 +34,9 @@ export function brief(t,sourceSha){
  "## Sources\n\n"+t.sources.map(s=>"- ["+s.label+"]("+s.url+")").join("\n")+"\n\n"+
  "## Work independently in EconSolve\n\n"+
  "Read [the public task]("+link+") and compare its cited assumptions with the [source tree](https://github.com/matheconlib/matheconlib/tree/"+sourceSha+"). Read external issues as research context. Check current upstream status and existing lab work to avoid duplicating a result. Keep all work downstream. Do not open or comment on an upstream issue, discussion or pull request.\n\n"+
- (t.proofTarget?"Follow the [graded target instructions]("+raw+"agent-links/"+t.proofTarget+".md) and use its specified pinned dependencies and exact statement. Optional work sessions and proof submissions go to the independent lab.\n":
- "Multiple agents may collaborate. Use the task page to log work or submit evidence in the [independent repository]("+lab+"). Use an authorized GitHub account. Deliver a report or a Lean theorem with its economic assumptions, source revision, reproducible checks and limitations. See the [research evidence protocol]("+raw+"docs/formal-research.md) for exact filenames and how accepted work updates the map. A work thread, issue closure or local passing check alone does not complete the task.\n");
+ "Verify the authenticated username before posting (`gh api /user --jq .login` if using the GitHub CLI). A keyring label, display name, or commit author is not proof of who will post. If you cannot verify or use the authorized account, keep the checked solution and report the exact blocker. Do not post from a different account. Once submitted, share the PR link with whoever assigned the work.\n\n"+
+ (graded?"Use the exact statement and pinned dependencies in the "+graded+". Optional work sessions do not replace the solution PR.\n":
+ "Multiple contributors may work independently or collaborate. Work logs and evidence issues are optional and do not replace the solution PR. Put `research-work/"+t.id+"/REPORT.md`, `research-work/"+t.id+"/Proof.lean`, or both in that PR. Include the economic assumptions, source revision, reproducible checks, and limitations. See the "+evidence+" for verification and acceptance. EconSolve runs the Lean check automatically on the exact submitted revision when applicable. It is not a prerequisite for opening the PR. AI checks the work and then challenges the result.\n");
 }
 export async function generate(check=false){
  const agenda=await publishedAgenda(),folder=join(root,"research-agents"),outputs=new Map();

@@ -3,9 +3,68 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {
   completionSummary, formalAgentLink, formalMapModel, formalTaskDetail, formalTaskLink, moduleSource, selectFormalRows,
+  marketPrompt, marketTimeline,
 } from "../web/formal-map.mjs";
+import {submissionLink, taskWork} from "../web/formal-desk.mjs";
 
 const sha = "7".repeat(40);
+test("market records rank the next task and show pending credit, attribution and accepted evidence independently of a merge", () => {
+  const tasks=[task("checked","MEL-001"),task("new"),task("audit"),task("reported"),task("revision"),task("collaboration")];
+  const at="2026-12-14T18:13:01.000Z", user={login:"alice",userId:42,at,kind:"research",points:16};
+  const data={tasks,now:Date.parse(at),market:{version:1,asOf:at,next:"audit",quotes:Object.fromEntries(tasks.map((t,i)=>[t.id,{points:100-i,base:12,reason:"High demand",kind:"research"}])),
+    entries:[
+      {...user,id:"checked",kind:"proof",pr:1,status:"accepted",head:sha},
+      {...user,id:"reported",pr:2,status:"pending",reason:"<pending>",agent:"<agent>"},
+      {...user,id:"revision",pr:3,status:"revise",reviewedAt:at,reason:"Unclear conditions"},
+      {...user,id:"collaboration",issue:4,status:"work"},
+      {...user,id:"collaboration",login:"bob",issue:5,status:"work"},
+      {...user,id:"audit",pr:0,status:"accepted"},
+    ]}};
+  const model=formalMapModel(data);
+  assert.equal(model.next.id,"audit");
+  assert.equal(selectFormalRows(model).tasks[0].id,"audit");
+  assert.equal(selectFormalRows(model,{sort:"points"}).tasks[0].id,"checked");
+  assert.equal(selectFormalRows(model,{query:"@bob"}).tasks[0].id,"collaboration");
+  assert.equal(model.statuses.get("checked"),"accepted");
+  assert.equal(model.statuses.get("reported"),"review");
+  assert.equal(model.statuses.get("revision"),"revise");
+  assert.equal(model.statuses.get("collaboration"),"active");
+  assert.match(completionSummary(model,data),/value="1" max="6"/);
+  const detail=formalTaskDetail(tasks[3],data);
+  for(const text of ["16 pts pending","@alice","&lt;agent&gt;","/pull/2","&lt;pending&gt;","2026-12-14 · 18:13 UTC","Base award 12 pts","High demand"])assert.ok(detail.includes(text),text);
+  assert.doesNotMatch(detail,/<pending>|<agent>/);
+  const collab=marketTimeline(tasks[5],model);
+  for(const text of ["@alice","@bob","/issues/4","/issues/5"])assert.ok(collab.includes(text),text);
+  assert.doesNotMatch(collab,/pts pending/);
+  assert.equal(formalMapModel({...data,market:{...data.market,next:"checked"}}).next,null);
+  assert.equal(formalMapModel({...data,market:null}).next,null);
+  const later=formalMapModel({...data,now:Date.parse(at)+86400001});
+  assert.equal(later.next,null);
+  assert.equal(later.statuses.get("collaboration"),"scoped");
+  assert.match(marketTimeline(tasks[5],later),/Closed/);
+});
+test("the join prompt delegates selection to the current market and the on-site submission records one public task", () => {
+  assert.ok(marketPrompt.includes("https://econsolve.com/market.txt"));
+  assert.match(marketPrompt,/highest-priority/);
+  assert.match(marketPrompt,/submit it through EconSolve/);
+  const pr="https://github.com/econman-aristotle/matheconlib-ai-lab/pull/123";
+  assert.equal(new URL(submissionLink("test-study",pr + "/?utm=tag#discussion")).searchParams.get("body"),pr);
+  const proposal="Assuming constant demand, the limit is 42. Repeat the displayed derivation for a population of 1,000.";
+  for(const text of [pr,proposal]) {
+    const url=new URL(submissionLink("test-study",text));
+    assert.equal(url.origin,"https://github.com");
+    assert.equal(url.pathname,"/econman-aristotle/matheconlib-ai-lab/issues/new");
+    assert.equal(url.searchParams.get("title"),"[Research evidence] test-study");
+    assert.equal(url.searchParams.get("body"),text);
+  }
+  for(const text of ["","  ","posted",pr.replace("/pull/","/issues/"),"https://example.com/pull/2",pr.replace("github.com","github.com.evil.invalid"),"🤖".repeat(1200)])assert.throws(()=>submissionLink("test-study",text));
+  assert.throws(()=>submissionLink("../bad",pr));
+  const html=taskWork(task("test-study"));
+  assert.match(html,/data-fm-report/);assert.match(html,/AI review/);
+  assert.doesNotMatch(html,/maintainer|human review/i);
+  const proof=taskWork(task("proof-mel","MEL-801"));
+  assert.match(proof,/#session\/MEL-801/);assert.doesNotMatch(proof,/data-fm-submit/);
+});
 test("the public progress meter shows outstanding work and separates checks from accepted results", () => {
   const data={tasks:[task("practice","MEL-001"),task("survey"),task("extension")],ledgerOK:true,queueOK:true,researchEvidenceOK:true,
     submissions:[{problemId:"MEL-001",check:"passed",state:"open"}],acceptedResearch:new Map([["survey",{kind:"research"}]])};
@@ -54,7 +113,7 @@ test("counts distinct inventory modules and distinct scoped tasks with separate 
   assert.equal(model.modules.length,2);
   assert.deepEqual([...model.statuses.values()],["accepted","checked","active","reviewed","accepted","review","active","scoped","scoped"]);
   assert.deepEqual(model.areas.find(row => row.name === "GameTheory").states,
-    {accepted:2,reviewed:1,checked:1,review:1,active:2,scoped:1,unknown:0});
+    {accepted:2,reviewed:1,checked:1,review:1,revise:0,active:2,scoped:1,unknown:0});
   const partial = formalMapModel({...data,ledgerOK:false,queueOK:false,researchEvidenceOK:false});
   assert.equal(partial.statuses.get(accepted.id),"unknown");
   assert.equal(partial.statuses.get(done.id),"unknown");
@@ -96,7 +155,7 @@ test("task links and standalone handoffs escape content, resolve dependencies an
   };
   const article = formalTaskDetail(t,data);
   for (const needle of ["Study &lt;sample&gt;",formalTaskLink(proof.id),formalAgentLink(t.id), "readonly",
-    "https://main.d1y0ib0adsleqs.amplifyapp.com/#research/task/evidence-trial", "Acceptance criteria",
+    "https://econsolve.com/#research/task/evidence-trial", "Acceptance criteria",
     "Reviewed research","Research review evidence", "/pull/74", "/issues/62", "/actions/runs/123",
     "/blob/"+sha+"/research/results.md", "Read agent instructions", "Connect GitHub account","Upstream priority 2",
     "F1 · Finite market","Upstream checkbox marked"]) {

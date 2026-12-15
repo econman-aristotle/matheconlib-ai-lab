@@ -171,10 +171,10 @@ test("the signal has no permissions or checkout and only trusted main runs the p
   assert.match(proof, /workflow_dispatch:/);
   assert.match(proof, /github\.ref == 'refs\/heads\/main'/);
   assert.doesNotMatch(proof, /pull_request_target|download-artifact|head_repository\.|pull_request\.head|@v\d/);
-  assert.equal((proof.match(/ref: \$\{\{ github\.sha \}\}/g) || []).length, 3);
+  assert.equal((proof.match(/ref: \$\{\{ github\.sha \}\}/g) || []).length, 2);
   assert.doesNotMatch(proof.split("\n  report:")[0], /: write/);
-  assert.match(proof, /needs\.verify\.result == 'success'.*outputs\.merged == 'true'/);
+  assert.doesNotMatch(proof, /pipeline\.mjs award|contents: write/);
   const actions = [...proof.matchAll(/^[ \t]+(?:- )?uses: (\S+)/gm)];
-  assert.equal(actions.length, 4);
+  assert.equal(actions.length, 3);
   for (const use of actions) assert.match(use[1], /@[a-f0-9]{40}$/);
 });

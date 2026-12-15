@@ -1,6 +1,6 @@
 import {esc as e} from "./model.mjs";
 
-const safeLogin = value => typeof value==="string" && /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(value);
+export const safeLogin = value => typeof value==="string" && value.trim()===value && /^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(value);
 const sessionKey="econsolve.github.session", verifyKey="econsolve.github.verifier";
 const read = key => { try { return sessionStorage.getItem(key); } catch { return null; } };
 const save = (key,value) => {

@@ -318,8 +318,14 @@ export function packet(p, record) {
     moderator: a.moderator ?? null,
     proofPr: a.closure ? null : GH + "/pull/" + a.pr,
     reductionPr: a.attributionPr ? GH + "/pull/" + a.attributionPr : null,
-    mergeCommit: a.mergeCommit,
-    checker: GH + "/actions",
+    mergeCommit: a.mergeCommit ?? null,
+    checker: a.aiReview ? GH + "/actions/runs/" + a.checkRun : GH + "/actions",
+    ...(a.aiReview ? {
+      proofHead: a.head,
+      proofSource: GH + "/blob/" + a.head + "/solutions/" + encodeURIComponent(p.id) + ".json",
+      aiReview: GH + "/actions/runs/" + a.reviewRun,
+      reviewedAt: a.awardedAt,
+    } : {}),
     upstreamReviewGuide: "https://mathecon.dev/#contributing",
   };
 }

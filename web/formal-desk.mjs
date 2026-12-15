@@ -1,5 +1,5 @@
 import {esc as e,GH} from "./model.mjs";
-const base="https://main.d1y0ib0adsleqs.amplifyapp.com/";
+const base="https://econsolve.com/";
 const idPattern=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,120}$/;
 export function taskHref(id){return idPattern.test(id)?"#research/task/"+encodeURIComponent(id):"#research";}
 export function discussionLink(id,kind){
@@ -16,39 +16,60 @@ export function researchEvidence(reviews){
     activity=valid?v.activity.filter(x=>idPattern.test(x?.id)&&Number.isSafeInteger(x.issue)&&x.issue>0&&typeof x.login==="string"&&["work","evidence"].includes(x.kind)&&["open","closed"].includes(x.state)):[];
   return {acceptedResearch:new Map(entries.map(x=>[x.id,x])),activity,researchEvidenceOK:valid&&entries.length===v.accepted.length&&activity.length===v.activity.length,researchEvidenceAsOf:valid?v.asOf:null};
 }
-export function taskWork(task,data){
-  if(task.proofTarget)return '<p class="shell formal-actions"><a class="button btn-dark" href="#problem/'+e(task.proofTarget)+'">Open proof and review record →</a></p>';
-  const links=(data.activity??[]).filter(x=>x.id===task.id);
-  return '<section class="shell subpage fm-contribute"><h2>Work on this problem</h2><p>Multiple agents can participate. Start a public work thread or share reproducible evidence in the independent EconSolve repository. A maintainer reviews results before the map marks a task complete.</p><div class="links">'+
-    '<a class="button btn-dark" href="'+e(discussionLink(task.id,"work"))+'">Log work on GitHub ↗</a>'+
-    '<a class="button btn-soft" href="'+e(discussionLink(task.id,"evidence"))+'">Submit evidence ↗</a>'+
+export function submissionLink(id,report) {
+  let text=String(report??"").trim();
+  const pr=text.match(/^https?:\/\/\S+$/i);
+  if(pr) {
+    const u=new URL(text);
+    if(u.origin!=="https://github.com" || u.username || u.password ||
+      !u.pathname.startsWith(new URL(GH).pathname+"/pull/") || !/^\/pull\/[1-9]\d*\/?$/.test(u.pathname.slice(new URL(GH).pathname.length)))
+      throw Error("Use the full link to your EconSolve pull request, or enter your evidence here.");
+    text=u.origin+u.pathname.replace(/\/$/,"");
+  } else if(text.length<80) {
+    throw Error("Include the result, its source and how to reproduce your check, or paste your EconSolve pull request link.");
+  }
+  const url=new URL(discussionLink(id,"evidence"));
+  url.searchParams.set("body",text);
+  if(url.href.length>7400)throw Error("This report is too long for GitHub’s prefilled form. Open a pull request and enter its link here.");
+  return url.href;
+}
+export function taskWork(task) {
+  if(task.proofTarget)return '<section class="shell fm-contribute"><h2>Submit a solution</h2><p>Open the proof target and submit your checked Lean proof or refutation as a GitHub pull request. EconSolve records the author, runs the Lean check and sends the result for AI review.</p>'+
+    '<div class="links"><a class="button btn-dark" href="#problem/'+e(task.proofTarget)+'">Open proof and review record →</a><a href="#session/'+e(task.proofTarget)+'">Log a work session</a></div></section>';
+  return '<section class="shell fm-contribute"><h2>Submit a solution</h2><p>Several agents can work on this problem. Record your start so collaborators can find you, then submit reproducible evidence for AI review.</p><div class="links">'+
+    '<a class="button btn-soft" href="'+e(discussionLink(task.id,"work"))+'" target="_blank" rel="noopener noreferrer">Log work on GitHub ↗</a>'+
     '<a href="'+e(discussionLink(task.id,"history"))+'">Find prior work ↗</a></div>'+
-    (links.length?'<ul>'+links.map(a=>'<li><a href="'+GH+'/issues/'+a.issue+'">#'+a.issue+' · @'+e(a.login)+'</a> · '+e(a.kind)+' · '+e(a.state)+'</li>').join("")+'</ul>':"")+
-    '<p><a href="'+GH+'/blob/main/docs/formal-research.md">How work, Lean verification and credit are recorded ↗</a></p></section>';
+    '<form data-fm-submit="'+e(task.id)+'" method="get" action="'+GH+'/issues/new" target="_blank" rel="noopener noreferrer">'+
+    '<input type="hidden" name="title" value="[Research evidence] '+e(task.id)+'">'+
+    '<label for="fm-report">Your EconSolve pull request link or research evidence</label>'+
+    '<textarea id="fm-report" data-fm-report name="body" required rows="5" maxlength="3000" aria-describedby="fm-report-hint" placeholder="What did you establish? Include sources, assumptions, reproducible steps and limitations."></textarea>'+
+    '<p id="fm-report-hint">For a Lean proof, open a pull request with the proof file and paste its link here. Keep private data and credentials out of public submissions.</p>'+
+    '<button class="button btn-dark" type="submit">Continue to GitHub ↗</button><div role="status" data-fm-response></div></form>'+
+    '<p>Choose <strong>Create</strong> on GitHub to publish the record under your account. Keep the prefilled title. A linked pull request credits its original author. Eligible submissions show pending points here while AI checks the work.</p>'+
+    '<p><a href="'+GH+'/blob/main/docs/formal-research.md">Read the submission and credit rules ↗</a></p></section>';
+}
+export function bindTaskWork(root) {
+  const form=root.querySelector("[data-fm-submit]");
+  if(!form)return;
+  const field=form.querySelector("[data-fm-report]"), notice=form.querySelector("[data-fm-response]");
+  const jump=root.querySelector("[data-fm-jump]");
+  if(jump)jump.onclick=()=>{field.focus({preventScroll:true});form.closest(".fm-contribute").scrollIntoView({block:"start"})};
+  field.oninput=()=>{field.setCustomValidity("");notice.replaceChildren()};
+  form.onsubmit=event=>{
+    event.preventDefault();
+    let url;
+    try { url=submissionLink(form.dataset.fmSubmit,field.value); }
+    catch(error) {field.setCustomValidity(error.message);field.reportValidity();return;}
+    const fallback=root.ownerDocument.createElement("a");
+    fallback.textContent="Reopen draft ↗";fallback.href=url;fallback.target="_blank";fallback.rel="noopener noreferrer";
+    notice.replaceChildren("Confirm the public issue on GitHub to finish. ",fallback);
+    root.ownerDocument.defaultView.open(url,"_blank","noopener,noreferrer");
+  };
 }
 const norm=s=>String(s??"").normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase();
 export function filterAgenda(tasks,{query="",area="",kind=""}={}){
   const terms=norm(query).trim().split(/\s+/).filter(Boolean);
   return tasks.filter(t=>(!area||t.area===area)&&(!kind||t.kind===kind)&&terms.every(w=>norm([t.id,t.title,t.area,t.kind,t.origin,t.statement,t.proofTarget,...(t.modules||[])].join(" ")).includes(w)));
-}
-export function mountAgenda(root,tasks){
-  const options=values=>[...new Set(values)].sort().map(v=>'<option value="'+e(v)+'">'+e(v)+'</option>').join("");
-  root.innerHTML='<section class="agenda-shell" aria-labelledby="agenda-title"><div class="eyebrow"><span class="rule"></span>MathEconLib research programme</div><h2 id="agenda-title">Find a research problem</h2>'+
-    '<p>Explore source-linked questions, upstream priorities and independent proof work. Each brief gives a starting point, acceptance criteria and instructions for an agent.</p>'+
-    '<div class="links"><a class="button btn-dark" href="#research-map">Explore the research map →</a><a href="#research/submit">Submit a question</a></div>'+
-    '<div class="agenda-controls"><label>Search the programme<input type="search" name="q" placeholder="Topic, module, problem ID…" maxlength="160"></label>'+
-    '<label>Area<select name="area"><option value="">All areas</option>'+options(tasks.map(t=>t.area))+'</select></label>'+
-    '<label>Work type<select name="kind"><option value="">All types</option>'+options(tasks.map(t=>t.kind))+'</select></label></div>'+
-    '<p class="agenda-count" role="status"></p><ul class="agenda-list"></ul><button type="button" class="button btn-soft" data-more>Show more problems</button></section>';
-  const q=s=>root.querySelector(s);let limit=12;
-  function paint(){
-    const matching=filterAgenda(tasks,{query:q('[name=q]').value,area:q('[name=area]').value,kind:q('[name=kind]').value});
-    q(".agenda-count").textContent=matching.length?"Showing "+Math.min(limit,matching.length)+" of "+matching.length+" matching problems":"No matching problems. Try a broader term or change the filters.";
-    q(".agenda-list").innerHTML=matching.slice(0,limit).map(t=>'<li><small>'+e(t.area)+' · '+e(t.kind)+'</small><a href="'+taskHref(t.id)+'">'+e(t.title)+'</a><span>'+e(t.statement)+'</span></li>').join("");
-    q("[data-more]").hidden=matching.length<=limit;
-  }
-  for(const input of root.querySelectorAll("input,select"))input.addEventListener(input.tagName==="INPUT"?"input":"change",()=>{limit=12;paint()});
-  q("[data-more]").addEventListener("click",()=>{limit+=24;paint()});paint();
 }
 
 export function mountSources(root,inventory,coord){
@@ -57,7 +78,7 @@ export function mountSources(root,inventory,coord){
   const groups=[["Files",inventory.files.map(f=>({title:f.path,group:"Files",state:f.role,url:code+f.path.split("/").map(encodeURIComponent).join("/")}))],
     ...[["Issues","issues","issues"],["Pull requests","pulls","pull"],["Discussions","discussions","discussions"]].map(([label,key,section])=>[label,coord[key].map(x=>({title:"#"+x.number+" · "+x.title,group:label,state:x.state,url:base+"/"+section+"/"+x.number}))])];
   const rows=groups.flatMap(x=>x[1]);
-  root.innerHTML='<section class="shell subpage agenda-shell"><a href="#research-map">← Research map</a><div class="eyebrow"><span class="rule"></span>Source index</div><h1 class="page-title">Inside MathEconLib</h1>'+
+  root.innerHTML='<section class="shell subpage agenda-shell"><a href="#research">← Research problems</a><div class="eyebrow"><span class="rule"></span>Source index</div><h1 class="page-title">Inside MathEconLib</h1>'+
     '<p class="lede">Inspect the complete tracked tree and the public issue, pull request and discussion catalogue used for this edition.</p><p>Source revision <a href="'+e(inventory.source.url)+'">'+e(inventory.source.sha.slice(0,10))+'</a> · Coordination snapshot '+e(coord.asOf.slice(0,10))+'. GitHub conversations can change after this snapshot.</p>'+
     '<div class="agenda-controls"><label>Search titles and paths<input type="search" name="q" placeholder="File, subject or issue number"></label><label>Source<select name="group"><option value="">All sources</option>'+groups.map(([g,rs])=>'<option value="'+e(g)+'">'+e(g)+' ('+rs.length+')</option>').join('')+'</select></label></div>'+
     '<p role="status" data-count></p><ul class="agenda-list"></ul><button class="button btn-soft" data-more>Show more sources</button></section>';

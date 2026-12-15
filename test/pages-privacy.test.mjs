@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { runInNewContext } from "node:vm";
 import { createPagesHandoff } from "../scripts/pages-entry.mjs";
 
-const destination = "https://main.d1y0ib0adsleqs.amplifyapp.com/";
+const destination = "https://econsolve.com/";
 
 test("the public site allows indexing and keeps research keys separate from browsing", async () => {
   const [html, desk] = await Promise.all(["index.html", "intake.mjs"].map(name =>

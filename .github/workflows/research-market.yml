@@ -1,0 +1,65 @@
+name: EconSolve research market
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/market-*.mjs', 'scripts/review-market.py', 'catalog/**', 'web/formal-tasks.json', '.github/workflows/research-market.yml']
+  workflow_run:
+    workflows: ['Lab proof check', 'Lab claims', 'Check research deliverable', 'Lab executive']
+    types: [completed]
+  issues:
+    types: [opened, edited, closed, reopened]
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, closed, converted_to_draft]
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: independent-research-market
+  cancel-in-progress: false
+jobs:
+  rebalance:
+    if: github.repository == 'econman-aristotle/matheconlib-ai-lab' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      pull-requests: read
+      statuses: read
+      issues: read
+      actions: write
+    steps:
+      # Only trusted code from main runs. PR files and GitHub prose are data.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Record contributions and rebalance all open quotes
+        id: queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/market-index.mjs --publish
+          echo "size=$(jq length out/market-input.json)" >> "$GITHUB_OUTPUT"
+      - name: Verify the pinned local AI runtime and open weights
+        if: steps.queue.outputs.size != '0'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 --max-time 420 https://github.com/ggml-org/llama.cpp/releases/download/b13335/llama-b13335-bin-ubuntu-x64.tar.gz -o referee.tgz
+          echo '68014731fa55d175a907b4ece891da0523ac4cc6e323e90bd3d442076c5d2a1c  referee.tgz' | sha256sum -c
+          mkdir referee
+          tar -xzf referee.tgz -C referee
+          curl -fsSL --retry 3 --max-time 600 https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/bc640142c66e1fdd12af0bd68f40445458f3869b/Qwen3-4B-Q4_K_M.gguf -o referee.gguf
+          echo '7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5  referee.gguf' | sha256sum -c
+          echo "REVIEW_BIN=$(find "$RUNNER_TEMP/referee" -type f -name llama-server -print -quit)" >> "$GITHUB_ENV"
+          echo "REVIEW_MODEL=$RUNNER_TEMP/referee.gguf" >> "$GITHUB_ENV"
+      - name: Assess the evidence and independently challenge the conclusion
+        if: steps.queue.outputs.size != '0'
+        run: python3 scripts/review-market.py
+      - name: Recheck revisions and publish the AI decisions
+        if: steps.queue.outputs.size != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/market-index.mjs --publish --apply
