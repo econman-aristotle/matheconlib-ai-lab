@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const destination = "https://main.d1y0ib0adsleqs.amplifyapp.com/";
+const destination = "https://econsolve.com/";
 
 // The public redirect is generated from literal text. It never reads the app
 // build, its assets, configuration, or research data.
