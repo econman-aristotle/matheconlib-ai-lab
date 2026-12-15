@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "econman-aristotle/matheconlib-ai-lab",
-  "asOf": "2026-12-15T19:02:43.813Z",
+  "asOf": "2026-12-15T19:03:20.253Z",
   "players": [
     {
       "login": "benjamin-frazier",
@@ -16,8 +16,8 @@
       "userId": 281288486,
       "roles": [
         "Contributor",
-        "PR author",
         "Issue author",
+        "PR author",
         "Discussion"
       ]
     },
@@ -300,9 +300,17 @@
         "issue": 58,
         "login": "econman-aristotle",
         "at": "2026-12-15T19:01:47Z",
+        "state": "closed"
+      },
+      {
+        "id": "frontier-information-contracts",
+        "kind": "evidence",
+        "issue": 60,
+        "login": "econman-aristotle",
+        "at": "2026-12-15T19:02:42Z",
         "state": "open"
       }
     ],
-    "asOf": "2026-12-15T19:02:44.491Z"
+    "asOf": "2026-12-15T19:03:20.982Z"
   }
 }
