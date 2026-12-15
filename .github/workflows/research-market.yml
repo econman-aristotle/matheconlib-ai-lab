@@ -8,9 +8,8 @@ on:
     types: [completed]
   issues:
     types: [opened, edited, closed, reopened]
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, closed, converted_to_draft]
+  # PR lifecycle events arrive through the permissionless signal and trusted
+  # Lab proof check. No privileged pull_request_target handler is needed.
   schedule:
     - cron: '11,41 * * * *'
   workflow_dispatch:

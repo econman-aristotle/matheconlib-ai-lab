@@ -7,7 +7,7 @@ import {contracts,settle,identity,scope,marketId,supplemental} from "./market-co
 import {indexCatalog,frozenQuote} from "../lib/reductions.mjs";
 import {workTypes} from "../web/players.mjs";
 import {withMarketHelpers} from "./market-helpers.mjs";
-import {collectSubmissions} from "./review-index.mjs";
+import {reviewSnapshot,proofVerdict} from "../web/queue.mjs";
 const repo="econman-aristotle/matheconlib-ai-lab",branch="lab-ledger",run=promisify(execFile);
 const hex=x=>/^[a-f\d]{40}$/.test(x), integer=x=>Number.isSafeInteger(x)&&x>0;
 const fingerprint=s=>sha(s.normalize("NFKC").toLowerCase().replace(/\s+/g," ").trim());
@@ -124,19 +124,27 @@ async function main(){
  }
  const cached=new Map();
  const read=p=>{if(!cached.has(p))cached.set(p,api(p));return cached.get(p)};
- const checked=await collectSubmissions(read,l,index.targets);
- const known=new Map(checked.map(q=>[q.pr,q]));
+ // Reuse the proof index instead of walking the full history twice per batch.
+ // The head, current files and authenticated status are still rechecked below.
+ const checked=reviewSnapshot((await data("reviews")).value,repo).submissions;
+ const known=new Map(checked.filter(q=>!["closed","superseded"].includes(q.state)).map(q=>[q.pr,q]));
  let i=0;
  async function inspect(){
    while(i<pulls.length){
     const p=pulls[i++];
     if(p.base?.ref!=="main"||p.base.repo?.full_name!==repo||p.user?.type!=="User"||!hex(p.head?.sha))continue;
-    const pr=p.number,head=p.head.sha,q=known.get(pr),prior=old.get("pr:"+pr);
+    const pr=p.number,head=p.head.sha,review=known.get(pr),prior=old.get("pr:"+pr);
+    const q=review?.head===head&&review.userId===p.user.id?{...review}:null;
     if(prior?.status==="accepted"||l.revocations.some(r=>r.pr===pr))continue;
+    if(prior?.status==="revise"&&prior.reviewedAt&&prior.head===head&&prior.userId===p.user.id&&p.state==="open"&&!p.draft){items.push(prior);continue;}
     const files=await read("/pulls/"+pr+"/files?per_page=3");
     const research=researchFiles(files,byId);
     if(!q&&!research)continue;
-    if(q&&(q.head!==head||q.userId!==p.user.id))throw Error("Proof revision changed during refresh.");
+    if(q){
+     if(files.length!==1||files[0].filename!=="solutions/"+q.problemId+".json"||!index.targets.has(q.problemId))continue;
+     const root="https://api.github.com/repos/"+repo;
+     q.check=await proofVerdict(url=>read(url.slice(root.length)),root,repo,head,q);
+    }
     const id=q?marketId(q.problemId):research.id;
     const e={id,pr,head,kind:q?"proof":research.proof?"lean":byId.get(id).kind,at:p.created_at,userId:p.user.id,login:p.user.login,
       status:p.state==="closed"&&!p.merged_at?"closed":"pending",...(q?{claim:q.claim,agent:q.agent,model:q.model,polarity:q.outcome,check:q.check,checkRun:q.run}:{})};

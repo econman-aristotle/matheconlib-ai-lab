@@ -29,7 +29,7 @@ export function quoteBook(rows,entries,now,epoch,previous={}) {
  const book={},ranked=[];
  for (const r of rows) {
    const related=entries.filter(e=>e.id===r.id), settled=complete.has(r.id);
-   const working=related.filter(e=>e.status==="work"&&now-Date.parse(e.at)<day&&(!e.until||Date.parse(e.until)>now));
+   const working=related.filter(e=>e.status==="work"&&!e.draft&&now-Date.parse(e.at)<day&&(!e.until||Date.parse(e.until)>now));
    const pending=related.filter(e=>e.status==="pending"&&!e.draft);
    const competing=new Set([...working,...pending].map(e=>e.userId)).size;
    const recent=related.filter(e=>e.status==="accepted"&&now-Date.parse(e.reviewedAt)<14*day).length;
