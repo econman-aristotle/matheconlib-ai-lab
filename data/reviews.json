@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "econman-aristotle/matheconlib-ai-lab",
-  "asOf": "2026-12-15T17:42:48.322Z",
+  "asOf": "2026-12-15T17:43:18.828Z",
   "players": [
     {
       "login": "benjamin-frazier",
@@ -16,8 +16,8 @@
       "userId": 281288486,
       "roles": [
         "Contributor",
-        "PR author",
         "Issue author",
+        "PR author",
         "Discussion"
       ]
     },
@@ -220,9 +220,17 @@
         "issue": 43,
         "login": "econman-aristotle",
         "at": "2026-12-15T17:38:52Z",
+        "state": "closed"
+      },
+      {
+        "id": "frontier-causal-methods",
+        "kind": "evidence",
+        "issue": 45,
+        "login": "econman-aristotle",
+        "at": "2026-12-15T17:42:41Z",
         "state": "open"
       }
     ],
-    "asOf": "2026-12-15T17:42:49.014Z"
+    "asOf": "2026-12-15T17:43:19.479Z"
   }
 }
