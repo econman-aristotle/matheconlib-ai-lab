@@ -4,10 +4,10 @@
 
 ## Result and model
 
-**Equal present-value taxes preserve the unrestricted household budget. With a borrowing floor and nonnegative consumption, two nonempty feasible sets agree exactly when the floor leaves the same effective first-date consumption cap.** Deferral under a common floor can strictly expand feasible consumption even though the government repays every unit of debt and household present-value wealth is unchanged.
+**Equal present-value taxes preserve the unrestricted household budget. With equal wealth, a borrowing floor, and nonnegative consumption, two nonempty feasible sets agree exactly when they have the same maximum first-date consumption.** Deferral under a common floor can strictly expand feasible consumption even though the government repays every unit of debt and household present-value wealth is unchanged.
 
 **Review clarification.** The cited two-period design #539 explicitly imposes “nonnegative consumption and unrestricted borrowing/lending at R” in its baseline.[5]
-The sign restriction is not needed for unrestricted budget equality. It is needed for clipping the first-date cap at present-value wealth and for the empty-set classification below. The signed-domain calculation isolates that distinction without treating negative consumption as economically admissible.
+Neither sign restriction is needed for unrestricted budget equality **or** for the no-borrowing counterexample. The date-1 lower bound is what can make a finite borrowing floor redundant. The date-0 lower bound instead affects whether any bundle remains feasible. The comparison below changes one date's lower bound at a time, holding tax schedules, incomes, interest rates, and the borrowing floor fixed.
 
 This answers the two-period consumption comparison in the published `frontier-fiscal` brief and catalogue; it is an ungraded, report-only task under the research evidence protocol.[1][2][20]
 
@@ -32,7 +32,20 @@ In particular, for debt-financed deferral with the **same** finite floor, $K_D=K
 
 Let $D\subseteq\mathbb R^2$ be any common consumption domain, not necessarily an orthant. For any fixed bundle in $D$, its early financing interval before imposing a floor is $[(c_1-m^E_1)/R,\,m^E_0-c_0]$. Both endpoints increase by $h$ under deferral, so the map $a_D=a_E+h$ gives a bijection of financing positions, including empty intervals. It continues to do so with translated floors $A_D=A_E+h$. In particular, **unrestricted neutrality holds on every common domain $D$**, and does not require a sign restriction. It is only a comparison of feasible sets; the existence of an optimum on an arbitrary domain is not implied.
 
-With a common finite floor the same projection on $D$ yields $D\cap\{c_0+c_1/R\le W,\ c_0\le K\}$. In the nonnegative orthant, $c_1\ge0$ implies $c_0\le W$, so the cap can be redundant. Nonnegativity of *both* coordinates supplies the emptiness and intercept tests. On the signed domain $D=\mathbb R^2$, a common finite floor instead makes **every** deferral $h>0$ a strict expansion: the bundle $(K_D,R(W-K_D))$ is feasible under deferral and violates the early cap. In the numerical example below, setting $A=-14/3$ makes the early cap equal to $W=23/3$. The two nonnegative sets then coincide, but the signed bundle $(29/3,-3)$ is feasible only under deferral. The negative entry is a diagnostic of the theorem's domain, not a household consumption prediction.
+With a common finite floor the same projection on $D$ yields $D\cap\{c_0+c_1/R\le W,\ c_0\le K\}$. Replace the nonnegative orthant by independent minimum requirements $c_0\ge L_0$, $c_1\ge L_1$, common to both schedules. When $L_1$ is finite, put $B=W-L_1/R$. The first-date feasible interval is exactly $[L_0,\min(K,B)]$ for finite $L_0$; for any $c_0$ in that interval the second-date interval is $[L_1,R(W-c_0)]$. Thus the set is empty iff $L_0>\min(K,B)$, with equality giving a feasible boundary. The budget clips the cap at $B$, not necessarily at $W$. If the date-0 lower bound is removed, the first-date interval extends to $-\infty$ but its upper endpoint is unchanged. If only the date-1 lower bound is removed, there is no PV-derived upper bound on $c_0$: the first-date upper endpoint is simply $K$, and with finite $L_0$ the set is empty iff $L_0>K$.
+
+With a nonempty early set and a common finite floor, $K_D=K_E+h$. At finite $L_1$, the increase in the maximum feasible $c_0$ is exactly $\min(h,\max(0,B-K_E))$. If this is zero the two sets are equal because the second-date interval at each feasible $c_0$ is unchanged. With no date-1 lower bound, the increase is $h$ whenever the early set is nonempty. These tests do not require $L_0=0$ or $L_1=0$. In particular, the no-borrowing witness $(5,4)$ below is feasible only under deferral even when **both** sign restrictions are removed: early financing still requires $a\le -2$ while the floor still requires $a\ge0$.
+
+For a boundary comparison, set $A=-14/3$ in the numerical example below. Then $K_E=W=23/3$ and $K_D=W+2$. Holding everything else fixed gives:
+
+| Date-0 minimum | Date-1 minimum | Early maximum $c_0$ | Deferred maximum $c_0$ |
+|---|---|---:|---:|
+| $0$ | $0$ | $23/3$ | $23/3$ |
+| None | $0$ | $23/3$ | $23/3$ |
+| $0$ | $-3/2$ | $23/3$ | $26/3$ |
+| $0$ | None | $23/3$ | $29/3$ |
+
+Removing the date-0 minimum alone leaves neutrality intact. Removing the date-1 minimum alone destroys it: $(29/3,-3)$ has $c_0>0$, is feasible with deferral, and violates the early cap. The negative second-date entry is a diagnostic, not an admissible consumption prediction. A comparison using only nonnegative bundles is also possible: set $A=-8/3$ and hold it fixed. With a date-1 minimum of $3$ the sets agree (both first-date maxima are $17/3$); at a date-1 minimum of $0$ the maxima are $17/3$ and $23/3$. In the latter comparison $(23/3,0)$ is feasible only under deferral. No negative consumption is needed to show that a weaker future minimum can make the same credit restriction matter.
 
 At fixed consumption the canonical asset purchase $a=m_0-c_0$ rises by $h$ when taxes are deferred; government saving $-b$ falls by $h$. The consolidated net foreign asset position $a-b=y_0-c_0-g_0$ is unchanged, with the same gross payoff at date 1. This offset is conditional on holding consumption fixed. Equal feasible sets preserve all maximizers of any fixed preference objective over consumption (including ties); unequal sets only establish a change in opportunities, not a strict welfare gain for every preference. With different borrowing rates for the government and household, $R_G$ and $R_H$, an $h$ shift financed at $R_G$ changes household wealth by $h(1-R_G/R_H)$ in the simple single-household-rate variant; common discounting is substantive. Fixed spending, income, taxes unrelated to behavior, a credible date-1 payment, and no credit rationing beyond the specified floor also matter. The result is not a closed-economy equilibrium, an empirically estimated effect, or a tax-smoothing optimum.
 
@@ -65,10 +78,11 @@ The no-borrowing caps are $3$ and $5$, so the early set is a strict subset, not 
   Other nearby paths were Solow and tax brackets/redistribution, not this result.[25][26][27]
 - **Downstream overlap (2026-12-15 UTC, before opening the work log).** Lab `main` was `af2f796ff0ba73793333ebf3413a71ddf1e180a8` and the public records ref was `43731a830bb0ee6bf386483f9f80ae85975710c8`. The main tree, acceptance register, and public research index had no `frontier-fiscal` artifact, acceptance, or activity match. Exact-ID issue and PR search found none, and the paginated audit of all 41 lab PRs, including drafts and closed PRs, found no `research-work/frontier-fiscal/` artifact path.[17][18][19]
   This is an audit of public records, not an assertion about unpublished drafts.
+  For the dated-minima revision, the refreshed sweep of all 49 lab PRs found only this PR's exact artifact path. The acceptance register was still empty, and the market linked the revision request to this PR's prior head.[17][19][30]
 
 ## Reproduce the exact checks
 
-Run the block with Python 3 (standard library only). It reconstructs both period budgets from primitives and independently compares the existence of a financing position with the projected feasible set. It checks the non-grid optimum, shifted-floor equality, redundant floors, and empty-set boundary cases. The second grid allows signed bundles and independently checks the translation of financing intervals, including empty intervals. The grids are regression tests; the algebra above is the proof for real consumption.
+Run the block with Python 3 (standard library only). It reconstructs both period budgets from primitives and independently compares the existence of a financing position with the projected feasible set. It checks the non-grid optimum, shifted-floor equality, redundant floors, and empty-set boundary cases. The second grid allows signed bundles and checks the translation of financing intervals. A third test varies each dated minimum separately and checks the predicted maxima and emptiness against a calculation using the least asset position that funds the second-date minimum. The grids are regression tests; the algebra above is the proof for real consumption.
 
 ```python
 from fractions import Fraction as Q
@@ -187,6 +201,58 @@ assert financing_interval(early, signed_extra, a, signed=True) is None
 assert financing_interval(deferred, signed_extra, a, signed=True) == (a, a)
 assert financing_interval(deferred, signed_extra, a) is None
 
+def admissible(t, c, floor, l0, l1):
+    if (l0 is not None and c[0] < l0) or (l1 is not None and c[1] < l1):
+        return None
+    return financing_interval(t, c, floor, signed=True)
+
+
+def cashflow_max(t, floor, l0, l1):
+    # Pick the least feasible asset position to maximize date-0 consumption.
+    a = floor if l1 is None else max(floor, (l1+t[1]-y[1])/R)
+    c0 = y[0]-t[0]-a
+    if l0 is not None and c0 < l0:
+        return None
+    c1 = y[1]-t[1]+R*a
+    assert admissible(t, (c0, c1), floor, l0, l1) == (a, a)
+    return c0
+
+
+def projected_max(t, floor, l0, l1):
+    k = y[0]-t[0]-floor
+    m = k if l1 is None else min(k, W-l1/R)
+    return None if l0 is not None and l0 > m else m
+
+
+def two_maxima(floor, l0, l1):
+    return tuple(cashflow_max(t, floor, l0, l1) for t in (early, deferred))
+
+
+assert two_maxima(a, Q(0), Q(0)) == (W, W)
+assert two_maxima(a, None, Q(0)) == (W, W)
+assert two_maxima(a, Q(0), -R) == (W, W+1)
+assert two_maxima(a, Q(0), None) == (W, W+2)
+assert two_maxima(-Q(8, 3), Q(0), Q(3)) == (Q(17, 3), Q(17, 3))
+assert two_maxima(-Q(8, 3), Q(0), Q(0)) == (Q(17, 3), W)
+assert admissible(early, (W, Q(0)), -Q(8, 3), Q(0), Q(0)) is None
+assert admissible(deferred, (W, Q(0)), -Q(8, 3), Q(0), Q(0)) == (-Q(8, 3), -Q(8, 3))
+assert admissible(early, extra, Q(0), None, None) is None
+assert admissible(deferred, extra, Q(0), None, None) == (0, 0)
+
+minima_checks = 0
+for floor, l0, l1 in product(
+    (-Q(14, 3), -Q(8, 3), Q(0), Q(4)),
+    (None, Q(0), Q(3), W, Q(8)),
+    (None, -Q(3), -R, Q(0), Q(3), R*W, Q(12)),
+):
+    k_e = y[0]-early[0]-floor
+    expected = h if l1 is None else min(h, max(Q(0), W-l1/R-k_e))
+    e, d = two_maxima(floor, l0, l1)
+    assert (e, d) == tuple(projected_max(t, floor, l0, l1) for t in (early, deferred))
+    if e is not None:
+        assert d is not None and d-e == expected
+    minima_checks += 2
+
 
 def optimum(t):
     c0 = min(effective_cap(t, 0), W/2)
@@ -205,6 +271,7 @@ print("Same unrestricted bundle (4, 11/2): asset purchases -1 and 1; same net fo
 print("No borrowing: caps 3 and 5; (5, 4) feasible only with deferral.")
 print(f"Exact policy values {u_e} and {u_d}; gain {u_d-u_e}; {checks} financing/projection checks.")
 print(f"Signed domain: {signed_checks} financing/projection checks, translation and boundary witness passed.")
+print(f"Dated consumption minima: {minima_checks} exact cash-flow/endpoint checks passed.")
 ```
 
 ## Sources
@@ -238,3 +305,4 @@ print(f"Signed domain: {signed_checks} financing/projection checks, translation 
 [27] https://github.com/matheconlib/matheconlib/pull/406
 [28] https://github.com/matheconlib/matheconlib/pull/649
 [29] https://github.com/matheconlib/matheconlib/pull/624
+[30] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/c0d509ef8c0475e70200fa3359546f7fe7332c94/data/market.json — Market before the dated-minima revision
