@@ -4,11 +4,15 @@
 
 ## Result and model
 
-**Equal present-value taxes preserve the unconstrained household budget, but with a borrowing floor they preserve the entire feasible set only if the floor leaves the same effective first-date consumption cap.** Deferral under a common floor can strictly expand feasible consumption even though the government repays every unit of debt and household present-value wealth is unchanged.
+**Equal present-value taxes preserve the unrestricted household budget. With a borrowing floor and nonnegative consumption, two nonempty feasible sets agree exactly when the floor leaves the same effective first-date consumption cap.** Deferral under a common floor can strictly expand feasible consumption even though the government repays every unit of debt and household present-value wealth is unchanged.
+
+**Review clarification.** The cited two-period design #539 explicitly imposes “nonnegative consumption and unrestricted borrowing/lending at R” in its baseline.[5]
+The sign restriction is not needed for unrestricted budget equality. It is needed for clipping the first-date cap at present-value wealth and for the empty-set classification below. The signed-domain calculation isolates that distinction without treating negative consumption as economically admissible.
 
 This answers the two-period consumption comparison in the published `frontier-fiscal` brief and catalogue; it is an ungraded, report-only task under the research evidence protocol.[1][2][20]
 
-There is one deterministic consumption good at each date $t=0,1$. The household receives exogenous endowments $y_t$ and pays known, exogenous lump-sum taxes $T_t$; there is no production, investment, labor response, default, or uncertainty. The government purchases a fixed path $g_t$ under both regimes. Initial government debt and household assets are zero; borrowing and lending are settled at date 1 with no terminal debt or bequest. Both sectors face a common, exogenous gross factor $R>0$ across regimes. To make their financial ledgers jointly realizable at that rate, use a small open economy: the household and government can each contract with an external financial sector, so there is no requirement that the household absorb the government bond issue. All taxes and spending are in real units. Household consumption is nonnegative and free disposal is allowed. The only extra household credit restriction considered is $a\ge A$, where $a$ is the signed date-0 net asset purchase (negative is borrowing). No floor means $a\in\mathbb R$; $A=0$ means no borrowing. The government has no intermediate debt cap in this exercise.
+There is one deterministic consumption good at each date $t=0,1$. The household receives exogenous endowments $y_t$ and pays known, exogenous lump-sum taxes $T_t$; there is no production, investment, labor response, default, or uncertainty. The government purchases a fixed path $g_t$ under both regimes. Initial government debt and household assets are zero; borrowing and lending are settled at date 1 with no terminal debt or bequest. Both sectors face a common, exogenous gross factor $R>0$ across regimes. To make their financial ledgers jointly realizable at that rate, use a small open economy: the household and government can each contract with an external financial sector, so there is no requirement that the household absorb the government bond issue. All taxes and spending are in real units. The benchmark uses nonnegative consumption as in #539.[5]
+Free disposal and a quantitative borrowing floor are modeling choices here. The only extra household credit restriction considered is $a\ge A$, where $a$ is the signed date-0 net asset purchase (negative is borrowing). No floor means $a\in\mathbb R$; $A=0$ means no borrowing. The government has no intermediate debt cap in this exercise.
 
 **Government flows.** Let $b$ be date-0 debt issuance, with negative $b$ denoting public saving. Its two equations are $T_0+b=g_0$ and $T_1=g_1+Rb$. Thus $T_0+T_1/R=g_0+g_1/R$. Deferring $h>0$ of the current tax from a schedule $E$ gives $T^D=(T^E_0-h,T^E_1+Rh)$ and $b_D=b_E+h$. The date-1 increase finances exactly the extra debt service; these are two solvent schedules for the same purchases. This uses the primary-surplus stock-flow sign of issue #442, but not that issue's GDP normalization or multi-date bound.[4]
 
@@ -23,6 +27,12 @@ The argument proves both directions: adding discounted inequalities and using th
 For $W<0$ or $K<0$ the set is empty. Otherwise the first-date intercept is $M=\min(W,K)$ and is attained at $(M,0)$; the second-date intercept is $RW$ at $(0,RW)$. Hence, at a common $R$, two **nonempty** feasible sets are equal iff they have the same $W$ and the same $M$: necessity follows from the intercepts and sufficiency from the displayed constraints. Two empty sets are also equal; an empty and a nonempty set are not.
 
 In particular, for debt-financed deferral with the **same** finite floor, $K_D=K_E+h$, so $F_E\subseteq F_D$. When the earlier-tax set is nonempty, this inclusion is strict iff $K_E<W$. Indeed, if $K_E<W$ then $\min(W,K_E+h)>K_E$ and the deferred first-date intercept witnesses strictness. If $K_E\ge W$ then neither floor removes any bundle. If the early set is empty, deferral strictly expands it precisely when the deferred set becomes nonempty. Without a floor both sets coincide. Even a binding floor can preserve equality if it shifts with the tax: $A_D=A_E+h$ leaves $K$ unchanged. Thus a constraint that is exactly binding at a single intercept ($K_E=W$) is not enough to violate neutrality.
+
+### Which part uses nonnegative consumption?
+
+Let $D\subseteq\mathbb R^2$ be any common consumption domain, not necessarily an orthant. For any fixed bundle in $D$, its early financing interval before imposing a floor is $[(c_1-m^E_1)/R,\,m^E_0-c_0]$. Both endpoints increase by $h$ under deferral, so the map $a_D=a_E+h$ gives a bijection of financing positions, including empty intervals. It continues to do so with translated floors $A_D=A_E+h$. In particular, **unrestricted neutrality holds on every common domain $D$**, and does not require a sign restriction. It is only a comparison of feasible sets; the existence of an optimum on an arbitrary domain is not implied.
+
+With a common finite floor the same projection on $D$ yields $D\cap\{c_0+c_1/R\le W,\ c_0\le K\}$. In the nonnegative orthant, $c_1\ge0$ implies $c_0\le W$, so the cap can be redundant. Nonnegativity of *both* coordinates supplies the emptiness and intercept tests. On the signed domain $D=\mathbb R^2$, a common finite floor instead makes **every** deferral $h>0$ a strict expansion: the bundle $(K_D,R(W-K_D))$ is feasible under deferral and violates the early cap. In the numerical example below, setting $A=-14/3$ makes the early cap equal to $W=23/3$. The two nonnegative sets then coincide, but the signed bundle $(29/3,-3)$ is feasible only under deferral. The negative entry is a diagnostic of the theorem's domain, not a household consumption prediction.
 
 At fixed consumption the canonical asset purchase $a=m_0-c_0$ rises by $h$ when taxes are deferred; government saving $-b$ falls by $h$. The consolidated net foreign asset position $a-b=y_0-c_0-g_0$ is unchanged, with the same gross payoff at date 1. This offset is conditional on holding consumption fixed. Equal feasible sets preserve all maximizers of any fixed preference objective over consumption (including ties); unequal sets only establish a change in opportunities, not a strict welfare gain for every preference. With different borrowing rates for the government and household, $R_G$ and $R_H$, an $h$ shift financed at $R_G$ changes household wealth by $h(1-R_G/R_H)$ in the simple single-household-rate variant; common discounting is substantive. Fixed spending, income, taxes unrelated to behavior, a credible date-1 payment, and no credit rationing beyond the specified floor also matter. The result is not a closed-economy equilibrium, an empirically estimated effect, or a tax-smoothing optimum.
 
@@ -58,7 +68,7 @@ The no-borrowing caps are $3$ and $5$, so the early set is a strict subset, not 
 
 ## Reproduce the exact checks
 
-Run the block with Python 3 (standard library only). It reconstructs both period budgets from primitives and independently compares the existence of a financing position with the projected feasible set on a fourth-unit grid. It also checks the non-grid optimum, shifted-floor equality, redundant floors, and empty-set boundary cases. The grid is a regression test; the algebra above is the proof for real consumption.
+Run the block with Python 3 (standard library only). It reconstructs both period budgets from primitives and independently compares the existence of a financing position with the projected feasible set. It checks the non-grid optimum, shifted-floor equality, redundant floors, and empty-set boundary cases. The second grid allows signed bundles and independently checks the translation of financing intervals, including empty intervals. The grids are regression tests; the algebra above is the proof for real consumption.
 
 ```python
 from fractions import Fraction as Q
@@ -82,9 +92,9 @@ def public_debt(t):
     return b
 
 
-def financing_interval(t, c, floor):
+def financing_interval(t, c, floor, *, signed=False):
     # Financing positions from the two dated cash-flow inequalities.
-    if min(c) < 0:
+    if not signed and min(c) < 0:
         return None
     lo = (c[1] + t[1] - y[1])/R
     if floor is not None:
@@ -128,6 +138,7 @@ cases = [
     (0, 0, Q(3), Q(5)),   # strict expansion
     (-2, 0, Q(5), Q(5)),  # equal sets with translated, binding floors
     (-5, -5, W, W),       # common floors redundant
+    (-Q(14, 3), -Q(14, 3), W, W),  # early floor just touches intercept
     (4, 4, None, Q(1)),   # empty opens up
     (6, 6, None, None),   # both empty
 ]
@@ -147,6 +158,36 @@ for floor_e, floor_d, cap_e, cap_d in cases:
             assert not e or d
 
 
+def shift(interval):
+    return None if interval is None else tuple(x+h for x in interval)
+
+
+signed_checks = 0
+for c in product((Q(i, 2) for i in range(-12, 25)), repeat=2):
+    for a in (None, -Q(14, 3), Q(0), Q(6)):
+        f = None if a is None else a+h
+        e = financing_interval(early, c, a, signed=True)
+        d = financing_interval(deferred, c, f, signed=True)
+        assert d == shift(e)
+        for taxes, floor, interval in ((early, a, e), (deferred, f, d)):
+            assert (interval is not None) == (
+                pv(c) <= W and (floor is None or c[0] <= y[0]-taxes[0]-floor)
+            )
+            signed_checks += 1
+    for a in (-Q(14, 3), Q(0), Q(6)):
+        e = financing_interval(early, c, a, signed=True)
+        d = financing_interval(deferred, c, a, signed=True)
+        assert e is None or d is not None
+
+a = -Q(14, 3)
+assert effective_cap(early, a) == effective_cap(deferred, a) == W
+signed_extra = (Q(29, 3), -Q(3))
+assert pv(signed_extra) == W
+assert financing_interval(early, signed_extra, a, signed=True) is None
+assert financing_interval(deferred, signed_extra, a, signed=True) == (a, a)
+assert financing_interval(deferred, signed_extra, a) is None
+
+
 def optimum(t):
     c0 = min(effective_cap(t, 0), W/2)
     c = (c0, R*(W-c0))
@@ -163,6 +204,7 @@ print(f"PV taxes = {pv(early)}; household wealth = {W}; government debt = {b_e},
 print("Same unrestricted bundle (4, 11/2): asset purchases -1 and 1; same net foreign assets -1.")
 print("No borrowing: caps 3 and 5; (5, 4) feasible only with deferral.")
 print(f"Exact policy values {u_e} and {u_d}; gain {u_d-u_e}; {checks} financing/projection checks.")
+print(f"Signed domain: {signed_checks} financing/projection checks, translation and boundary witness passed.")
 ```
 
 ## Sources
