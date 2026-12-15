@@ -1,6 +1,8 @@
 # Mechanism roadmap audit: incentives, receipts, and a null-type check
 
-**EconSolve task:** `roadmap-mechanisms` · **Status checked:** 2026-12-14 UTC · **Deliverable:** downstream research report.[1][3]
+**EconSolve task:** `roadmap-mechanisms` · **Status checked:** 2026-12-15 UTC · **Deliverable:** downstream research report.[1][3]
+
+**Result in one line:** The pinned pointwise payoff identity holds for the specified independent belief kernel. Independence of the prior alone does not select that kernel at a null type. In two examples, replacing one conditional row changes the interim payoff at that type, but neither dominant-strategy truthfulness nor prior-average seller receipts changes.
 
 **AI-assisted contribution.** Verification: read-only GitHub issue, PR, Actions and ledger queries; Git ancestry, pinned source inspection and scoped diffs; exact-rational reproduction below. No new Lean compilation or axiom audit was run.
 
@@ -8,7 +10,8 @@
 
 The two “unmerged” entries in #223 are stale.[5][13][17]
 Both the deterministic core (#337) and the all-purchase accounting correction (#298) merged on 24 November 2026 and are ancestors of the lab's source pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284`.[13][17][34]
-The audited auction, mechanism, single-parameter and Bayesian source paths and worked examples are unchanged between that pin and the observed default branch `70f8df4ef8ab9c07010a126df501bd98e11137c7`.[33][34]
+The audited auction, mechanism, single-parameter and Bayesian source paths and worked examples were unchanged from that pin in the original audit.[33][34]
+The same scoped diff against upstream main `3e2a9949f02583a2c431e1c140e2fe1e26567a0f` was empty on the revision check. Both #367 and #487 remained open on the heads cited below.[16][18][51]
 
 ### Deterministic incentives and participation
 
@@ -51,7 +54,9 @@ Non-draft #487 is the remaining #212 all-purchase conditional-incentive adapter,
 
 ## Smallest distinct downstream question: the belief version at a null type
 
-Can a shared ordinary-auction wrapper preserve the **pointwise** full-interval payoff bridge for *any* compatible selected kernel, just from independence and integrability? **No.** `Auction.conditionalUtility_eq_marginal` in `Auction/Basic.lean:299–333` uses the particular `A.independentBeliefs` kernel, bounded allocation, and integrability of the compared conditional utility. If a generalized bridge takes another kernel, pointwise `OpponentBeliefsInvariantOn` is an existing sufficient condition on the declared domain (equality of the relevant integrals is enough for a payoff-only bridge). `ConditionalBeliefs.ae_eq` does not give pointwise agreement at null types.[31][32]
+The integration question for #272 is **which belief kernel the wrapper must use**.[10]
+The pinned `Auction.conditionalUtility_eq_marginal` is a **positive** result: under IPV, with the unit-interval allocation and conditional integrability hypotheses, it proves pointwise equality to `s * A.q i r - A.p i r` for `A.independentBeliefs`. This audit does not challenge that theorem.[31]
+The **proposed extension being tested**, not assumed, is to replace that specified kernel by any compatible selected kernel while retaining full-domain pointwise equality. `ConditionalBeliefs.ae_eq` only equates compatible versions almost everywhere in the bidder's own type. For another selected kernel, `OpponentBeliefsInvariantOn` supplies a sufficient pointwise condition: the opponent law must equal the marginal at every type in the chosen domain. Equality of the particular payoff integrals would suffice if only the payoff bridge is needed.[32]
 
 Take the ordinary-auction benchmark in #272: two independent private values uniform on `{1,2}`, truthful opponent play, a second-price rule with no winner or payments on ties, and declared type/report interval `[1,2]`. A bidder with true value `s` reporting `r` against value `t` has quantity `1{r>t}`, payment `t·1{r>t}`, and utility `(s−t)·1{r>t}`. Compare the everywhere-constant marginal kernel to the version which differs only for one bidder at `s=3/2`, where it puts mass one on `t=2`. The modification is measurable on a Borel singleton and contributes zero to the own-type marginal integral; both versions disintegrate the same product prior. All compared expectations are finite and no outside option is tested.[10][32]
 
@@ -60,13 +65,19 @@ Take the ordinary-auction benchmark in #272: two independent private values unif
 | Constant opponent marginal | 1/2 | 1/2 | 1/4 |
 | Modified selected kernel | 0 | 0 | 0 |
 
-Under the constant kernel, truthful quantity and payment are both 0 at 1 and both 1/2 on `(1,2]`, so truthful utility is `(s−1)/2`. Actual seller receipts are 1 on the two unequal on-support profiles and zero on ties, giving 1/2 in expectation under either version. The modification refutes **pointwise payoff/payment identification**, not dominant truthfulness or the prior-average receipts result.
+For any selected row supported on the two opponent values, write $a(s)=\Pr(t=1\mid s)$. Because $r\le 2$ and ties do not allocate, for **all** $s,r\in[1,2]$ the quantity and payment are both $a(s)\mathbf 1\{r>1\}$, and utility is $(s-1)a(s)\mathbf 1\{r>1\}$. The constant version sets $a(s)=1/2$ everywhere. The altered version sets $a(3/2)=0$ and leaves all other rows unchanged. So the disagreement is not a changed tie convention: it affects every report $r>1$ at exactly the altered type. In particular, the allocation and payment bridge on the full domain holds in this class exactly when $a(s)=1/2$ at every $s$. For utility alone, the value of $a(1)$ would not matter algebraically, although disintegration fixes it in this example because type 1 has positive prior mass.
 
-The downstream acceptance test needs one positive comparison (use the prescribed constant belief at 3/2) and one negative comparison (change only that row and reject pointwise recovery from prior independence alone). Unlike #487, this is an independent-values, null-type test; unlike #339, it uses only integrable payoffs. The pinned `IndependentValues.lean` example is a posted price independent of the opponent's action, not this opponent-sensitive second-price test.[18][19][49]
+Actual seller receipts are 1 on the two unequal positive-probability profiles and zero on ties, giving 1/2 in expectation under either version. Truthful bidding maximizes realized payoff for each opponent value: against $t<s$ it wins a positive surplus, against $t>s$ it avoids a negative surplus, and if $t=s$ every outcome yields zero. This argument holds before integrating against any selected row. The modification refutes pointwise payoff and payment identification, **not** dominant-strategy truthfulness, nor the actual expected receipts calculation. It also does not supply a counterexample to IR: the benchmark is not a participation test.
+
+### Full-support robustness check
+
+Independence does not identify an arbitrary version pointwise even if each prior has full support on $[1,2]$. Keep the same auction but let both values be independent continuous uniform on $[1,2]$. The constant row then gives $q(r)=r-1$, $p(r)=(r^2-1)/2$, and truthful utility $(s-1)^2/2$. At $s=r=3/2$ these are $1/2,5/8,1/8$. Replace just the row at $s=3/2$ with a point mass at $t=2$. This is measurable and leaves the product prior unchanged since the singleton has marginal probability zero. At the witness it yields zero in all three columns. Under either version actual prior-average receipts are $E[\min(s,t)]=4/3$, obtained by integrating the density $2(2-t)$ on $[1,2]$. The altered row is not continuous in type; a requirement of continuous versions on a full-support domain would be an additional restriction, not an implication of independence.
+
+The narrow interface test is therefore to check the positive case with the specified kernel, reject the same pointwise contract for the altered kernel, and separately check unchanged prior-average receipts. Unlike #487, this is an independent-values, null-type test; unlike #339, it uses only integrable payoffs. The pinned `IndependentValues.lean` example is a posted price independent of the opponent's action, not this opponent-sensitive second-price test.[18][19][49]
 
 ## Reproduce
 
-1. Use a disposable clone of `matheconlib/matheconlib`. Set `PIN=c38cf7b41f22dac9a71272b2671ffc1fe923d284` and `OBSERVED=70f8df4ef8ab9c07010a126df501bd98e11137c7`. `git merge-base --is-ancestor f62a7ab35482a60258939fdaa3b2069374151aa4 "$PIN"` and the same command for `918fb6063990042d5c1ac98237e8bf9e3e601e82` both exit 0. Inspect source with `git show "$PIN:<path>"`. `git diff --exit-code "$PIN" "$OBSERVED" -- MathEconLib/Auction MathEconLib/Mechanism MathEconLib/GameTheory/Strategic/Bayesian MathEconLib/SingleParameter MathEconLibExamples/Mechanism MathEconLibExamples/AllPurchase MathEconLibTest/Auction` returns no changes.[33][34]
+1. Use a disposable clone of `matheconlib/matheconlib`. Set `PIN=c38cf7b41f22dac9a71272b2671ffc1fe923d284` and `OBSERVED=3e2a9949f02583a2c431e1c140e2fe1e26567a0f`. `git merge-base --is-ancestor f62a7ab35482a60258939fdaa3b2069374151aa4 "$PIN"` and the same command for `918fb6063990042d5c1ac98237e8bf9e3e601e82` both exit 0. Inspect source with `git show "$PIN:<path>"`. `git diff --exit-code "$PIN" "$OBSERVED" -- MathEconLib/Auction MathEconLib/Mechanism MathEconLib/GameTheory/Strategic/Bayesian MathEconLib/SingleParameter MathEconLibExamples/Mechanism MathEconLibExamples/AllPurchase MathEconLibTest/Auction` returns no changes.[34][51]
 2. Use `gh issue view 223 -R matheconlib/matheconlib --comments` and likewise for #235, #237, #272, #212 and #300. Inspect cross-references with `gh api --paginate repos/matheconlib/matheconlib/issues/272/timeline`, and read `gh pr view` and `gh pr checks` for the PRs above. External CI applies to its own head, not this report.[5][35][36]
 3. Run the Python block for the exact finite checks. The formula above, not finite sampling, covers the full real interval.
 
@@ -109,10 +120,41 @@ for modified in (False, True):
                                        outcome(s, s)[1]) for s in S)
 assert F(3, 1 + 3) == F(3, 4) > F(2, 1 + 2) == F(2, 3)
 assert F(1, 1 + 1) == F(1, 2) < F(2, 1 + 2)
-print('Exact checks passed: same prior and receipts, unequal null-type payoffs, posted-price IR.')
+
+G = tuple(1 + F(k, 16) for k in range(17))
+
+
+def uniform_outcome(s, r, modified=False):
+    if modified and s == x:
+        # Point mass at 2: ties do not allocate, and r cannot exceed 2.
+        return F(0), F(0), F(0)
+    q, p = r - 1, (r*r - 1) / 2
+    return q, p, s*q - p
+
+
+for s, r in product(G, repeat=2):
+    for modified in (False, True):
+        a, _ = weights(s, modified)
+        v = a * (r > 1)
+        assert outcome(s, r, modified) == (v, v, (s-1)*v)
+        assert outcome(s, s, modified)[-1] >= outcome(s, r, modified)[-1]
+        _, _, truth = uniform_outcome(s, s, modified)
+        _, _, dev = uniform_outcome(s, r, modified)
+        assert truth-dev == (0 if modified and s == x else (s-r)**2 / 2)
+    assert (uniform_outcome(s, r) == uniform_outcome(s, r, True)) == (s != x or r == 1)
+assert uniform_outcome(x, x) == (F(1, 2), F(5, 8), F(1, 8))
+assert uniform_outcome(x, x, True) == (0, 0, 0)
+# E[min(s,t)] = integral of 2t(2-t) from 1 to 2.
+def receipt_primitive(t):
+    return 2*t*t - F(2, 3)*t**3
+
+
+assert receipt_primitive(F(2)) - receipt_primitive(F(1)) == F(4, 3)
+print(f'PASS: atomic and full-support cases on {len(G)**2} exact type/report pairs; '
+      'null-row disagreement, truthfulness, expected receipts, and posted-price IR.')
 ```
 
-**Downstream status.** No matching public work/evidence issue, open PR path, or acceptance receipt was found in the independent lab sweep. The task UI showed “Status unavailable”; repository and public-ledger reads are separate evidence. This research report is not a proof award or a maintainer acceptance.[1][12][39]
+**Downstream scope.** This research report addresses the revision on the same independent-lab PR, not a second attempt or a Lean proof. The public review and acceptance records are distinct from the exact-rational checks above.[12][39][50]
 
 ## Sources
 
@@ -156,3 +198,5 @@ print('Exact checks passed: same prior and receipts, unequal null-type payoffs, 
 [42] https://github.com/matheconlib/matheconlib/pull/271
 [48] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Mechanism/Core/Mechanism.lean
 [49] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLibTest/Auction/IndependentValues.lean
+[50] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/16
+[51] https://github.com/matheconlib/matheconlib/tree/3e2a9949f02583a2c431e1c140e2fe1e26567a0f
