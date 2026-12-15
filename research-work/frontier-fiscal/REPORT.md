@@ -1,0 +1,198 @@
+# frontier-fiscal — Which fiscal paths support the same household budget?
+
+**AI-assisted contribution. Verification:** pinned source and Git ancestry inspected; the report-only artifact path and embedded exact-rational Python fixture checked locally. The general result below is proved on paper; no Lean build, upstream CI verdict, or EconSolve acceptance is claimed.
+
+## Result and model
+
+**Equal present-value taxes preserve the unconstrained household budget, but with a borrowing floor they preserve the entire feasible set only if the floor leaves the same effective first-date consumption cap.** Deferral under a common floor can strictly expand feasible consumption even though the government repays every unit of debt and household present-value wealth is unchanged.
+
+This answers the two-period consumption comparison in the published `frontier-fiscal` brief and catalogue; it is an ungraded, report-only task under the research evidence protocol.[1][2][20]
+
+There is one deterministic consumption good at each date $t=0,1$. The household receives exogenous endowments $y_t$ and pays known, exogenous lump-sum taxes $T_t$; there is no production, investment, labor response, default, or uncertainty. The government purchases a fixed path $g_t$ under both regimes. Initial government debt and household assets are zero; borrowing and lending are settled at date 1 with no terminal debt or bequest. Both sectors face a common, exogenous gross factor $R>0$ across regimes. To make their financial ledgers jointly realizable at that rate, use a small open economy: the household and government can each contract with an external financial sector, so there is no requirement that the household absorb the government bond issue. All taxes and spending are in real units. Household consumption is nonnegative and free disposal is allowed. The only extra household credit restriction considered is $a\ge A$, where $a$ is the signed date-0 net asset purchase (negative is borrowing). No floor means $a\in\mathbb R$; $A=0$ means no borrowing. The government has no intermediate debt cap in this exercise.
+
+**Government flows.** Let $b$ be date-0 debt issuance, with negative $b$ denoting public saving. Its two equations are $T_0+b=g_0$ and $T_1=g_1+Rb$. Thus $T_0+T_1/R=g_0+g_1/R$. Deferring $h>0$ of the current tax from a schedule $E$ gives $T^D=(T^E_0-h,T^E_1+Rh)$ and $b_D=b_E+h$. The date-1 increase finances exactly the extra debt service; these are two solvent schedules for the same purchases. This uses the primary-surplus stock-flow sign of issue #442, but not that issue's GDP normalization or multi-date bound.[4]
+
+**Household flows.** Write $m_t=y_t-T_t$. For a given $a$, feasibility requires $c_0+a\le m_0$ and $c_1\le m_1+Ra$, in addition to nonnegativity and the floor. These weak inequalities allow unused resources, not terminal default. A bundle is feasible iff the lower bounds $A$ (when present) and $(c_1-m_1)/R$ do not exceed the upper bound $m_0-c_0$. Equivalently, with $W=m_0+m_1/R$ and $K=m_0-A$ (or $+\infty$ without a floor),
+
+$$F(W,K)=\{(c_0,c_1)\in\mathbb R_+^2:\ c_0+c_1/R\le W,\quad c_0\le K\}.$$
+
+The argument proves both directions: adding discounted inequalities and using the floor gives necessity; for sufficiency choose $a=m_0-c_0$, and the two upper bounds on $c_0$ guarantee respectively repayment and compliance with the floor. Substitution from the government yields $W=y_0-g_0+(y_1-g_1)/R$ for every solvent schedule. It does **not** remove $T_0$ from $K$.
+
+## Sharp comparison and implications
+
+For $W<0$ or $K<0$ the set is empty. Otherwise the first-date intercept is $M=\min(W,K)$ and is attained at $(M,0)$; the second-date intercept is $RW$ at $(0,RW)$. Hence, at a common $R$, two **nonempty** feasible sets are equal iff they have the same $W$ and the same $M$: necessity follows from the intercepts and sufficiency from the displayed constraints. Two empty sets are also equal; an empty and a nonempty set are not.
+
+In particular, for debt-financed deferral with the **same** finite floor, $K_D=K_E+h$, so $F_E\subseteq F_D$. When the earlier-tax set is nonempty, this inclusion is strict iff $K_E<W$. Indeed, if $K_E<W$ then $\min(W,K_E+h)>K_E$ and the deferred first-date intercept witnesses strictness. If $K_E\ge W$ then neither floor removes any bundle. If the early set is empty, deferral strictly expands it precisely when the deferred set becomes nonempty. Without a floor both sets coincide. Even a binding floor can preserve equality if it shifts with the tax: $A_D=A_E+h$ leaves $K$ unchanged. Thus a constraint that is exactly binding at a single intercept ($K_E=W$) is not enough to violate neutrality.
+
+At fixed consumption the canonical asset purchase $a=m_0-c_0$ rises by $h$ when taxes are deferred; government saving $-b$ falls by $h$. The consolidated net foreign asset position $a-b=y_0-c_0-g_0$ is unchanged, with the same gross payoff at date 1. This offset is conditional on holding consumption fixed. Equal feasible sets preserve all maximizers of any fixed preference objective over consumption (including ties); unequal sets only establish a change in opportunities, not a strict welfare gain for every preference. With different borrowing rates for the government and household, $R_G$ and $R_H$, an $h$ shift financed at $R_G$ changes household wealth by $h(1-R_G/R_H)$ in the simple single-household-rate variant; common discounting is substantive. Fixed spending, income, taxes unrelated to behavior, a credible date-1 payment, and no credit rationing beyond the specified floor also matter. The result is not a closed-economy equilibrium, an empirically estimated effect, or a tax-smoothing optimum.
+
+## Exact witnesses using the same fiscal paths
+
+Use $R=3/2$, income $(6,9)$ and public purchases $(3,2)$. Early taxes $(3,2)$ give debt $b_E=0$ and disposable income $(3,7)$. Deferred taxes $(1,5)$ give $b_D=2$ and disposable income $(5,4)$; $5=2+(3/2)\,2$ at date 1. Both tax schedules have PV $13/3$ and household wealth $23/3$.
+
+| Case | Consumption $(c_0,c_1)$ | Early private assets $a_E$ | Deferred private assets $a_D$ | Result |
+|---|---:|---:|---:|---|
+| Unrestricted exact equivalence witness | $(4,11/2)$ | $-1$ | $1$ | Both household equations hold with equality: $7+(3/2)(-1)=4+(3/2)(1)=11/2$. In each regime $a-b=-1$. |
+| No borrowing, $A=0$ | $(5,4)$ | $-2$ would be needed | $0$ | Deferred is feasible at its binding floor; early fails the first-date cap $3$, even though the bundle is on their common PV frontier. |
+
+The no-borrowing caps are $3$ and $5$, so the early set is a strict subset, not a disjoint set. The example also changes an attained choice: for $u(c_0,c_1)=c_0c_1$, maximizing on the PV frontier amounts to maximizing $R c_0(W-c_0)$ on $[0,M]$. Completing the square yields $c_0^*=\min(M,W/2)$. The early optimum is $(3,7)$, value $21$, where the floor binds; the deferred optimum is $(23/6,23/4)$, value $529/24$, where the floor is slack. A household that wants more current consumption can spend part of the tax relief rather than saving the full $h$.
+
+## Source and coordination audit
+
+- **What backs the assumptions.** MathEconLib lists monetary and fiscal theory in its long-term scope, not as a theorem claim.[3]
+  Issue #539 states the nonnegative-consumption, positive common $R$, lump-sum-tax and unrestricted-credit conditions and already gives a simpler no-borrowing counterexample.[5]
+  Robert Kirkby's separate LeanEconomics source, at `8dd8e672a5823910a34dcfa8e8893d7e8a4d06ad`, defines `TwoPeriodPlan` with consumption and investment and a PV-inequality `twoPeriodBudgetSet`. It contains `two_period_budgetSet_eq_of_pv_eq`, `two_period_budgetSet_eq_government`, `two_period_optimum_invariant`, `retiming_pv_eq`, and `retiming_saving_date_one`. Its two-date set has no sign or credit restrictions in that definition; `binding_bequest_feasible_ssubset` later concerns a separate dynasty model with nonnegative bequests, not this two-date floor.[11]
+  This report specializes to nonnegative consumption with no investment, reconstructs the two flow budgets, and derives the clipped-intercept test for a general floor rather than claiming the neutrality result or the idea of a counterexample as new. Issue #540 and the original `TaxSmoothing.lean` declarations `pv_sq_ge_of_pv_eq` and `constant_tax_optimal` address discounted distortion costs, not this lump-sum timing comparison.[6][12]
+- **What is in the lab's MathEconLib pin.** The deployed catalogue dates its coordination to 2026-12-11 UTC. The research workflow fixes `c38cf7b41f22dac9a71272b2671ffc1fe923d284`, which is the source inspected here.[10][20]
+  In `MathEconLib.DynamicProgramming`, `FiniteDecisionProblem.feasible` is a nonempty finite menu at each state; `objective`, `bellman`, `exists_bellman_eq` and `bellman_eq_of_isMax` supply one-step maximization, and `bellman_contractingWith`, `valueFunction` and `bellman_valueFunction` give a finite-state discounted fixed point. `Choice.maximizers` and `mem_maximizers_ofUtility` are available at the pin.[7][21]
+  The equipment-replacement example has `replacement`, `candidate_fixed`, `valueFunction_eq_candidate`, and `infeasible_reward_excluded`. The last shows how deleting an action can change the maximum, but the example has Boolean equipment states and menus, not a real-valued asset interval or a fiscal budget theorem.[8]
+  The pinned DP API is relevant for a finite discretization with nonempty menus, not for the exact continuous feasible-set proof. A source/path search at the pin and the observed upstream `main` (`3e2a9949f02583a2c431e1c140e2fe1e26567a0f`) did not locate this fiscal result; the two starting modules are byte-identical across those revisions.[7][8][9]
+- **Issue threads and merged/open work checked on 2026-12-15 UTC.** The live bodies, comments and paginated timelines for #442, #539 and #540 showed all three open, no comments, and design cross-references, not linked implementation merges.[4][5][6]
+  The #508/#526 proposals concern trade/autarky and comparative statics with moving rates; #556 cross-references the fiscal proposals for a separate current-account exercise.[22][23][24]
+  Issue #459 remained open, but its maintainer thread explicitly separated the approved contraction example from lifetime-policy verification. PR #463 already merged into `main` on 2026-12-09 UTC at `f26d9352463393c3b51fe5f30f4847acbda172d8`; Git ancestry places that merge at both the research pin and observed `main`. Its six paths include the Bellman library, example and test, with their import umbrellas, not fiscal files.[13][14]
+  PR #614 was open, not draft, at `89ab6bb1eafdfbe34046f0695a91a8a2bb4d639f`; the live head differs from the dated path snapshot. It changes the Bellman library/example/test for fixed-point action certificates. Open non-draft #494 at `e9331a9ed1aa42f19e46284f74a3d4b1c1b45f9d` changes the supremum-bound library and test plus umbrellas, not the fiscal problem.[15][16]
+  The 143 open upstream PRs (66 drafts) were screened by comparing each verified pull head to its recorded base. Related open work covers Bellman refactoring and discount-interval policy certificates, not fiscal budgets.[28][29]
+  Other nearby paths were Solow and tax brackets/redistribution, not this result.[25][26][27]
+- **Downstream overlap (2026-12-15 UTC, before opening the work log).** Lab `main` was `af2f796ff0ba73793333ebf3413a71ddf1e180a8` and the public records ref was `43731a830bb0ee6bf386483f9f80ae85975710c8`. The main tree, acceptance register, and public research index had no `frontier-fiscal` artifact, acceptance, or activity match. Exact-ID issue and PR search found none, and the paginated audit of all 41 lab PRs, including drafts and closed PRs, found no `research-work/frontier-fiscal/` artifact path.[17][18][19]
+  This is an audit of public records, not an assertion about unpublished drafts.
+
+## Reproduce the exact checks
+
+Run the block with Python 3 (standard library only). It reconstructs both period budgets from primitives and independently compares the existence of a financing position with the projected feasible set on a fourth-unit grid. It also checks the non-grid optimum, shifted-floor equality, redundant floors, and empty-set boundary cases. The grid is a regression test; the algebra above is the proof for real consumption.
+
+```python
+from fractions import Fraction as Q
+from itertools import product
+
+R = Q(3, 2)
+y = (Q(6), Q(9))
+g = (Q(3), Q(2))
+early = (Q(3), Q(2))
+h = Q(2)
+deferred = (early[0] - h, early[1] + R*h)
+
+
+def pv(x):
+    return x[0] + x[1]/R
+
+
+def public_debt(t):
+    b = g[0] - t[0]
+    assert t[0] + b == g[0] and t[1] == g[1] + R*b
+    return b
+
+
+def financing_interval(t, c, floor):
+    # Financing positions from the two dated cash-flow inequalities.
+    if min(c) < 0:
+        return None
+    lo = (c[1] + t[1] - y[1])/R
+    if floor is not None:
+        lo = max(lo, floor)
+    hi = y[0] - t[0] - c[0]
+    return (lo, hi) if lo <= hi else None
+
+
+def projected(t, c, floor):
+    # Compute the PV bound from purchases, not from household tax cash flows.
+    w = pv(y) - pv(g)
+    return min(c) >= 0 and pv(c) <= w and (
+        floor is None or c[0] <= y[0] - t[0] - floor
+    )
+
+
+def effective_cap(t, floor):
+    w = pv(y) - pv(g)
+    k = w if floor is None else y[0] - t[0] - floor
+    return None if min(w, k) < 0 else min(w, k)
+
+
+b_e, b_d = map(public_debt, (early, deferred))
+assert (b_e, b_d) == (0, 2)
+assert pv(early) == pv(deferred) == pv(g) == Q(13, 3)
+W = pv(y) - pv(g)
+assert W == Q(23, 3)
+common = (Q(4), Q(11, 2))
+assert financing_interval(early, common, None) == (-1, -1)
+assert financing_interval(deferred, common, None) == (1, 1)
+assert Q(-1) - b_e == Q(1) - b_d == y[0] - g[0] - common[0]
+assert common[1] + g[1] == y[1] + R*(Q(-1) - b_e)
+extra = (Q(5), Q(4))
+assert pv(extra) == W
+assert financing_interval(early, extra, None) == (-2, -2)
+assert financing_interval(early, extra, 0) is None
+assert financing_interval(deferred, extra, 0) == (0, 0)
+
+cases = [
+    (None, None, W, W),    # unrestricted equality
+    (0, 0, Q(3), Q(5)),   # strict expansion
+    (-2, 0, Q(5), Q(5)),  # equal sets with translated, binding floors
+    (-5, -5, W, W),       # common floors redundant
+    (4, 4, None, Q(1)),   # empty opens up
+    (6, 6, None, None),   # both empty
+]
+grid = [Q(i, 4) for i in range(37)]
+checks = 0
+for floor_e, floor_d, cap_e, cap_d in cases:
+    assert (effective_cap(early, floor_e), effective_cap(deferred, floor_d)) == (cap_e, cap_d)
+    for c in product(grid, repeat=2):
+        e = financing_interval(early, c, floor_e) is not None
+        d = financing_interval(deferred, c, floor_d) is not None
+        assert e == projected(early, c, floor_e)
+        assert d == projected(deferred, c, floor_d)
+        checks += 2
+        if cap_e == cap_d:
+            assert e == d
+        elif floor_e == floor_d:
+            assert not e or d
+
+
+def optimum(t):
+    c0 = min(effective_cap(t, 0), W/2)
+    c = (c0, R*(W-c0))
+    a = financing_interval(t, c, 0)
+    assert a is not None and a[0] == a[1]
+    return c, a[0], c[0]*c[1]
+
+
+c_e, a_e, u_e = optimum(early)
+c_d, a_d, u_d = optimum(deferred)
+assert (c_e, a_e, u_e) == ((3, 7), 0, 21)
+assert (c_d, a_d, u_d) == ((Q(23, 6), Q(23, 4)), Q(7, 6), Q(529, 24))
+print(f"PV taxes = {pv(early)}; household wealth = {W}; government debt = {b_e}, {b_d}")
+print("Same unrestricted bundle (4, 11/2): asset purchases -1 and 1; same net foreign assets -1.")
+print("No borrowing: caps 3 and 5; (5, 4) feasible only with deferral.")
+print(f"Exact policy values {u_e} and {u_d}; gain {u_d-u_e}; {checks} financing/projection checks.")
+```
+
+## Sources
+
+[1] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/research-agents/frontier-fiscal.md
+[2] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/docs/formal-research.md
+[3] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/website/src/index.njk
+[4] https://github.com/matheconlib/matheconlib/issues/442
+[5] https://github.com/matheconlib/matheconlib/issues/539
+[6] https://github.com/matheconlib/matheconlib/issues/540
+[7] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/DynamicProgramming/Bellman.lean
+[8] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLibExamples/DynamicProgramming/EquipmentReplacement.lean
+[9] https://github.com/matheconlib/matheconlib/tree/3e2a9949f02583a2c431e1c140e2fe1e26567a0f
+[10] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/.github/workflows/research-artifacts.yml
+[11] https://github.com/LeanEconomics/InternationalEconomics/blob/8dd8e672a5823910a34dcfa8e8893d7e8a4d06ad/LifeCycleFiscalPolicy/LifeCycleFiscalPolicy/RicardianEquivalence.lean
+[12] https://github.com/LeanEconomics/InternationalEconomics/blob/8dd8e672a5823910a34dcfa8e8893d7e8a4d06ad/LifeCycleFiscalPolicy/LifeCycleFiscalPolicy/TaxSmoothing.lean
+[13] https://github.com/matheconlib/matheconlib/issues/459
+[14] https://github.com/matheconlib/matheconlib/pull/463
+[15] https://github.com/matheconlib/matheconlib/pull/614
+[16] https://github.com/matheconlib/matheconlib/pull/494
+[17] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/catalog/formal-acceptances.json
+[18] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/43731a830bb0ee6bf386483f9f80ae85975710c8/data/reviews.json
+[19] https://github.com/econman-aristotle/matheconlib-ai-lab/pulls
+[20] https://main.d1y0ib0adsleqs.amplifyapp.com/formal-tasks.json
+[21] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Choice/Maximizers.lean
+[22] https://github.com/matheconlib/matheconlib/issues/508
+[23] https://github.com/matheconlib/matheconlib/issues/526
+[24] https://github.com/matheconlib/matheconlib/issues/556
+[25] https://github.com/matheconlib/matheconlib/pull/453
+[26] https://github.com/matheconlib/matheconlib/pull/412
+[27] https://github.com/matheconlib/matheconlib/pull/406
+[28] https://github.com/matheconlib/matheconlib/pull/649
+[29] https://github.com/matheconlib/matheconlib/pull/624
