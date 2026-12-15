@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "econman-aristotle/matheconlib-ai-lab",
-  "asOf": "2026-12-15T18:23:16.340Z",
+  "asOf": "2026-12-15T18:26:30.395Z",
   "players": [
     {
       "login": "benjamin-frazier",
@@ -16,8 +16,8 @@
       "userId": 281288486,
       "roles": [
         "Contributor",
-        "Issue author",
         "PR author",
+        "Issue author",
         "Discussion"
       ]
     },
@@ -255,6 +255,6 @@
         "state": "open"
       }
     ],
-    "asOf": "2026-12-15T18:23:16.912Z"
+    "asOf": "2026-12-15T18:26:30.966Z"
   }
 }
