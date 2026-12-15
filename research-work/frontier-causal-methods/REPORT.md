@@ -6,11 +6,13 @@
 
 ## Finite model and single reporting change
 
-For a worker, let the potential binary employment outcomes at one year be $T=(Y(0),Y(1),Y(2))\in\{0,1\}^3$, for no training, basic training, and intensive training, respectively. Let $p_d=E[Y(d)]$. The model allows any probability law on the eight worker types; the eight-point support is finite, but its masses need not have a fixed denominator.
+For a worker, let the potential binary employment outcomes at one year be $T=(Y(0),Y(1),Y(2))\in\{0,1\}^3$, for no training, basic training, and intensive training, respectively. Let $p_d=E[Y(d)]$. The law of $T$ is unrestricted on the eight worker types: the outcomes may be arbitrarily dependent, and the type probabilities need not have a fixed denominator. The randomization assumption concerns **assignment versus the whole worker type**, not one potential outcome versus another.
 
 - A fair lottery selects the assignment menu $Z\in\{0,1\}$. Independently of worker type and menu, a fair draw selects training participation $W$. If $W=0$, assign dose $D=0$. If $W=1$ and $Z=z$, assign $D=2$ with known probability $q_z$ and $D=1$ otherwise. This last draw depends only on the menu. All draws are enforced assignments, not offers with selective take-up. Thus $W=\mathbf{1}\{D>0\}$.
 - Assume no worker-to-worker interference, a common outcome definition, full outcome recording, consistency $Y=Y(D)$, and no direct effect of the menu label at fixed dose. The design implies $T\perp(Z,D)$, so it gives the stronger condition of randomization, not just comparability of mean potential outcomes. Treatment and control both have positive probability under each menu. VanderWeele and Hernán distinguish consistency at the version level, version exchangeability and positivity, and intervention effects defined by a randomized version distribution (especially §§3–4 and 6).[1]
 - The assignment probabilities are public design inputs in **both** reporting regimes: $q_0=1/2$ and $q_1=5/6$. The coarse file contains $(W,Y)$; the richer file contains $(Z,W,Y)$. Neither file reveals $D$ among participants. The only change in the main comparison is retaining the worker's menu label in the analysis file.
+
+For any positive-probability dose/menu cell, $E[Y\mid D=d,Z=z]=E[Y(d)\mid D=d,Z=z]=p_d$. The first equality uses consistency and exclusion; the second uses assignment balance. Mean balance in those cells is enough for the moment equations, even though the design here gives full randomization. Averaging this equation over the known dose probabilities yields the observed moments below. No joint probability of two potential outcomes enters that calculation.
 
 ## Coarse file: what survives
 
@@ -20,7 +22,7 @@ $$b=p_0,\qquad m=(1-q)p_1+qp_2.$$
 
 The independent draw of a training version with intensive share $q$, versus assigning no training, has mean effect $m-b$. For a policy with externally specified intensive share $r$, let $\tau(r)=(1-r)p_1+rp_2-p_0$. Then $\tau(r)=m-b+(r-q)\Delta$, where $\Delta=p_2-p_1$. An unidentified dose contrast therefore also obstructs evaluating a change in the training mix.
 
-Take $b=1/4$ and $m=1/2$. Define two full worker-type laws by taking the three potential outcomes mutually independent Bernoulli, with means as below. Independence of the three potential outcomes is only a way to construct witnesses; it is **not** needed for identification or the bounds.
+Take $b=1/4$ and $m=1/2$. Construct two full worker-type laws with a **shared** latent rank $U$ independent of assignment, setting $Y(d)=\mathbf{1}\{U<p_d\}$ for every dose, with $U$ uniform on $[0,1]$. This is a finite worker-type specification: the cutpoints give finitely many types with interval lengths as masses. In world A, $Y(0)=Y(2)$ almost surely and both are nonconstant. In world B, $P(Y(0)=Y(2)=1)=1/4$, not the product of the marginals $3/16$. Thus neither witness needs independent potential outcomes.
 
 | World | $p_0$ | $p_1$ | $p_2$ | $\Delta$ | $m$ | $m-b$ |
 |---|---:|---:|---:|---:|---:|---:|
@@ -41,6 +43,8 @@ $$\Delta=\frac{m_1-m_0}{q_1-q_0}, \qquad p_1=m_0-q_0\Delta,\qquad p_2=p_1+\Delta
 
 World A has $(m_0,m_1)=(5/8,3/8)$; world B has $(3/8,5/8)$. The numerator is a difference between conditional outcome means; the denominator is a known difference between conditional **version** shares, not a first stage for the binary flag (which stays at $1/2$). The rank restoration is a population identification result, not a claim about precision. Nearly equal menu intensities amplify sampling error. An audit should check implemented version shares using assignment logs, attrition by menu, and whether control means agree across menus. Equal control means are necessary here but do not test for direct menu effects specific to participants. For example, allow $Y(z,d)$ and set both dose means to $5/8$ in menu 0 and $3/8$ in menu 1, leaving both control means at $1/4$. That gives the same richer law as A with zero within-menu dose effects. So recording the label alone cannot replace the exclusion restriction. Nor does the result transport to workers outside the target population or to a noncompliant rollout.
 
+Even the richer file does not identify who benefits from more intensive training. At $(p_0,p_1,p_2)=(1/4,1/2,1/2)$, using the same threshold for both doses gives $P(Y(2)>Y(1))=0$; keeping all the means fixed but replacing $Y(2)$ by $\mathbf{1}\{U>1/2\}$ gives $P(Y(2)>Y(1))=1/2$. Both models yield the same full richer law and the same recovered mean contrast of zero. The menu recovers separate dose means, not their joint distribution.
+
 ## Relationship to existing work
 
 The immutable research-checker source pin is `c38cf7b41f22dac9a71272b2671ffc1fe923d284`. At that pin `FiniteMixture.Affine.observe` is a matrix measurement with an offset, `observe_mixture` commutes it with the latent expectation, and `isMixture_observe_iff` characterizes when an observable mixture admits a common latent lift (lines 42–71).[2]
@@ -50,13 +54,12 @@ This report instead removes and restores an observation field with random assign
 
 ## Reproduction
 
-Copy the single Python block to `check.py` and run `python check.py` (standard library only). It enumerates exact rational probabilities for all latent atoms, verifies observational equivalence and recovery, checks both sharp endpoints and intermediate witnesses, and checks two failure cases (equal version shares and a direct menu effect).
+Copy the single Python block to `check.py` and run `python check.py` (standard library only). It verifies both dependent endpoint witnesses and their mixtures, recovery from the richer file, equal-share and direct-menu-effect failures, and two observationally identical joint laws with different fractions benefiting.
 
 ```python
 from collections import defaultdict
 from fractions import Fraction as F
 from itertools import product
-from math import prod
 
 TYPES = tuple(product((0, 1), repeat=3))
 Q = (F(1, 2), F(5, 6))
@@ -64,9 +67,21 @@ A = (F(1, 4), F(1), F(1, 4))
 B = (F(1, 4), F(0), F(3, 4))
 
 
-def type_law(means):
-    return {t: prod(p if y else 1 - p for y, p in zip(t, means))
-            for t in TYPES}
+def type_law(means, reflect_intensive=False):
+    # A single latent rank, independent of every assignment draw.
+    cutpoints = {F(0), F(1), *means}
+    if reflect_intensive:
+        cutpoints.add(1 - means[2])
+    cuts = sorted(cutpoints)
+    law = dict.fromkeys(TYPES, F(0))
+    for lo, hi in zip(cuts, cuts[1:]):
+        u = (lo + hi) / 2
+        rank = (u, u, 1 - u if reflect_intensive else u)
+        t = tuple(int(x < p) for x, p in zip(rank, means))
+        law[t] += hi - lo
+    assert sum(law.values()) == 1
+    assert tuple(sum(t[d] * law[t] for t in TYPES) for d in range(3)) == means
+    return law
 
 
 def refine(law, shares=Q):
@@ -107,6 +122,8 @@ def observed_bounds(q, m):
 
 
 la, lb = type_law(A), type_law(B)
+for law, (p0, _, p2) in ((la, A), (lb, B)):
+    assert sum(v for t, v in law.items() if t[0] and t[2]) == F(1, 4) != p0*p2
 ra, rb = refine(la), refine(lb)
 pooled = dict(zip(product((0, 1), repeat=2),
                   (F(3, 8), F(1, 8), F(1, 4), F(1, 4))))
@@ -139,12 +156,20 @@ except ValueError:
 else:
     raise AssertionError('equal shares must not identify both doses')
 
-# One joint law for Y(z,d): independently couple the two menu-type laws.
+# Use the same latent rank to define both menu-indexed outcome vectors.
 menu_means = ((b, F(5, 8), F(5, 8)), (b, F(3, 8), F(3, 8)))
 assert all(p1 == p2 for _, p1, p2 in menu_means)
 assert refine(tuple(map(type_law, menu_means))) == ra
-print('PASS: four pooled cells; two inverse solutions; sharp endpoints and '
-      '13 mixture witnesses; rank and direct-menu-effect stress tests')
+
+mid = (b, F(1, 2), F(1, 2))
+same_rank, mirrored = type_law(mid), type_law(mid, reflect_intensive=True)
+assert refine(same_rank) == refine(mirrored)
+assert recover(refine(mirrored), Q) == mid
+assert tuple(sum(v for t, v in law.items() if t[2] > t[1])
+             for law in (same_rank, mirrored)) == (0, F(1, 2))
+print('PASS: dependent endpoint laws; four pooled cells; two inverse solutions; '
+      '13 mixtures; rank and direct-menu-effect stress tests; '
+      'identical richer law with 0 versus 1/2 of workers benefiting')
 ```
 
 **AI-assisted contribution. Verification:** exact rational fixture and lab submission-path validator run locally. No Lean or remote review result is claimed.
