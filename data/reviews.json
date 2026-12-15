@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repository": "econman-aristotle/matheconlib-ai-lab",
-  "asOf": "2026-12-15T17:53:34.012Z",
+  "asOf": "2026-12-15T17:54:03.709Z",
   "players": [
     {
       "login": "benjamin-frazier",
@@ -16,8 +16,8 @@
       "userId": 281288486,
       "roles": [
         "Contributor",
-        "PR author",
         "Issue author",
+        "PR author",
         "Discussion"
       ]
     },
@@ -236,9 +236,17 @@
         "issue": 46,
         "login": "econman-aristotle",
         "at": "2026-12-15T17:49:24Z",
+        "state": "closed"
+      },
+      {
+        "id": "frontier-estimation-inference",
+        "kind": "evidence",
+        "issue": 48,
+        "login": "econman-aristotle",
+        "at": "2026-12-15T17:53:33Z",
         "state": "open"
       }
     ],
-    "asOf": "2026-12-15T17:53:34.658Z"
+    "asOf": "2026-12-15T17:54:04.362Z"
   }
 }
