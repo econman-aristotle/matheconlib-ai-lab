@@ -164,7 +164,7 @@ test("invalid proof can report a failure on its precise head; ordinary website c
 test("the signal has no permissions or checkout and only trusted main runs the pinned tools", async () => {
   const [signal, proof] = await Promise.all(["proof-signal", "lab-proofs"].map((name) =>
     readFile(new URL("../.github/workflows/" + name + ".yml", import.meta.url), "utf8")));
-  assert.match(signal, /pull_request:\s+branches: \[main\]\s+types: \[opened, synchronize, reopened, closed\]/);
+  assert.match(signal, /pull_request:\s+branches: \[main\]\s+types: \[opened, synchronize, reopened, closed, ready_for_review, converted_to_draft\]/);
   assert.match(signal, /permissions: \{\}/);
   assert.doesNotMatch(signal, /uses:|secrets\.|github\.token|: write|: read/);
   assert.match(proof, /workflow_run:\s+workflows: \["Lab proof signal"\]/);
