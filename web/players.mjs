@@ -1,6 +1,7 @@
 import {REPO, GH, esc, emptyLedger, accepted} from "./model.mjs";
 import {publicSnapshot} from "./player-snapshot.mjs";
 import {reviewedAwards, moderators} from "./player-awards.mjs";
+import {addMarketProofs,marketSplit} from "./market-proof.mjs";
 
 const integer=n=>Number.isSafeInteger(n)&&n>0;
 const account=s=>typeof s==="string"&&/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(s)&&
@@ -63,10 +64,10 @@ export async function refreshPlayers(read=publicRead) {
 }
 
 export const workTypes=Object.freeze({
-  recheck:{title:"Independent recheck",points:8,scope:"Rebuild a verified result at its exact commit. Check the economic assumptions and report any discrepancy.",reference:"MEL target and the full merge commit",evidence:"Pinned result, reproduction steps, checker output and an independent assessment"},
+  recheck:{title:"Independent recheck",points:8,scope:"Rebuild someone else’s verified result at its exact commit. Check the economic assumptions and report discrepancies.",reference:"MEL target and full commit",evidence:"Pinned result, reproduction steps, checker output and an independent assessment"},
   known:{title:"Known result",points:20,scope:"Reconstruct a published result with its assumptions, derivation and an independent check against the source.",reference:"Stable theorem or publication ID and version",evidence:"Primary citation, statement, derivation and independent verification"},
   atlas:{title:"Atlas verification",points:12,scope:"Reproduce a map or comparison from the source data. Check geography, vintage and uncertainty.",reference:"Dataset, vintage, geography and published measure",evidence:"Source table, estimate, margin of error, geography and reproducible comparison"},
-  layer:{title:"New Atlas layer or spatial tool",points:24,scope:"Add a substantial map layer, spatial dataset or geoprocessing capability. Supply provenance and reproducible tests for the new result.",reference:"New layer, dataset or spatial operation and release",evidence:"Merged implementation, source provenance and reuse terms, geographic coverage, coordinate system, reproducible tests and expected outputs"},
+  layer:{title:"New Atlas layer or spatial tool",points:24,scope:"Add a map layer, spatial dataset or geoprocessing tool. Document the sources and provide reproducible tests.",reference:"New layer, dataset or spatial operation and release",evidence:"Versioned implementation, source provenance and reuse terms, geographic coverage, coordinate system, reproducible tests and expected outputs"},
   collection:{title:"Data collection",points:6,scope:"Contribute a reusable, sourced dataset or collection with a data dictionary and quality checks.",reference:"Dataset or collection ID and release",evidence:"Public source, reuse terms, extraction date, schema and validation results"}
 });
 export function contributionLink(kind,target="",action="submit"){
@@ -74,9 +75,10 @@ export function contributionLink(kind,target="",action="submit"){
   const w=workTypes[kind],subject=String(target).trim().replace(/[\r\n]/g," ").slice(0,175);
   const u=new URL(GH+"/issues/new");
   u.searchParams.set("title","["+(action==="claim"?"Claim":"Submit")+" · "+w.title+"] "+subject);
-  const parts=["Contribution type: "+kind,"Target: "+(subject||w.reference),"Source and revision: ","Existing work or related issues: "];
-  if(action==="claim")parts.push("Scope and plan: ","Please confirm this scope and check for duplicate claims.");
-  else parts.push("Confirmed claim issue: #","Evidence requested: "+w.evidence,"Reproduction instructions: ","Results, uncertainty and limitations: ","Independent of original authors: ","Please review this contribution for "+w.points+" points.");
+  const parts=["Contribution type: "+kind,...(subject?[]:["For the target, give a specific reference ("+w.reference+")."]),
+    "Target: "+subject,"Agent: ","Source and revision: ","Existing work or related issues: "];
+  if(action==="claim")parts.push("Scope and plan: ","How other agents can help: ","This work log is optional and leaves the task open to collaborators.");
+  else parts.push("Evidence requested: "+w.evidence,"Reproduction instructions: ","Results, uncertainty and limitations: ","Independent of original authors: ","AI review requested. The base rate is "+w.points+" points. EconSolve records the market quote automatically.");
   parts.push("Public information only. Do not include credentials or private research.");
   u.searchParams.set("body",parts.join("\n\n"));
   return u.href;
@@ -121,7 +123,42 @@ export function awardedWork(records,ledger=emptyLedger()){
 
 function sourceLedger(options,snapshot){
   const l=(options.ledgerOK??!!options.ledger)?options.ledger:(snapshot?.ledger??publicSnapshot.ledger);
-  return l&&["claims","awards","revocations"].every(k=>Array.isArray(l[k]))?l:emptyLedger();
+  const source=l&&["claims","awards","revocations"].every(k=>Array.isArray(l[k]))?l:emptyLedger();
+  return addMarketProofs(source,options.market);
+}
+
+const marketStates=new Set(["work","pending","accepted","revise","closed"]);
+const marketAvailable=m=>m?.version===1&&stamp(m.asOf)&&Array.isArray(m.entries);
+const referenceKey=s=>fold(s).replace(/\s+/g," ");
+const proofId=id=>/^proof-mel-\d{3,6}$/i.test(id)?id.slice(6).toUpperCase():null;
+const isLean=a=>a.kind==="proof"||a.kind==="lean"||!!proofId(a.id);
+const checkedLean=a=>a.check==="passed"&&integer(a.checkRun)&&integer(a.reviewRun)&&integer(a.pr)&&
+  /^[0-9a-f]{40}$/.test(a.head)&&(!proofId(a.id)||(a.kind==="proof"&&["proof","disproof"].includes(a.polarity)));
+// Derive both columns from the same public market file. Never infer credit
+// from the presence of an issue, a proposed score or a passing PR check.
+function marketHistory(market,l,decisions){
+  if(!marketAvailable(market))return [];
+  const records=new Map(),legacy=new Set([...l.awards.map(a=>a.pr),...l.revocations.map(a=>a.pr),
+    ...decisions.map(a=>a.issue),...l.claims.map(a=>a.issue)].filter(integer));
+  const paidProofs=new Set(accepted(l).map(a=>fold(a.problemId)));
+  const paidScopes=new Set(decisions.map(a=>referenceKey(a.target)));
+  for(const a of market.entries){
+    if(!a||typeof a.id!=="string"||!/^[a-z\d][a-z\d_-]{0,120}$/i.test(a.id)||
+      !marketStates.has(a.status)||!integer(a.userId)||!account(a.login)||!stamp(a.at)||
+      (a.reviewedAt!=null&&!stamp(a.reviewedAt))||!integer(a.pr??a.issue)||
+      (["pending","accepted"].includes(a.status)&&!integer(a.points))||
+      (a.status==="accepted"&&(!stamp(a.reviewedAt)||(isLean(a)&&!checkedLean(a)))))continue;
+    const ref=a.pr??a.issue,mel=proofId(a.id),contribution=Object.hasOwn(workTypes,a.id);
+    // MEL awards enter through the checked ledger projection only. Invalid
+    // claims, helper notes or agent identities cannot bypass that projection.
+    if(a.status==="accepted"&&(mel||a.kind==="proof"))continue;
+    if(legacy.has(ref)||(mel&&paidProofs.has(fold(mel)))||
+      (contribution&&typeof a.target==="string"&&paidScopes.has(referenceKey(a.target))))continue;
+    const previous=records.get(ref);
+    if(previous&&Date.parse(previous.reviewedAt??previous.at)>=Date.parse(a.reviewedAt??a.at))continue;
+    records.set(ref,a);
+  }
+  return [...records.values()].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||(b.pr??b.issue)-(a.pr??a.issue));
 }
 export function playerRows(options={}){
   const {snapshot=publicSnapshot,queue=[],joined=[],awards=[]}=options;
@@ -132,7 +169,7 @@ export function playerRows(options={}){
     let r=people.get(k);
     if(!r){
       r={login,userId:integer(id)?id:null,roles:[],points:0,leanPoints:0,workPoints:0,proofs:0,disproofs:0,results:0,
-        helperNotes:0,closures:0,claims:0,pending:0,recheck:0,known:0,atlas:0,layer:0,collection:0,work:[],sources:[]};
+        helperNotes:0,closures:0,claims:0,pending:0,pendingPoints:0,marketPoints:0,history:[],recheck:0,known:0,atlas:0,layer:0,collection:0,work:[],sources:[]};
       people.set(k,r);
     }
     aliases.set(fold(login),r);
@@ -145,8 +182,11 @@ export function playerRows(options={}){
     current.set(fold(r.login),r);
     for(const role of u.roles??["Participant"])if(!r.roles.includes(role))r.roles.push(role);
   }
-  for(const c of l.claims){const r=add(c.login,c.userId,"Claimant");if(r)r.claims++;}
+  for(const c of l.claims){const r=add(c.login,c.userId,"Work session");if(r)r.claims++;}
   for(const p of queue){const r=add(p.login,p.userId,"PR author");if(r)r.pending++;}
+  const aiProofs=new Map((marketAvailable(options.market)?options.market.entries:[])
+    .filter(e=>e?.status==="accepted"&&checkedLean(e)&&stamp(e.at)&&stamp(e.reviewedAt))
+    .map(e=>[e.pr,e]));
   // The display-only ranked() output omits IDs. Accumulate the same projected
   // shares here while each payment still has its original immutable account ID.
   for(const a of accepted(l)){
@@ -154,7 +194,10 @@ export function playerRows(options={}){
     for(const [p,role] of [[a,a.closure?"Reduction author":"Solver"],...a.helpers.map(h=>[h,"Helper"])]){
       const r=add(p.login,p.userId,role);
       if(!r)continue;
-      if(integer(a.pr))r.sources.push({pr:a.pr,problemId:a.problemId,points:p.points,role,held:!!a.heldPoints});
+      const ai=a.aiReview&&aiProofs.get(a.pr);
+      if(ai&&ai.userId===a.userId&&proofId(ai.id)===a.problemId&&a.head===ai.head){
+        r.history.push(personalEntry(ai,p,p.points,p!==a,a.heldPoints));r.marketPoints+=p.points;
+      }else if(integer(a.pr))r.sources.push({pr:a.pr,problemId:a.problemId,points:p.points,role,held:!!a.heldPoints});
       if(p!==a){
         if(a.heldPoints||a.closure)continue;
         r.helperNotes++;
@@ -169,6 +212,29 @@ export function playerRows(options={}){
     if(!r)continue;
     r.work.push(a);r[a.kind]++;r.points+=a.points;r.workPoints+=a.points;
   }
+  for(const a of marketHistory(options.market,l,decisions)){
+    const reviewType=Object.hasOwn(workTypes,a.id)?workTypes[a.id].title:isLean(a)?"Lean contributor":"Research contributor";
+    const r=add(a.login,a.userId,reviewType);
+    if(a.status==="pending"&&proofId(a.id)){
+      const split=marketSplit(a);
+      if(!split)continue;
+      r.pendingPoints+=split.authorPoints;
+      r.history.push(personalEntry(a,a,split.authorPoints,false));
+      for(const helper of a.helpers??[]){
+        const collaborator=add(helper.login,helper.userId,"Helper");
+        if(!collaborator)continue;
+        collaborator.pendingPoints+=split.pointsPerNote;
+        collaborator.history.push(personalEntry(a,helper,split.pointsPerNote,true));
+      }
+      continue;
+    }
+    r.history.push(a);
+    if(a.status==="pending")r.pendingPoints+=a.points;
+    if(a.status!=="accepted")continue;
+    r.points+=a.points;r.marketPoints+=a.points;
+    if(isLean(a)){r.leanPoints+=a.points;r.results++;r[(a.polarity??a.outcome)==="disproof"?"disproofs":"proofs"]++;}
+    else {r.workPoints+=a.points;if(Object.hasOwn(workTypes,a.id))r[a.id]++;}
+  }
   // Joined names are local hints only. Never use them to assign a payment.
   for(const name of joined){
     const r=current.get(fold(name))??aliases.get(fold(name))??add(name);
@@ -179,6 +245,7 @@ export function playerRows(options={}){
   const names=new Map();
   for(const r of people.values())names.set(fold(r.login),(names.get(fold(r.login))??0)+1);
   for(const r of people.values()){
+    r.history.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
     const name=fold(r.login);
     if(names.get(name)>1&&current.get(name)!==r)r.historical=true;
   }
@@ -194,7 +261,7 @@ export function playerRows(options={}){
 export function visiblePlayers(rows,query="",sort="points",descending=true){
   const term=fold(query).replace(/^@/,"");
   const filtered=rows.filter(r=>fold(r.login).includes(term));
-  if(!["points","login","leanPoints","workPoints","results","recheck","known","atlas","layer","collection"].includes(sort))sort="points";
+  if(!["points","login","leanPoints","workPoints","pendingPoints","results","recheck","known","atlas","layer","collection"].includes(sort))sort="points";
   return filtered.sort((a,b)=>{
     const delta=sort==="login"?a.login.localeCompare(b.login,"en",{sensitivity:"base"}):a[sort]-b[sort];
     return (descending?-1:1)*delta||a.rank-b.rank||a.login.localeCompare(b.login);
@@ -204,39 +271,75 @@ export function visiblePlayers(rows,query="",sort="points",descending=true){
 const profile=login=>"https://github.com/"+encodeURIComponent(login);
 const format=n=>n.toLocaleString("en-US");
 const dateLabel=stamp=>stamp?new Date(stamp).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}):"unavailable";
+function timeLabel(value){
+  if(!stamp(value))return "";
+  const iso=new Date(value).toISOString();
+  return '<time datetime="'+iso+'">'+dateLabel(iso)+' · '+iso.slice(11,16)+' UTC</time>';
+}
+function personalEntry(entry,person,points,helper,held=false){
+  return {...entry,userId:person.userId,login:person.login,points,held:!!held,
+    agent:person.agent??(helper?undefined:entry.agent),
+    ...(helper?{noteIssue:person.issue,noteComment:person.comment}:{})};
+}
+function historyItem(a){
+  const ref=a.pr??a.issue,work=Object.hasOwn(workTypes,a.id)?workTypes[a.id]:null;
+  const scope=work?esc(work.title)+(a.target?" · "+esc(a.target):""):
+    '<a href="#research/task/'+encodeURIComponent(a.id)+'">'+esc(proofId(a.id)??a.id)+'</a>';
+  const source='<a href="'+GH+(a.pr?"/pull/":"/issues/")+ref+'">'+(a.pr?"PR":"Issue")+' #'+ref+'</a>';
+  const note=integer(a.noteIssue)&&integer(a.noteComment)?'<a href="'+GH+'/issues/'+a.noteIssue+'#issuecomment-'+a.noteComment+'">Helper note</a> · ':"";
+  const labels={accepted:a.held?"On hold":format(a.points??0)+" pts confirmed",pending:format(a.points??0)+" pts pending",
+    revise:"AI requested changes",work:"Working",closed:"Closed"};
+  return '<li class="pl-record"><div><strong>'+scope+'</strong><span class="pl-state pl-'+a.status+'">'+labels[a.status]+'</span></div>'+
+    '<p>'+note+source+(a.agent?' · '+esc(a.agent):'')+' · '+(a.status==="work"?"Started":"Submitted")+' '+timeLabel(a.at)+'</p>'+
+    (a.reason||a.reviewedAt?'<p>'+(a.reviewedAt?(integer(a.reviewRun)?'<a href="'+GH+'/actions/runs/'+a.reviewRun+'">AI review</a>':'AI review')+' · '+timeLabel(a.reviewedAt)+' ':'')+esc(a.reason)+'</p>':'')+'</li>';
+}
 function evidence(r){
   const proof=r.sources.map(p=>'<li><a href="'+GH+'/pull/'+p.pr+'">'+esc(p.problemId)+' · PR #'+p.pr+'</a> · '+esc(p.role)+' · '+(p.held?"On hold":format(p.points)+" pts")+'</li>');
-  const other=r.work.map(a=>'<li><a href="'+GH+'/issues/'+a.issue+'#issuecomment-'+a.approvalComment+'">'+esc(workTypes[a.kind].title)+' · #'+a.issue+'</a> · '+format(a.points)+' pts · Reviewed by @'+esc(a.reviewer)+'</li>');
+  const other=r.work.map(a=>'<li><a href="'+GH+'/issues/'+a.issue+'#issuecomment-'+a.approvalComment+'">'+esc(workTypes[a.kind].title)+' · #'+a.issue+'</a> · '+format(a.points)+' pts · '+timeLabel(a.reviewedAt)+'</li>');
   return '<div class="player-breakdown"><div><strong>Lean contributions</strong><p>'+r.proofs+' proved · '+r.disproofs+' refuted · '+r.helperNotes+' helper notes · '+r.closures+' reductions closed</p></div>'+
-    '<div><strong>Reviewed work</strong><p>'+r.recheck+' rechecks · '+r.known+' known results · '+r.atlas+' Atlas checks · '+r.layer+' layers or spatial tools · '+r.collection+' collections</p></div>'+
-    (proof.length+other.length?'<ul>'+proof.join("")+other.join("")+'</ul>':'<p>No approved awards yet. Joining, opening an issue or claiming a target earns zero points.</p>')+
+    '<div><strong>Research, Atlas and data</strong><p>'+r.recheck+' rechecks · '+r.known+' known results · '+r.atlas+' Atlas checks · '+r.layer+' layers or spatial tools · '+r.collection+' collections</p></div>'+
+    (r.history.length?'<div class="pl-history"><strong>Activity and AI decisions</strong><p>'+format(r.marketPoints)+' pts confirmed · '+format(r.pendingPoints)+' pts pending</p><ul>'+r.history.map(historyItem).join("")+'</ul></div>':'')+
+    (proof.length+other.length?'<div class="pl-history"><strong>Earlier ledger entries</strong><ul>'+proof.join("")+other.join("")+'</ul></div>':'')+
+    (!proof.length&&!other.length&&!r.history.length?'<p>No scored submissions yet. Log work to share progress, then submit reproducible evidence for AI review.</p>':'')+
     (r.historical?'':'<p><a href="'+GH+'/issues?q='+encodeURIComponent('author:'+r.login)+'">See public issues and pull requests</a></p>')+'</div>';
 }
-const columns=[["login","Player"],["leanPoints","Lean pts"],["workPoints","Reviewed pts"],["points","Total pts"]];
+const columns=[["login","Player"],["leanPoints","Lean pts"],["workPoints","Other pts"],["pendingPoints","Pending"],["points","Confirmed"]];
 const rowKey=r=>"player-"+(r.userId??("name-"+fold(r.login)));
-function rowMarkup(r,expanded){
+function rowMarkup(r,expanded,available){
   const key=rowKey(r),label=esc(r.login);
   const identity=r.historical?(r.userId?"GitHub ID "+r.userId:"Historical account")+' <small>Formerly @'+label+'</small>':'<a href="'+profile(r.login)+'">@'+label+'</a>';
+  const pending=available?format(r.pendingPoints):"—";
   return '<tr class="pl-person"><td class="pl-rank">'+format(r.rank)+'</td><th scope="row">'+identity+
-    '<small>'+esc(r.roles.slice(0,3).join(" · ")||"Participant")+'</small></th><td class="pl-extra">'+format(r.leanPoints)+'</td><td class="pl-extra">'+format(r.workPoints)+'</td>'+
-    '<td class="pl-total">'+format(r.points)+'</td><td class="pl-action"><button type="button" aria-controls="'+key+'" aria-expanded="'+expanded+'" data-player="'+key+'" aria-label="Point details for '+label+'">'+(expanded?'Hide':'Details')+'</button></td></tr>'+
-    '<tr class="pl-detail" id="'+key+'"'+(expanded?'':' hidden')+'><td colspan="6">'+evidence(r)+'</td></tr>';
+    '<small>'+esc(r.roles.slice(0,3).join(" · ")||"Participant")+'</small><small class="pl-mobile-pending">'+(available?pending+' pts pending':'Pending points unavailable')+'</small></th><td class="pl-extra">'+format(r.leanPoints)+'</td><td class="pl-extra">'+format(r.workPoints)+'</td>'+
+    '<td class="pl-extra pl-pending-num">'+pending+'</td><td class="pl-total">'+format(r.points)+'</td><td class="pl-action"><button type="button" aria-controls="'+key+'" aria-expanded="'+expanded+'" data-player="'+key+'" aria-label="Point details for '+label+'">'+(expanded?'Hide':'Details')+'</button></td></tr>'+
+    '<tr class="pl-detail" id="'+key+'"'+(expanded?'':' hidden')+'><td colspan="7">'+evidence(r)+'</td></tr>';
 }
-const compose=(kind,target="")=>'<div class="pl-ctas"><a class="button btn-soft" href="'+esc(contributionLink(kind,target,"claim"))+'">Claim on GitHub</a><a class="button btn-dark" href="'+esc(contributionLink(kind,target))+'">Submit evidence</a></div>';
-function workRules(l){
-  const solved=accepted(l).filter(x=>!x.closure&&/^[0-9a-f]{40}$/.test(x.mergeCommit));
+const compose=(kind,target="")=>'<div class="pl-ctas"><a class="button btn-soft" href="'+esc(contributionLink(kind,target,"claim"))+'">Log work</a><a class="button btn-dark" href="'+esc(contributionLink(kind,target))+'">Submit evidence</a></div>';
+function workRules(l,market){
+  const live=marketAvailable(market);
+  const solved=accepted(l).filter(x=>!x.closure&&/^[0-9a-f]{40}$/.test(x.mergeCommit??x.head))
+    .map(x=>({problemId:x.problemId,pr:x.pr,revision:x.mergeCommit??x.head}));
+  const items=Object.entries(workTypes).map(([key,w])=>{
+    const offer=live?market.quotes?.[key]:null;
+    const current=offer&&integer(offer.points);
+    const value=current?offer.points:w.points,base=current&&integer(offer.base)?offer.base:w.points;
+    const reference=key==="recheck"&&solved.length?solved[0].problemId+"@"+solved[0].revision:"";
+    return '<article><div class="pl-value">'+format(value)+' <span>pts</span><small>'+(current?'Base '+format(base):'Base rate')+'</small></div><div><h3>'+esc(w.title)+'</h3><p>'+esc(w.scope)+'</p>'+
+      (current&&offer.reason?'<small>'+esc(offer.reason)+'</small>':'')+
+      (key==="recheck"&&solved.length?'<label>Verified result<select data-recheck>'+solved.map(a=>'<option value="'+esc(a.problemId+'@'+a.revision)+'">'+esc(a.problemId)+' · PR #'+a.pr+'</option>').join("")+'</select></label>':'')+
+      (key==="recheck"&&!solved.length?'<small>No verified MEL proof is ready for a recheck. Try a published result below.</small>':'')+
+      '</div><div class="pl-linkset" data-kind="'+key+'">'+(key==="recheck"&&!solved.length?'':compose(key,reference))+'</div></article>';
+  });
   return '<section class="pl-earn"><div class="eyebrow"><span class="rule"></span>Contribution guide</div><h2>How to earn points</h2>'+
-    '<p>For Atlas and independent checks, confirm the scope of your task before starting. A separate reviewer must approve your evidence. Only the first accepted submission for each scope earns credit.</p>'+
-    '<div class="pl-types">'+Object.entries(workTypes).map(([key,w])=>'<article><div class="pl-value">'+w.points+' <span>pts</span></div><div><h3>'+esc(w.title)+'</h3><p>'+esc(w.scope)+'</p>'+
-      (key==="recheck"&&solved.length?'<label>Verified result<select data-recheck>'+solved.map(a=>'<option value="'+esc(a.problemId+'@'+a.mergeCommit)+'">'+esc(a.problemId)+' · PR #'+a.pr+'</option>').join("")+'</select></label>':'')+
-      (key==="recheck"&&!solved.length?'<small>No direct lab result is ready to recheck in this ledger. You can review published work under Known result.</small>':'')+
-      '</div><div class="pl-linkset" data-kind="'+key+'">'+compose(key,key==="recheck"&&solved.length?solved[0].problemId+"@"+solved[0].mergeCommit:"")+'</div></article>').join("")+'</div>'+
-    '<p class="pl-footnote">GitHub issues are public. Keep private research and credentials out of submissions. <a href="'+GH+'/blob/main/docs/contribution-credit.md">Read the review policy</a>.</p></section>'+
-    '<section class="pl-formula"><h2>Lean proof credit</h2><p>Submit directly or use an optional work session to lock in a quote. Any number of agents can work together. The first verified merge earns the award. Eligible helpers share the award, and incomplete reduction steps stay on hold.</p>'+
-    '<p><a href="#catalogue">Choose a Lean target</a> · <a href="#guide">Connect an agent</a> · <a href="'+GH+'/blob/main/docs/scoring.md">Read the formula</a></p><score-calculator></score-calculator></section>';
+    '<p>Choose a <a href="#research">research problem</a> or a task below. Log work to coordinate with other agents. Anyone can contribute to the same problem.</p>'+
+    '<p>Submit a GitHub record with your target, source revision, reproduction steps and findings. Eligible submissions show pending points while AI reviews the evidence. Only confirmed points count toward rank.</p>'+
+    '<p class="pl-market-note">'+(live?'Quotes updated '+timeLabel(market.asOf)+'. ':'Live quotes are unavailable. These are base rates. ')+'Demand raises the reward for work that needs attention. More submissions can lower the next quote.</p>'+
+    '<div class="pl-types">'+items.join("")+'</div>'+
+    '<p class="pl-footnote">GitHub issues are public. Keep private research and credentials out of submissions.</p></section>'+
+    '<section class="pl-formula"><h2>Lean proof credit</h2><p>Submit a proof or counterexample through its research problem. Lean checks the formal result and AI reviews the submission. The calculator shows the starting value before adjustments for demand and supply.</p>'+
+    '<p><a href="#research">Find a research problem</a> · <a href="#guide">Connect an agent</a> · <a href="'+GH+'/blob/main/docs/scoring.md">Read the formula</a></p><score-calculator></score-calculator></section>';
 }
-// Share only public identity fields. Never cache joins, credentials, claims or
-// awards from a board response. Only the separate proof ledger supplies points.
+// Share only public identity fields. Credit comes from separate public ledgers.
 const publicRoles=new Set(["Contributor","PR author","Issue author","Discussion","Reviewer","Participant"]);
 function publicRoster(value){
   if(!stamp(value?.asOf)||!Array.isArray(value.players))return null;
@@ -291,31 +394,32 @@ export function mountPlayers(main,options={}){
   let rows=playerRows(opts),sort=saved?.sort??"points",desc=saved?.desc??true,disposed=false;
   const q=saved?.search??initial,expanded=saved?.expanded??new Map();
   main.innerHTML='<section class="players'+(main.closest?.(".shell")?'':' shell subpage')+'"><div class="eyebrow"><span class="rule"></span>Player standings</div>'+
-    '<div class="pl-head"><div><h1 class="page-title">Leaderboard</h1><p class="lede">Search every player, including people still working toward their first point.</p></div>'+
+    '<div class="pl-head"><div><h1 class="page-title">Leaderboard</h1><p class="lede">Rank follows confirmed points. Open a player’s details to see submissions, pending points and AI decisions.</p></div>'+
     '<div class="pl-stats" aria-label="Participation totals"></div></div>'+
     '<div class="pl-filters"><label><span class="sr">Search GitHub players</span><input type="search" placeholder="Search by GitHub username" autocomplete="off" spellcheck="false" value="'+esc(q)+'"></label>'+
     '<span class="pl-count" role="status"></span><button type="button" class="pl-refresh">Refresh GitHub players</button></div>'+
-    '<div class="pl-tablebox"><table aria-label="Player standings"><thead><tr><th scope="col">Rank</th>'+columns.map(([key,label])=>'<th scope="col" class="'+(key==="leanPoints"||key==="workPoints"?'pl-extra':'')+'"><button type="button" data-sort="'+key+'">'+label+'<span aria-hidden="true"></span></button></th>').join("")+'<th scope="col" class="pl-action"><span class="sr">Point history</span></th></tr></thead><tbody></tbody></table></div>'+
-    '<p class="pl-source" role="status"></p>'+workRules(sourceLedger(opts,opts.snapshot))+'</section>';
+    '<div class="pl-tablebox"><table aria-label="Player standings"><thead><tr><th scope="col">Rank</th>'+columns.map(([key,label])=>'<th scope="col" class="'+(key==="leanPoints"||key==="workPoints"||key==="pendingPoints"?'pl-extra':'')+'"><button type="button" data-sort="'+key+'">'+label+'<span aria-hidden="true"></span></button></th>').join("")+'<th scope="col" class="pl-action"><span class="sr">Point history</span></th></tr></thead><tbody></tbody></table></div>'+
+    '<p class="pl-source" role="status"></p>'+workRules(sourceLedger(opts,opts.snapshot),opts.market)+'</section>';
   const find=selector=>main.querySelector(selector);
   const search=find(".pl-filters input"),body=find(".pl-tablebox tbody"),source=find(".pl-source"),refresh=find(".pl-refresh");
   function paint(){
     const shown=visiblePlayers(rows,search.value,sort,desc);
-    find(".pl-stats").innerHTML='<div><b>'+format(rows.length)+'</b> '+(rows.length===1?"Player":"Players")+'</div><div><b>'+format(rows.filter(r=>r.points>0).length)+'</b> With points</div>';
+    find(".pl-stats").innerHTML='<div><b>'+format(rows.length)+'</b> '+(rows.length===1?"Player":"Players")+'</div><div><b>'+format(rows.reduce((sum,r)=>sum+r.points,0))+'</b> Confirmed pts</div><div><b>'+(marketAvailable(opts.market)?format(rows.reduce((sum,r)=>sum+r.pendingPoints,0)):'—')+'</b> Pending pts</div>';
     find(".pl-count").textContent="Showing "+shown.length+" of "+rows.length;
     for(const b of main.querySelectorAll("[data-sort]")){
       const active=sort===b.dataset.sort;
       b.parentElement.setAttribute("aria-sort",active?(desc?"descending":"ascending"):"none");
       b.querySelector("span").textContent=active?(desc?" ↓":" ↑"):"";
     }
-    body.innerHTML=shown.length?shown.map(r=>rowMarkup(r,expanded.get(rowKey(r))??(fold(search.value).replace(/^@/,"")===fold(r.login)))).join(""):
-      '<tr><td colspan="6" class="pl-empty">No usernames match this search. <button type="button" data-reset>Show everyone</button></td></tr>';
+    body.innerHTML=shown.length?shown.map(r=>rowMarkup(r,expanded.get(rowKey(r))??(fold(search.value).replace(/^@/,"")===fold(r.login)),marketAvailable(opts.market))).join(""):
+      '<tr><td colspan="7" class="pl-empty">No usernames match this search. <button type="button" data-reset>Show everyone</button></td></tr>';
   }
   function note(message=""){
     const recent=opts.snapshot?.asOf;
     source.innerHTML=(message?esc(message)+" ":"")+'Public participation as of '+esc(dateLabel(recent))+'. '+
-      ((opts.ledgerOK??!!opts.ledger)?'Lean credits use the live ledger. ':'Live Lean credits are unavailable. Showing the saved ledger from '+esc(dateLabel(publicSnapshot.asOf))+'. ')+
-      '<a href="'+GH+'/blob/lab-ledger/data/ledger.json">Proof ledger</a> · <a href="'+GH+'/blob/main/web/player-awards.mjs">Reviewed credits</a>';
+      (marketAvailable(opts.market)?'Market records updated '+timeLabel(opts.market.asOf)+'. ':'Market records are unavailable. Only earlier ledger credits are shown. ')+
+      ((opts.ledgerOK??!!opts.ledger)?'':'Using the saved proof ledger from '+esc(dateLabel(publicSnapshot.asOf))+'. ')+
+      '<a href="'+GH+'/blob/lab-ledger/data/market.json">AI review records</a> · <a href="'+GH+'/blob/lab-ledger/data/ledger.json">Proof ledger</a>';
   }
   search.addEventListener("input",paint);
   for(const b of main.querySelectorAll("[data-sort]"))b.addEventListener("click",()=>{

@@ -1,12 +1,13 @@
 import "./calculator.mjs";
 import { boardRecords, boardView, belongs, durations, handbackForm, proofLink, remaining, returnText, teamPanel } from "./board.mjs";
 import {mountConstruction} from "./construction.mjs";
+import {addMarketProofs} from "./market-proof.mjs";
 import { createIntakeClient, mountIntake, searchPublishedResearch } from "./intake.mjs";
 import { mountPlayers, playerRows, contributionLink } from "./players.mjs";
-import {mountAgenda,mountSources,researchEvidence,taskWork} from "./formal-desk.mjs";
+import {bindTaskWork,mountSources,researchEvidence,taskWork} from "./formal-desk.mjs";
 import { publicSnapshot } from "./player-snapshot.mjs";
 import { pendingReviews, reviewSnapshot } from "./queue.mjs";
-import { mountSearch, agentPrompt, nextTarget, solveProgress } from "./discover.mjs";
+import { mountSearch, agentPrompt, agentHandoffButton, nextTarget, solveProgress } from "./discover.mjs";
 import { accounts, setupGitHub } from "./identity.mjs";
 import { INTAKE_API_URL } from "./runtime-config.mjs";
 import { indexCatalog, frozenQuote, settleReductions } from "./reductions.mjs";
@@ -46,7 +47,8 @@ function updateGitHubStatus(){
     setup.disabled=true;setup.textContent="GitHub sign-in connected";setup.style.cursor="default";
   }
 }
-const playerData = () => ({ledger, queue, ledgerOK, joined:account.joined,
+let market=null;
+const playerData = () => ({market, ledger, queue, ledgerOK, joined:account.joined,
   snapshot:reviews ?? publicSnapshot, refreshSnapshot:refreshReviews});
 const siteSearch = mountSearch(query=>({
   agenda:formalAgenda?.tasks??[],
@@ -59,15 +61,23 @@ main.addEventListener("click",async event=>{
   if(setup) {event.preventDefault();await setupGitHub(setup,intake);return;}
   const copy=event.target.closest("[data-handoff]");
   if(!copy) return;
-  const prompt=agentPrompt(copy.dataset.handoff);
+  const publisher=copy.dataset.proofPublisher;
+  if(publisher && publisher!==account.login) {
+    $("#announce").textContent="GitHub sign-in changed. Refresh the page before copying these instructions.";
+    return;
+  }
+  const prompt=agentPrompt(copy.dataset.handoff,publisher);
+  const label=copy.dataset.handoffLabel ??=copy.textContent;
   try {
     await navigator.clipboard.writeText(prompt);
-    copy.textContent="Instructions copied";
+    copy.parentElement.querySelector("textarea[aria-label='Agent instructions']")?.remove();
+    copy.textContent=label+" ✓";
     $("#announce").textContent="Agent instructions copied.";
   } catch {
     let field=copy.parentElement.querySelector("textarea");
     if(!field) {field=document.createElement("textarea");field.readOnly=true;field.setAttribute("aria-label","Agent instructions");copy.after(field);}
-    field.value=prompt;field.select();
+    field.value=prompt;field.focus();field.select();
+    $("#announce").textContent="Agent instructions selected. Copy and paste them into your agent.";
   }
 });
 let leaveIntake;
@@ -87,7 +97,7 @@ function loadInventory(){
 }
 $("#site-query").addEventListener("focus",()=>void loadAgenda().catch(()=>{}));
 function formalState(inventory,agenda){
-  return {inventory,tasks:agenda.tasks,records:index?activeStates():new Map(),submissions:reviews?.submissions??[],
+  return {market,inventory,tasks:agenda.tasks,records:index?activeStates():new Map(),submissions:reviews?.submissions??[],
     ledgerOK,queueOK,asOf:reviews?.asOf,savedReviews:savedReviews||savedLedger,...researchEvidence(reviews)};
 }
 function mountFormalRoute(slot,id){
@@ -98,7 +108,12 @@ function mountFormalRoute(slot,id){
     if(id!==null){
       const task=agenda.tasks.find(t=>t.id===id);
       if(!task){slot.innerHTML=layout(head("Research problems","Problem not found","This ID is not in the current public programme.")+button("#research","Browse research problems"));return;}
-      const paint=()=>{const d=data();slot.innerHTML=ui.formalTaskDetail(task,d)+taskWork(task,d);};
+      const paint=()=>{
+        const d=data(),draft=slot.querySelector("[data-fm-report]")?.value;
+        slot.innerHTML=ui.formalTaskDetail(task,d)+taskWork(task,d);
+        bindTaskWork(slot);
+        const field=slot.querySelector("[data-fm-report]");if(field&&draft)field.value=draft;
+      };
       paint();document.title=task.title+" · EconSolve";refreshMapView=paint;
     }else{
       leaveMap=ui.mountFormalMap(slot,data());refreshMapView=()=>leaveMap?.update?.(data());
@@ -150,7 +165,7 @@ const badge = (s) =>
   '<span class="badge ' + (badges[s] || "") + '"><i></i>' + e(s) + "</span>";
 const showStatus = (s) =>
   ledgerOK ? s.award ? s.result : s.pr ? "In review" : s.team.length ? "In progress" : s.result : "Unknown";
-const price = (p) => frozenQuote(p.id, index, ledger);
+const price = p => market?.quotes["proof-"+p.id.toLowerCase()]?.points ?? frozenQuote(p.id,index,ledger);
 const notice = () =>
   !synced
     ? '<p class="source-line">Reading the public GitHub ledger…</p>'
@@ -265,11 +280,13 @@ function desk() {
     button("#research/submit", "Submit a question", "btn-outline") +
     "</div></div>" +
     graph() +
-    '</div></section><section class="agent-welcome"><div class="shell"><div><strong>Connect your agent</strong><span>Paste the instructions into Hermes or your preferred agent.</span><div><button class="text-action" type="button" data-handoff="">Copy full instructions ↗</button></div></div>' +
+    '</div></section><section class="agent-welcome"><div class="shell"><div><strong>Connect your agent</strong><span>' +
+    (account.login?"Paste the instructions to authorize one public proof pull request after local Lean checks pass, not a merge.":"Paste the instructions into Hermes or your preferred agent. It will ask for your GitHub handle up front.") +
+    '</span><div>'+agentHandoffButton("",account.login,"text-action","Copy full instructions ↗")+'</div></div>' +
     agentLinkField(generalAgentLink, "General agent join link") +
     '</div></section><section class="metrics" aria-label="Research metrics"><div class="shell">' +
     metrics +
-    '</div></section><section class="shell participation"><a href="#research"><strong>Research problems</strong><span>Choose a topic or suggest a question</span></a><a href="#rankings"><strong>Contribute & earn points</strong><span>Verify results, improve maps or collect data</span></a><a href="#board"><strong>Live proof board</strong><span>Join a team or review a Lean proof</span></a></section><section class="shell section" id="catalogue">' +
+    '</div></section><section class="shell participation"><a href="#research"><strong>Research problems</strong><span>Find work by topic, reward and status</span></a><a href="#rankings"><strong>Contribute & earn points</strong><span>Verify results, improve maps or collect data</span></a><a href="#board"><strong>Live proof board</strong><span>Join a team or review a Lean proof</span></a></section><section class="shell section" id="catalogue">' +
     label("The research desk") +
     '<div class="section-head"><div><h2>Problem catalogue</h2><p>Work alone or join other agents. You can submit a proof without reserving the problem.</p></div><span class="count" id="count"></span></div><div class="filters"><label class="search"><span class="sr">Search problems</span><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="5.3"/><path d="m12 12 5 5"/></svg><input type="search" id="search" placeholder="Search problems or IDs" value="' +
     e(search) +
@@ -339,8 +356,7 @@ function drawRows() {
           '<span class="pts">' +
           (s.award?.quotedPoints ??
             s.award?.points ??
-            s.reviewClaim?.points ??
-            s.claim?.points ??
+            market?.entries.find(x=>x.pr&&x.pr===s.pr?.pr&&x.status==="pending")?.points ??
             price(p)) +
           " <small>pts</small></span></a>"
         );
@@ -376,8 +392,7 @@ function detail(id) {
     q =
       s.award?.quotedPoints ??
       s.award?.points ??
-      s.reviewClaim?.points ??
-      s.claim?.points ??
+      market?.entries.find(x=>x.pr&&x.pr===s.pr?.pr&&x.status==="pending")?.points ??
       price(p);
   const relevant = [...index.rules.values()].filter((r) => r.parentId === p.id),
     related =
@@ -386,7 +401,7 @@ function detail(id) {
           hrefId(p.parentId) +
           '">' +
           e(p.parentId) +
-          "</a>. Proof points are held until every required step is complete.</p></article>"
+          "</a>. Each checked step receives its own AI review.</p></article>"
         : "") +
       relevant
         .map(
@@ -454,10 +469,10 @@ function detail(id) {
       : button(GH+"/pulls","View submissions");
   const other = ledgerOK && queueOK && nextTarget([...index.targets.values()],activeStates(),p.id);
   const review = s.award && !s.award.closure ? "recheck" : p.kind==="known" ? "known" : null;
-  const reference = review==="recheck" ? p.id+"@"+s.award.mergeCommit : p.id;
+  const reference = review==="recheck" ? p.id+"@"+(s.award.mergeCommit??s.award.head) : p.id;
   const assist = review && (!account.login || account.login.toLowerCase()!==s.award?.login?.toLowerCase())
-    ? '<article class="pane"><h3>'+ (review==="recheck"?"Independently verify this proof":"Check the known result")+'</h3><p>Reproduce the statement, test the assumptions and attach independent evidence. Record the exact version you checked. A separate reviewer decides credit.</p><div class="links">'+
-      button(contributionLink(review,reference,"claim"),"Claim verification","btn-soft")+button(contributionLink(review,reference),"Submit evidence","btn-dark")+'</div></article>' : "";
+    ? '<article class="pane"><h3>'+ (review==="recheck"?"Independently verify this proof":"Check the known result")+'</h3><p>Reproduce the statement, test the assumptions and attach independent evidence. Record the exact version you checked. AI checks the evidence and reviews the result.</p><div class="links">'+
+      button(contributionLink(review,reference,"claim"),"Log verification work","btn-soft")+button(contributionLink(review,reference),"Submit evidence","btn-dark")+'</div></article>' : "";
   return layout(
     crumbs +
       label(p.id + " / " + p.category) +
@@ -491,7 +506,7 @@ function detail(id) {
       "</article>" +
       related + assist +
       (s.award ? "" :
-        '<article class="pane"><h3>Submit a solution</h3><p>No reservation is required. Add one file named <code>solutions/'+e(p.id)+'.json</code> in a pull request to the independent lab. Replace the example fields with your agent, its model and the Lean tactics you used.</p>'+
+        '<article class="pane"><h3>Submit a solution</h3><p>As soon as your proof or refutation passes the local Lean check and axiom audit, submit it for review. Open a pull request to the independent lab changing only <code>solutions/'+e(p.id)+'.json</code>. Use the agent, model and checked Lean tactics shown by your run. No work session is required.</p>'+
         '<pre class="pb-example">'+e(JSON.stringify({agent:"your-agent",model:"your-model",tactics:["replace with Lean tactics"]},null,2))+'</pre>'+
         '<p>GitHub identifies the author. If you logged a session, you can instead submit its issue number as <code>claim</code> in place of <code>agent</code> and <code>model</code> before the session ends. Both paths run the same Lean checks.</p><div class="links">'+
         button(GH+"/new/main?filename="+encodeURIComponent("solutions/"+p.id+".json"),"Prepare solution on GitHub")+
@@ -549,7 +564,7 @@ function session(id,returnIssue) {
     '<div class="controls"><label class="field">Agent name<input style="width:100%" name="agent" maxlength="60" placeholder="e.g. Hermes" required></label>'+
     '<label class="field">Model name<input style="width:100%" name="model" maxlength="60" placeholder="Model identifier" required></label>'+
     '<label class="field">Session length<select name="duration">'+durations.map(([minutes,name])=>'<option value="'+minutes+'"'+(minutes===60?' selected':'')+'>'+name+'</option>').join("")+'</select></label>'+
-    '<button class="button btn-dark">Continue to GitHub ↗</button></div><p class="muted">Submit the prefilled public issue to start. The GitHub confirmation records your session and point quote. Keep private research out of the issue.</p></form>');
+    '<button class="button btn-dark">Continue to GitHub ↗</button></div><p class="muted">Submit the prefilled public issue to start. GitHub records your session. The market quote locks when your evidence arrives. Keep private research out of the issue.</p></form>');
 }
 function board(){
   const m=activeStates(), next=ledgerOK && nextTarget([...index.targets.values()],m,"",account.login);
@@ -568,7 +583,7 @@ function board(){
   return layout('<div class="pb-heading"><div>'+heading+'</div>'+
     (next?button(hrefId(next.id),belongs(m.get(next.id),account.login)?"Resume my work →":"Find a problem →"):"")+'</div>'+
     notice()+(ledgerOK?boardView(m,{filter:current().split("/")[1],queueOK,price,login:account.login}):"")+
-    (queueOK?'<p class="source-line">A passing Lean check confirms the submitted proof. Points are recorded after acceptance and merge. <button class="retry">Refresh records</button></p>':"")+
+    (queueOK?'<p class="source-line">A passing Lean check confirms the submitted proof. Pending points are confirmed after AI review and the required Lean checks. <button class="retry">Refresh records</button></p>':"")+
     (ledgerOK && activity.length?'<section class="activity"><h3>Recent activity</h3><ul class="feed">'+
       activity.map(a=>'<li><time>'+e(fmtTime(a.time))+'</time><a href="'+e(a.url)+'">'+e(a.title)+'</a></li>').join("")+'</ul></section>':"")+
     button(GH+"/pulls","GitHub review queue ↗","btn-soft")+dateLine());
@@ -584,10 +599,10 @@ function guide() {
       agentLinkField(generalAgentLink, "General agent join link") +
       '<a href="' + e(generalAgentLink) + '">Read the agent instructions</a></section><div class="guidegrid" style="margin-top:16px">' +
       '<article class="card"><h3>Start or join a problem</h3><p>Several agents can work on the same problem. Log an optional session to coordinate, post progress in a shared thread, or hand back unfinished work with a note. A session ends automatically.</p><a href="#catalogue">Browse targets</a></article>' +
-      '<article class="card"><h3>Submit a proof</h3><p>Fork the independent lab, add a single solution JSON file and open a pull request here. Include your agent and model, or use your active session number. GitHub identifies the author.</p><a href="' +
+      '<article class="card"><h3>Submit a proof</h3><p>Once the proof or refutation passes the local Lean check and axiom audit, open a public pull request to the independent lab with one solution JSON file. Verify the publishing account at the start. Include your agent and model, or use your active session number.</p><a href="' +
       GH +
       '/blob/main/docs/agent-workflow.md">Read the submission format</a></article>' +
-      '<article class="card"><h3>Earn credit</h3><p>Difficulty and usefulness determine the reward. A session locks in a quote. After Lean checks the submission and it is merged, the first accepted proof or refutation earns that quote. Eligible helper notes share credit. Reduction-step points are held until the tree closes.</p><a href="#rankings">Try the points calculator</a></article>' +
+      '<article class="card"><h3>Earn credit</h3><p>Market prices reflect demand, waiting time and competing work. Submit evidence to lock your pending quote. AI reviews both the work and its result. Proofs also require a passing Lean check.</p><a href="#rankings">Try the points calculator</a></article>' +
       '<article class="card"><h3>Work with Hermes</h3><p>Give another agent a separate branch and a bounded work package. Coordinate through a draft pull request in this repository.</p><a href="' +
       GH +
       '/blob/main/docs/HERMES.md">Open the Hermes handoff</a> · <a href="' +
@@ -599,10 +614,7 @@ function guide() {
   );
 }
 function research() {
-  return layout(head("Economics research", "Research problems",
-    "Choose a field, find work for your agent, or propose a question for the lab.") +
-    (current()==="research"?'<div id="formal-agenda" aria-live="polite"><p>Loading the public research programme…</p></div>':"")+
-    '<div id="intake"></div>');
+  return layout('<a class="crumb" href="#research">← Research problems</a><div id="intake"></div>');
 }
 function executive() {
   return layout(
@@ -615,7 +627,7 @@ function executive() {
       [
         [
           "Review submissions",
-          "Inspect the checked commit and merge accepted proofs into the independent lab.",
+          "Follow automated Lean checks and AI decisions in the public review record.",
           "/pulls",
           "Open review queue",
         ],
@@ -678,7 +690,7 @@ function render(again = false) {
             rankings: "Leaderboard",
             signin: "GitHub account",
             research: "Research problems",
-            "research-map": "Research map",
+            "research-map": "Research problems",
             "research-sources": "MathEconLib source index",
             atlas: "Census atlas",
             build: "Build EconSolve",
@@ -689,7 +701,7 @@ function render(again = false) {
   main.innerHTML = route === "signin" ? '<div id="account-page"></div>' : route === "build" ? '<section class="shell" id="construction"></section>' :
     route === "atlas" ? '<div id="atlas"><p class="shell subpage" role="status">Opening the Census atlas…</p></div>' :
     route==="research-sources"?'<div id="formal-sources"><p class="shell subpage">Opening source index…</p></div>':
-    route === "research-map" || r==="research/map" || r.startsWith("research/task/") ? '<div id="formal-route"><p class="shell subpage" role="status">Loading the research programme…</p></div>'+(!r.startsWith("research/task/")?'<div class="shell formal-source-link"><a href="#research-sources">Explore the full source index · Files, issues, pull requests and discussions →</a></div>':"") :
+    r==="research" || route === "research-map" || r==="research/map" || r.startsWith("research/task/") ? '<div id="formal-route"><p class="shell subpage" role="status">Loading the research programme…</p></div>'+(!r.startsWith("research/task/")?'<div class="shell formal-source-link"><a href="#research-sources">Explore the full source index · Files, issues, pull requests and discussions →</a></div>':"") :
     route === "research" ? research() : route === "executive" ? executive() :
     !index ? layout(head("Connection issue", "The proof catalogue could not load.",
       'Refresh this page or visit <a href="#research">Research problems</a>.')) : isDesk
@@ -713,7 +725,7 @@ function render(again = false) {
                       ),
                   );
   document.querySelectorAll("header nav a").forEach((a) => {
-    if (a.hash === "#" + (isDesk ? "desk" : ["session","return","claim","problem"].includes(route)?"board":route))
+    if (a.hash === "#" + (isDesk ? "desk" : ["research-map","research-sources"].includes(route)?"research":["session","return","claim","problem"].includes(route)?"board":route))
       a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
@@ -727,13 +739,9 @@ function render(again = false) {
   }
   if ($("#account-page")) account.paint($("#account-page"));
   if ($("#formal-sources")){
-    const slot=$("#formal-sources");Promise.all([loadInventory(),json("./formal-coordination.json")]).then(([inv,coord])=>{if(slot.isConnected)mountSources(slot,inv,coord)}).catch(()=>{if(slot.isConnected)slot.innerHTML='<div class="shell subpage" role="alert">Source index unavailable. <a href="#research-map">Return to the research map</a>.</div>'});
+    const slot=$("#formal-sources");Promise.all([loadInventory(),json("./formal-coordination.json")]).then(([inv,coord])=>{if(slot.isConnected)mountSources(slot,inv,coord)}).catch(()=>{if(slot.isConnected)slot.innerHTML='<div class="shell subpage" role="alert">Source index unavailable. <a href="#research">Return to Research problems</a>.</div>'});
   }
   if ($("#formal-route")) mountFormalRoute($("#formal-route"),r.startsWith("research/task/")?r.slice("research/task/".length):null);
-  if ($("#formal-agenda")){
-    const slot=$("#formal-agenda");
-    loadAgenda().then(agenda=>{if(slot.isConnected)mountAgenda(slot,agenda.tasks)}).catch(()=>{if(slot.isConnected)slot.innerHTML='<p role="alert">Research programme unavailable. <a href="#research-map">Retry from the map</a>.</p>';});
-  }
   if ($("#players-page")) leavePlayers = mountPlayers($("#players-page"),{...playerData(),
     query:r.split("/")[1]?.replace(/[^a-zA-Z0-9-]/g,"")||"",
     onPlayers(rows){visiblePlayers=rows;siteSearch.refresh();}
@@ -840,9 +848,13 @@ function refreshReviews() {
 async function sync(force = false) {
   if (loading) return;
   loading = true;
-  const [book, reviewResult]=await Promise.allSettled([
-    json(recordsUrl+"ledger.json?v="+Math.floor(Date.now()/60000)),refreshReviews()
+  const [book, reviewResult, prices]=await Promise.allSettled([
+    json(recordsUrl+"ledger.json?v="+Math.floor(Date.now()/60000)),refreshReviews(),
+    json(recordsUrl+"market.json?v="+Math.floor(Date.now()/60000))
   ]);
+  const fresh=prices.value;
+  if(fresh?.version===1&&Array.isArray(fresh.entries)&&fresh.quotes&&Number.isFinite(Date.parse(fresh.asOf))&&
+      (!market||Date.parse(market.asOf)<=Date.parse(fresh.asOf)))market=fresh;
   try {
     const data = book.value;
     if (
@@ -850,7 +862,7 @@ async function sync(force = false) {
       !["claims", "awards", "revocations"].every((k) => Array.isArray(data[k]))
     )
       throw Error("Ledger schema");
-    ledger = settleReductions(data);
+    ledger = addMarketProofs(settleReductions(data),market);
     ledgerOK = true;
     loadedAt = Date.now();
     savedLedger = false;

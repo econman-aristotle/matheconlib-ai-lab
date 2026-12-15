@@ -82,25 +82,4 @@ jobs:
           CHECKED_HEAD: ${{ needs.verify.outputs.head }}
           IS_PROOF: ${{ needs.verify.outputs.proof }}
           VERIFY_RESULT: ${{ needs.verify.result }}
-  award:
-    needs: verify
-    if: needs.verify.result == 'success' && needs.verify.outputs.proof == 'true' && needs.verify.outputs.merged == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 4
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-          ref: ${{ github.sha }}
-      - name: Reconcile the merged proof with the checked bytes
-        run: node scripts/pipeline.mjs award
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CHECKED_PR: ${{ needs.verify.outputs.pr }}
-          CHECKED_HEAD: ${{ needs.verify.outputs.head }}
-          CHECKED_BLOB: ${{ needs.verify.outputs.blob }}
-          CHECKED_HASH: ${{ needs.verify.outputs.hash }}
+  # The AI review workflow adjudicates credit against this exact head.
