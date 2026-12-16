@@ -1,28 +1,57 @@
-# Mechanism roadmap audit: incentives and seller receipts at a null type
+# Mechanism roadmap audit: bidder incentives do not identify seller receipts
 
 **EconSolve:** `roadmap-mechanisms` · report-only revision on PR #16 · coordination checked 2026-12-16 UTC.[1][3][50]
 
-**Result: two different comparisons.** With **one fixed joint prior**, changing only the conditional belief at a null type can change conditional seller receipts (from `5/4` to `3/2`) without changing prior-average receipts (`4/3`). With **two different joint priors** and the same marginals, neither conditional nor prior-average receipts are generally invariant. In the smooth example below, the same truthful auction yields `941/768` versus `931/768` at type `5/4`, and `79/60` versus `27/20` on average. The auction’s statewise weak dominance of truth survives both changes.
+**Result.** The pinned two-bidder all-purchase example has expected gross seller receipts of `8/3`. Raising the posted price from 2 to 3 and adding 1 to per-edition resale value leaves *all* bidder payoffs and deviations unchanged, yet raises expected gross receipts to `4`. Both economies have the same prior, purchase strategy, allocation rule, interim net-cost menu and lowest-type utility. The bidder menu omits aggregate resale value; it cannot, by itself, recover gross seller revenue.
 
-**AI-assisted contribution. Verification:** read-only GitHub coordination and source checks at the research pin; exact-rational Python fixture below and lab artifact-layout validation. No Lean theorem is submitted or checked here.
+**Scope of the revision.** Both AI passes on `bbfea91e` said they could not trace the requested scope; the public explanations end mid-sentence. The two workstreams and their source declarations are reconciled below. The new paired all-purchase check keeps the joint prior fixed and directly tests the proposed shared menu from #272; the second-price results below are separate tests of the information contract, not the main result.[64][10]
 
-## Which parts of the roadmap shipped?
+**AI-assisted contribution. Verification:** read-only GitHub coordination, merge ancestry and source checks at the research pin; exact-rational Python fixture and lab artifact-layout validation on the report. No Lean theorem is submitted or checked here.
 
-The December 11 coordination snapshot records #223 as open; the roadmap’s deterministic-core and all-purchase rows still described work as unmerged.[5][59]
-The two workstreams landed separately on November 24: the deterministic core in #337 and the corrected accounting in #298.[13][17]
-The earlier #271 was reverted by #297.[23][42]
-Both merges are ancestors of the research checker pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284`; the scoped auction, mechanism, single-parameter and Bayesian source paths and worked examples are unchanged at observed upstream main `40a8432016f76d2e86188c573b47de343b50baba`.[3][34][61]
+## 1. From deterministic incentives to all-purchase cash flows
 
-- **Deterministic incentives and exit.** `Mechanism.IsDSICWith` compares complete consequences at a fixed true profile against arbitrary opponents’ actions. `IsExPostICWith` instead fixes opponents’ intended strategies. Neither uses a prior or an outside-option utility.[24]
-  At the pin, `PostedPriceUtility.truthful_participation` compares truthful utility with the actual abstention payoff `wealthUtility 2`. The true high and low types value the good at 2 and 0 respectively, and buying costs 1. `Mechanism.toStrategicGame_payoff` fixes the true type and evaluates the outcome and signed transfer selected by the action. With utility `w/(1+w)`, purchase yields 3/4 or 1/2; abstention yields 2/3 for either type. High buys and low abstains, without any beliefs about opponents.[26][27]
-  The ordinal priority example likewise compares against actual exit, not a normalized zero. The generic outside-option interface in #237 is separate. Open #367 already covers report-map transport and the private-values converse; it is not the all-purchase accounting repair.[9][16][25]
-- **All-purchase accounting and conditional incentives.** At the pin, the bidder pays gross `p bᵢ`, where `bᵢ` is its purchase. `AllPurchaseSpec.utility_eq` subtracts net cost `(p−φ(B))bᵢ` from prize value, where `B` is total purchases and `φ(B)` is per-unit resale value; `revenue_eq` gives seller receipts `pB`. This is pointwise accounting, not an incentive or participation assertion. `expectedSellerRevenue` and `expectedNetCost` average different functions of the same profile, and splitting expectations needs the corresponding integrability premises. The pinned two-bidder example at zero production cost has expected purchases 4/3 and actual seller receipts 8/3 under its specified strategy.[28][29][30]
-  Open #487 addresses the separate #212 conditional BIC/IR adapter using a correlated, positive-mass test type; open #339 addresses guarded interim best response.[6][18][19]
-  Current #437, #707 and draft #709 concern finite conditional expectations, finite-prior belief construction and payoff agreement at positive-mass types, respectively. None is used as an imported result in this report.[54][55][56]
-  Open #762 proves monotonicity of a slice average in the observed signal for **one** affiliated weight function and a fixed monotone payoff. Its worked example averages a rival signal; it does not compare two priors with equal marginals or compute the auction’s gross receipts.[63]
-- **Open integration question.** The #272 thread calls for a shared interim quantity/net-cost menu while preserving actual monetary receipts. It explicitly proposes the two-atom, no-winner-on-ties ordinary auction on `[1,2]`, and reports a local prototype using selected beliefs. No open implementation PR linked from that thread or `SingleParameter.Menu` in the audited main tree was found. The regression below tests the choice of belief contract, not the architecture or the already proposed baseline calculation. The neighboring lab reports compare two sale formats or perturb all-purchase scarcity; neither tests null-row identification of conditional gross receipts.[10][57][58]
+**Deterministic incentive track.** `Mechanism.IsDSICWith` holds the true type profile fixed and varies the opponents' actions and the player's deviation. `IsExPostICWith` holds the opponents to their prescribed strategies. Neither averages over a prior nor chooses an outside option. In the pinned `PostedPriceUtility.truthful_participation` example, the strategic payoff evaluates the outcome and signed transfer at the true type; utility is `w/(1+w)`. Abstention keeps wealth 2 and yields `2/3`. Purchase at 1 yields `3/4` for value 2 and `1/2` for value 0. Thus it is rational to buy only for the high type; the comparison is with actual exit, not utility normalized to zero.[24][26][27]
 
-## What the prior does and does not identify
+**All-purchase accounting track.** The pinned `Mechanism.payment` negates the signed transfer and `Mechanism.revenue` negates the sum of those transfers. For a purchase vector `b` and total `B`, `AllPurchaseSpec.transfer_eq` sets the transfer to `−p bᵢ`; `resaleValue` puts `φ(B)bᵢ` in the bidder's outcome value, not in the seller's transfer. Thus `utility_eq` gives `vᵢ qᵢ(b) − (p−φ(B))bᵢ` while `revenue_eq` gives `pB`, including charges to bidders who lose or tie. `AllPurchaseBidderModel.toNetCostAuction` instead uses the net cost as its auxiliary payment, and `utility_toMechanism` preserves *utility*, not equality of these payment fields.[67][28][29]
+
+**Information and outside option in the worked example.** Under independent uniform values on `[0,2]`, the pinned `UniformTwoBidder.interim_payment` obtains `b²−b/3` for a fixed own purchase `b`, averaging over the rival's strategy `β(v)=1/6+v/2`. The cutoff probability is `q(b)=clamp(b−1/6, 0, 1)`. The interim application is `BidderProblem.payoff = v*q−cost`; it is not the cash-flow identity. A zero purchase has payoff zero because the rival always purchases at least `1/6`. The lowest type can instead obtain `1/36` at purchase `1/6`; it is not legitimate to impose zero lowest-type utility. Pinned `universalIC` covers every real bid, not just mimicking a type in `[0,2]`.[30][68]
+
+
+### What shipped and what remains in review
+
+The December 11 coordination snapshot lists roadmap #223 as open, and the dated roadmap text still says deterministic IC #337 and all-purchase accounting #298 are open and unmerged.[5][59]
+The PR records show that both merged separately on November 24.[13][17]
+The earlier accounting PR #271 was reverted by #297.[23][42]
+Both landing commits are ancestors of the research checker pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284`.[13][17][34]
+The scoped auction, mechanism, Bayesian, single-parameter and worked-example files are unchanged between the pin and observed upstream main `1ff07048564646f798756b397d2c72a7afbaf771`.[34][65]
+The merge records establish delivery of the two slices, not completion of the roadmap.[5][13][17]
+
+- **In review on the incentive side:** #367 transports deterministic IC and gives a private-values converse; it does not change all-purchase cash flows. #237's generic deterministic outside-option interface is distinct; the pinned posted-price and priority examples already show explicit exit without that interface.[16][9][25]
+- **In review on the conditional side:** #487's #212 adapter tests correlated incentives at a positive-mass type, and #339 guards interim best responses. Neither implements the #272 shared accounting interface.[6][18][19]
+  #437, #707 and draft #709 treat finite conditional expectation, finite-prior belief construction and agreement at positive-mass types. #762 compares slice averages for one affiliated weight function, not gross receipts across different economies. These drafts and open changes are not treated as pinned imports.[54][55][56]
+  The single-weight slice comparison remains distinct from the prior comparisons below.[63]
+- **Remaining accounting question under #272:** the issue proposes a common quantity/net-cost reduction, describes working local prototypes, and calls for a separate gross-receipt bridge. There is no `SingleParameter.Menu` in the audited upstream main tree and no open implementation PR linked in the paginated #272 timeline. The smallest useful acceptance test is to require the bridge to distinguish two all-purchase mechanisms that agree on the whole bidder menu.[10][65]
+
+## 2. Smallest open test: can the shared menu recover gross receipts?
+
+**Weakest economic assumption for preserving choices:** the two economies must have the same feasible purchase actions. In the pinned quasilinear model there is no separate gross-cash budget constraint. The offset `φ` is an outcome valuation, not a reimbursement that can finance today's purchase. A cash ceiling of 1, for example, permits purchase `1/2` at price 2 but not at price 3. The equal-menu algebra still holds on common actions, but no longer transports the full best-response problem. We also hold the allocation on *every* action profile fixed, including no prize on highest ties.[28][30]
+
+Take the pinned primitives `p=2`, `φ(B)=3−B` and their shifted version `p'=3`, `φ'(B)=4−B`. Both prices are positive and the schedules are strictly decreasing. For every purchase profile (not only on equilibrium), the net cost in both models is `(B−1)bᵢ`. Hence valuation minus payment, all same-profile deviations, interim objectives, and the value of the zero-purchase option agree. With the same beliefs, the original all-real optimality proof transports by equality of its objective. At the profile `(1/2,1/2)` the two net costs are zero and neither bidder wins the prize, but the seller collects 2 or 3. As a control, raising price without shifting resale raises net cost by `bᵢ`; at value zero the old purchase `1/6` then yields `−5/36`, while buying zero still yields zero.
+
+Under `β`, the total has mean `4/3` and variance `1/6`, by independence and the variance of the uniform distribution. Consequently `E[(B−1)B]=11/18`. The gross receipt identity integrates as follows; the strategy is bounded on the type support, so all the displayed components are integrable.[30][66]
+
+| Primitives | Expected total bidder net cost | Expected aggregate resale value | Expected gross seller receipts |
+|---|---:|---:|---:|
+| `p=2`, `φ(B)=3−B` | `11/18` | `37/18` | `8/3` |
+| `p=3`, `φ(B)=4−B` | `11/18` | `61/18` | `4` |
+
+For two comparisons with integrable components and equal aggregate net costs in expectation, **equal expected aggregate resale value is necessary and sufficient for equal expected gross receipts**. Equality of that offset is automatic when both ordinary-auction offsets are zero, but not a consequence of IC, equal boundary utility or a matched all-purchase menu. Within a single market with known fixed `p` and observed purchases, `pB` of course remains identified. This example varies price and resale primitives together; it is neither a price change in one fixed market nor a claim that the second price maximizes revenue.
+
+**What is distinct.** #272 already proposes keeping an offset term and documents an unmerged prototype recovering the original `8/3`.[10]
+This paired test is negative evidence for any shared interface that drops the offset: even equal allocation, equal costs and equal boundary utility on the *whole* menu are insufficient.
+The adjacent lab work varies the prior, adds a fee that changes boundary utility, or changes scarcity slope and reoptimizes. None keeps the complete incentive menu fixed while receipts change.[69][57][58]
+
+## 3. Separate information test: what the prior identifies
 
 `Auction.conditionalUtility_eq_marginal` establishes `s * A.q i r - A.p i r` for the **specified** constant `A.independentBeliefs` kernel, with independent types, a unit-interval allocation and conditional integrability.[31]
 Pinned `ConditionalBeliefs` instead admits any Markov kernel disintegrating the common prior: “the disintegration identity need not determine its values on sets of marginal measure zero.” Its `ae_eq` theorem gives almost-everywhere, not pointwise, equality. The full opponent law agreeing with the marginal on the declared domain (`OpponentBeliefsInvariantOn`) is sufficient for a pointwise bridge; equality of the particular integrals suffices if only those outputs matter.[32]
@@ -46,7 +75,7 @@ The differences do not require adding an atom at a null type. Under the continuo
 
 **Sharp conditional set.** At the null type `x` when bidding truthfully, the realized pair `(U,R)` is `(x−t,t)` for `t<x`, `(0,0)` for `t=x`, and `(0,x)` for `t>x`. Every such pair obeys `U≥0` and `2U≤R≤x−U`, and integration preserves the inequalities. The vertices `(1/2,1)`, `(0,0)`, `(0,3/2)` come from point masses at 1, `x`, and 2 respectively. Every point in their triangle is attained by mixing those rows at `x` (the weight at 1 is `2U`, and that at 2 is `(R−2U)/x`). If the conditional row is additionally required to stay on `{1,2}`, its tie weight is zero and `R=x−U`. The atomic prior alone does not impose this restriction at a null row. The continuous-prior witness works despite full support; a requirement that the kernel vary weakly continuously on the full-support domain would remove the freedom, since a continuous integral against each bounded continuous test function agreeing almost everywhere agrees everywhere.
 
-## Same marginals do not mean the same prior
+### Same marginals do not mean the same prior
 
 **Only the following invariance is claimed: for a fixed joint prior and fixed strategies, changing a version of the conditional law on a marginal-null set leaves prior-average receipts unchanged.** It does not preserve pointwise conditional receipts. Holding the two marginals fixed while changing the joint prior does **not** in general preserve either conditional receipts or prior-average receipts. These statements respond to the exact-head AI summary, which put “across different priors with the same marginals” in the same sentence as the claimed invariance.[62]
 
@@ -69,17 +98,89 @@ In this family increasing `θ` raises average receipts while lowering receipts a
 
 The narrow acceptance test for a shared menu is thus a positive pointwise check using the prescribed constant row, a negative test of an arbitrary compatible row, and a separate integration check for gross receipts. Pointwise bidder payoff, aggregate conditional receipts and ex-ante receipts should not share a single invariance claim.
 
-## Reproduce
+## Reproduce locally
 
-In a disposable read-only clone of MathEconLib, use `git merge-base --is-ancestor` to test both merge commits (`f62a7ab35482a60258939fdaa3b2069374151aa4`, `918fb6063990042d5c1ac98237e8bf9e3e601e82`) against the pin above.[13][17][34]
-Compare pin and observed main with `git diff --exit-code` scoped to `MathEconLib/Auction`, `MathEconLib/Mechanism`, `MathEconLib/GameTheory/Strategic/Bayesian`, `MathEconLib/SingleParameter`, `MathEconLibExamples/Mechanism`, `MathEconLibExamples/AllPurchase`, and `MathEconLibTest/Auction`.[34][61]
-Read the #272 timeline and exact changed files of the open PRs as evidence, not executable inputs.[10][16][18]
+In a read-only clone, verify the two merge commits `f62a7ab35482a60258939fdaa3b2069374151aa4` and `918fb6063990042d5c1ac98237e8bf9e3e601e82` are ancestors of the research pin with `git merge-base --is-ancestor`.[13][17][34]
+Compare the pin with observed main using `git diff --exit-code` on `MathEconLib/Auction`, `MathEconLib/Mechanism`, `MathEconLib/GameTheory/Strategic/Bayesian`, `MathEconLib/SingleParameter`, `MathEconLibExamples/Mechanism`, `MathEconLibExamples/AllPurchase`, and `MathEconLibTest/Auction`.[34][65]
 
-Run this standard-library Python fixture. It computes receipts from both buyers’ actual transfers, checks the equality criterion from independently computed utility and tie mass, integrates the continuous examples, enumerates statewise deviations and reconstructs every feasible point on the test lattice. A second calculation directly integrates the two smooth densities against the actual transfers, independently of the survival-law calculation. The analytic arguments above, not the finite enumerations, establish the identified sets.
+Extract and run the single standard-library Python block below. It uses exact arithmetic and independent integration of actual cash transfers. The first part checks both all-purchase schedules, three regions of the deviation payoff (including off-menu bids), a gross-cash cap, a price-only control, and the accounting decomposition. The second checks the prior and null-row comparisons. The analytic identities establish the general conclusions; the fixture is not a Lean proof or field evidence.
 
 ```python
 from fractions import Fraction as F
 from itertools import product
+
+# Paired all-purchase audit. Compute actual transfers and private resale
+# valuations independently; do not compute gross receipts from the menu.
+def edition_bid(v):
+    return F(1, 6) + v/2
+
+
+def all_purchase(bids, values, price, intercept):
+    total = sum(bids)
+    prize = tuple(int(b > other) for b, other in (bids, bids[::-1]))
+    paid = tuple(price*b for b in bids)
+    resale = tuple((intercept-total)*b for b in bids)
+    private = tuple(v*q + asset - cash for v, q, asset, cash in zip(values, prize, resale, paid))
+    return prize, paid, resale, private
+
+
+def rival_integral(v, b, price, intercept):
+    # Split the rival's uniform type support at the prize cutoff. On each
+    # resulting interval, consumption payoff is affine in the rival's type.
+    cutoff = min(F(2), max(F(0), 2*b - F(1, 3)))
+    payoff = F(0)
+    for a, z in ((F(0), cutoff), (cutoff, F(2))):
+        if a < z:
+            t = (a + z)/2
+            _, _, _, private = all_purchase((b, edition_bid(t)), (v, t), price, intercept)
+            own, _ = private
+            payoff += (z-a)/2 * own
+    return payoff
+
+
+specs = ((F(2), F(3)), (F(3), F(4)))
+tie_bid = (F(1,2),)*2
+for price, intercept in specs:
+    prize, paid, resale, private = all_purchase(tie_bid, (1, 2), price, intercept)
+    assert prize == (0,0) and private == (0,0) and paid == resale and sum(paid) == price
+(low_price, _), (high_price, _) = specs
+assert low_price*F(1,2) <= 1 < high_price*F(1,2)
+assert rival_integral(F(0), F(1,6), F(3), F(3)) == -F(5,36)
+assert rival_integral(F(0), F(0), F(3), F(3)) == 0
+
+paired_deviations = 0
+for k in range(33):
+    v = F(k,16)
+    start = edition_bid(v)
+    actions = {F(j,24) for j in range(-24,73)} | {start}
+    for b in sorted(actions):
+        left, right = (rival_integral(v,b,p,a) for p,a in specs)
+        q = min(1,max(0,b-F(1,6)))
+        assert left == right == v*q - b*b + b/3
+        assert left <= v*v/4 + F(1,36)
+        if b == start:
+            assert left == v*v/4 + F(1,36)
+        if b == 0:
+            assert left == 0
+        paired_deviations += 1
+
+# Tensor-product interior quadrature on the independent type square.
+# Gross payments and resale values are degree at most two in either type.
+quad = ((F(1,5),F(25,96)),(F(1),F(46,96)),(F(9,5),F(25,96)))
+assert tuple(sum(w*t**k for t,w in quad) for k in range(4)) == tuple(F(2**k,k+1) for k in range(4))
+results = []
+for p, a in specs:
+    net = edition = gross = F(0)
+    for (v, wv), (t, wt) in product(quad, repeat=2):
+        weight = wv*wt
+        _, paid, resale, _ = all_purchase((edition_bid(v), edition_bid(t)), (v,t), p,a)
+        net += weight*(sum(paid)-sum(resale))
+        edition += weight*sum(resale)
+        gross += weight*sum(paid)
+    assert gross == net+edition
+    results.append((net,edition,gross))
+assert results == [(F(11,18),F(37,18),F(8,3)),(F(11,18),F(61,18),F(4))]
+print(f'PASS: {paired_deviations} paired all-purchase deviation checks; independent transfer integrals {results}.')
 
 lo, hi, x = F(1), F(2), F(3, 2)
 
@@ -281,6 +382,11 @@ print(f'PASS: {smooth_rows} exact smooth-prior rows and 17 joint receipt integra
 [57] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/74460f10ac00e16f16df289c78ead612c48f2963/research-work/validation-ipv-revenue/REPORT.md
 [58] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/ad9792b0cf8f785f05de0cee70245c0594ec4b18/research-work/validation-all-purchase-prices/REPORT.md
 [59] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/web/formal-coordination.json
-[61] https://github.com/matheconlib/matheconlib/tree/40a8432016f76d2e86188c573b47de343b50baba
 [62] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/bcddf59a5970a4c4125f0a34a94ab9ebc609ff09/data/market.json — Exact-head market review on 7d45cab
 [63] https://github.com/matheconlib/matheconlib/pull/762/files/c75ea16eabfbeac043dc0d848ceebe813e06c4ae — Affiliation slice-average review, inspected head
+[64] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/dd95ec15fc057bd2e0c7e658c3d3a8b197580ec8/data/market.json — Exact-head review on bbfea91
+[65] https://github.com/matheconlib/matheconlib/tree/1ff07048564646f798756b397d2c72a7afbaf771 — Observed upstream main
+[66] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Auction/AllPurchase/RevenueDecomposition.lean — Gross revenue decomposition
+[67] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Mechanism/Core/Mechanism.lean — Transfer signs and revenue
+[68] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/BidderProblem/Basic.lean — BidderProblem payoff
+[69] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/dc15f6d77dc341da8336bd42be93febe282d6a2d/research-work/validation-conditional-auctions/REPORT.md
