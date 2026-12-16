@@ -2,11 +2,12 @@
 
 **EconSolve task:** `frontier-heterogeneous-households` · **Model:** `gpt-6.2-sol`
 
-With the same mean wealth, mean income, and even the same separate wealth and income distributions, aggregate saving can be anywhere in **$[0,1]$** in the example below. A representative household saves zero. The missing statistic is the share of households that have both high wealth and high income. For this fixed policy and transition, that share alone also determines the whole future path of aggregate saving.
+With the same mean wealth, mean income, and even the same separate wealth and income distributions, aggregate saving can be anywhere in **$[0,1]$** in the example below. A representative household saves zero. The missing statistic is the share of households that have both high wealth and high income. For this fixed policy and transition, that share alone also determines the whole future path of aggregate saving. The revision distinguishes two questions: when applying the policy to mean cash is exact, and when knowing both marginal distributions suffices to compute average saving.
 
 ## Model and assumptions
 
-A unit mass of households is indexed by assets $a\in\{0,2\}$ and income $y\in\{0,2\}$. Within a period, a household receives $y$, has cash $x=a+y$ at a unit gross return on assets, and saves $s(x)=(x-2)_+$. That leaves consumption $c=\min(x,2)$ and no borrowing. The timing and Markov-income structure follow the model ingredients of the QuantEcon income-fluctuation example.[1]
+A unit mass of households is indexed by assets $a\in\{0,2\}$ and income $y\in\{0,2\}$. Within a period, a household receives $y$, has cash $x=a+y$ at a unit gross return on assets, and saves $s(x)=(x-2)_+$. That leaves consumption $c=\min(x,2)$ and no borrowing. QuantEcon gives the budget convention “$a_{t+1} + c_t \leq R a_t + Y_t$” and models the exogenous income driver as a Markov chain.[1]
+Here $R=1$ and the budget holds with equality by construction. Neither the fixed rule nor the specific transition probabilities come from QuantEcon.
 The values, target consumption of 2, and fixed rule are assumptions for this example, not estimates or an assertion that this is the optimal dynamic policy. The saving choice respects $0\le s(x)\le x$ and puts next-period wealth back in $\{0,2\}$. The mean household is a benchmark that applies the very same policy, defined on all nonnegative cash balances, to $(E[a],E[y])$; it need not be an actual household type.
 
 Income next period depends only on this period's income, not separately on wealth or saving. Rows and columns of its transition matrix are ordered as $(0,2)$:
@@ -32,7 +33,24 @@ For any law on these four states, not only equal marginal laws, set $U=E[(x-2)_+
 
 $$S_D-S_R=U-(U-L)_+=\min(U,L).$$
 
-Hence equality holds **if and only if** there is no positive probability of cash strictly below the threshold, or no positive probability of cash strictly above it. Mass at the threshold does not cause a gap. In this particular support $S_D-S_R=2\min\{\mu(0,0),\mu(2,2)\}$. This is an aggregation result for a kinked policy, not a statement that heterogeneity always increases saving. In particular even heterogeneous cash balances can give equality if policy is affine over their support.
+**Apply the rule to positive-mass cash values only.** Equality holds if and only if all such cash values lie in $[0,2]$ or all lie in $[2,\infty)$. Either closed interval is allowed; cash precisely at 2 is in both. If there is positive mass strictly on both sides, both $U$ and $L$ are strictly positive, so the gap is strict, even when mean cash is exactly 2. On the four-state support the gap is $2\min\{\mu(0,0),\mu(2,2)\}$. For example, the equal cash lottery on $\{2,4\}$ has mean cash 3 and saves 1 under either calculation; the equal lottery on $\{0,4\}$ has mean cash 2, but saves 1 rather than 0. Nonzero dispersion alone is not the test.
+
+Affineness is **not** imposed on the policy or on the population. The two one-sided cases are exactly those where the positive-mass cash hull lies in one affine segment. In particular the pinned `FiniteMixture.Affine.observe_mixture` says that a matrix measurement commutes with expectation under the same lottery.[6]
+For the affine measurement $(a,y)\mapsto a+y$ this gives $E[x]=E[a]+E[y]$; it cannot be applied to the kinked saving rule across the threshold. The positive-part identity above handles that step directly. The source declaration is inspected, not used as a Lean proof of this result.
+
+### When do two marginals suffice? A sharp test with unequal gaps
+
+For the current period only, allow arbitrary nonnegative low asset and income values $a_0,y_0$, positive gaps $A,B$ and a nonnegative cash threshold $k$. Keep the rule $s(x)=(x-k)_+$. Let $t=k-a_0-y_0$, $r=\Pr(a=a_0+A)$ and $z=\Pr(y=y_0+B)$. This is a static extension: for general gaps, the next-period assets need not stay in the initial support. The joint masses in low–low, low–high, high–low, high–high order are $(1-r-z+h,z-h,r-h,h)$. Nonnegativity gives the full feasible interval $h_-\le h\le h_+$, where $h_-=\max(0,r+z-1)$ and $h_+=\min(r,z)$.
+
+Write $s_{ij}=s(a_0+iA+y_0+jB)$. Directly expanding the four weights gives
+
+$$S_D(h)=(1-r-z)s_{00}+zs_{01}+rs_{10}+h\Delta,\qquad S_R=s(a_0+y_0+rA+zB),$$
+
+where $\Delta=s_{11}-s_{10}-s_{01}+s_{00}$. The change in saving when assets rise by $A$ equals the length of the part of that cash interval strictly above the threshold. Comparing this change at high and low income gives $\Delta$ as the length of $[0,A]\cap[t-B,t]$: these are the asset increments pushed across the threshold by higher income. Equivalently,
+
+$$\Delta=\max\{0,\min(A,B,t,A+B-t)\}.$$
+
+Thus the sharp range is $[S_D(h_-),S_D(h_+)]$, with width $\Delta(h_+-h_-)$. For two nondegenerate marginals, the marginals alone determine mean saving exactly when the threshold is **not strictly inside** the feasible cash interval. If either marginal is degenerate the coupling is unique regardless of the threshold; this can identify $S_D$ without making it equal to $S_R$. For example, put all assets at 0, assign equal mass to incomes 0 and 4, and use $k=2$: the observed marginals identify $S_D=1$, but $S_R=0$. For nondegenerate, unequal marginals take $a_0=y_0=0$, $A=2$, $B=3$, $k=3$, $r=1/3$ and $z=3/4$. Only high–high cash yields strictly positive saving; the sharp interval is $[1/6,2/3]$ while $S_R=0$.
 
 ### How much state does the next period need?
 
@@ -44,12 +62,13 @@ Thus $(z,h)$ determines the full joint distribution **from the next period onwar
 
 ## Overlap and limits
 
-Upstream #464 proposes a general interface for Markov iteration and stationarity, while #514 compares monotone individual saving in cash on hand to the behavior of cash under pension means testing.[4][5]
+Upstream #464 proposes a general interface for Markov iteration and stationarity, while #514 compares monotone individually optimal saving in cash on hand to the behavior of cash under pension means testing.[4][5]
+Related draft patches inspected on 2026-12-16 concern finite Markov steps and stationarity (`45c4b924`), the kernel-iteration bridge (`ed8b38fb`), and stochastic order for positive-mass mixture rows (`01d86788`), not the sharp asset–income coupling range under a fixed cash rule.[7][8][9]
 This result instead holds the policy and income process fixed and changes the *coupling* of assets and income. It derives an exact aggregation gap and tests a sufficient statistic for a specific prediction, without adding a transition API, claiming stationarity or welfare, or solving a market-clearing equilibrium. There is no Lean submission and no upstream edit.
 
 ## Reproduce
 
-Save the block as `check.py` and run `python check.py` with standard-library Python. It enumerates all joint laws on the four states whose masses are multiples of $1/12$, independently mixes transition rows, and checks the closed-form formulas for four future periods. The derivation, not the finite grid, establishes the result for arbitrary real masses.
+Save the block as `check.py` and run `python check.py` with standard-library Python. It enumerates all joint laws on the four states whose masses are multiples of $1/12$, independently mixes transition rows, and checks the closed-form formulas for four future periods. It then computes saving directly on 455 joint laws for each threshold-and-gap setting, groups the results by marginal pair, and checks the full observed range, policy-at-mean value, and strict-support boundary against the formulas. For this grid, fixed marginal pairs have endpoints on the same mass lattice, so those extrema are attained in the enumeration. The derivation, not the finite grid, establishes the result for arbitrary real masses.
 
 ```python
 from fractions import Fraction as F
@@ -107,9 +126,60 @@ for h, now, later in ((F(0), F(0), F(0)),
 
 assert counts == 455
 print(f"PASS: {counts} joint laws, equality iff, four-period aggregation, and three equal-marginal witnesses")
+
+# Direct enumeration tests the endpoint formulas without building laws from h.
+from collections import defaultdict
+from collections import namedtuple
+Bounds = namedtuple("Bounds", "lo hi")
+masses = [tuple(F(m, 12) for m in (i, j, k, 12-i-j-k))
+          for i, j, k in product(range(13), repeat=3) if i+j+k <= 12]
+law_checks = range_checks = settings = 0
+for A, B in product((F(1, 2), F(2), F(3)), repeat=2):
+    low_cash = F(1)
+    cash = (low_cash, low_cash+B, low_cash+A, low_cash+A+B)
+    # Half-unit thresholds from below the minimum to above the maximum.
+    for k in (F(j, 2) for j in range(int(2 * (cash[-1] + 1)) + 1)):
+        direct = tuple(max(0, x-k) for x in cash)
+        t = k-low_cash
+        slope = max(0, min(A, B, t, A+B-t))
+        by_margins = defaultdict(set)
+        s00, s01, s10, s11 = direct
+        assert slope == s11-s10-s01+s00
+        for mu in masses:
+            ll, lh, hl, hh = mu
+            r, z = hl+hh, lh+hh
+            dist = sum(w*b for w, b in zip(mu, direct))
+            cash_mean = sum(w*x for w, x in zip(mu, cash))
+            rep = max(0, cash_mean-k)
+            assert rep == max(0, low_cash+r*A+z*B-k)
+            support = [x for w, x in zip(mu, cash) if w]
+            strict = min(support) < k < max(support)
+            assert dist >= rep and (dist > rep) == strict
+            assert dist == (1-r-z)*s00+z*s01+r*s10+hh*slope
+            by_margins[r, z].add(dist)
+            law_checks += 1
+        for (r, z), observed in by_margins.items():
+            base = (1-r-z)*s00+z*s01+r*s10
+            h_lo, h_hi = max(0, r+z-1), min(r, z)
+            lo, hi = Bounds(min(observed), max(observed))
+            assert (lo, hi) == (base + slope*h_lo, base + slope*h_hi)
+            assert (lo < hi) == (0 < r < 1 and 0 < z < 1 and 0 < t < A+B)
+            range_checks += 1
+        settings += 1
+
+# Unequal-gap and degenerate-marginal witnesses, from direct cell sums.
+for cash, k, mu, expected, expected_rep in (
+    ((0, 3, 2, 5), 3, (F(0), F(2, 3), F(1, 4), F(1, 12)), F(1, 6), 0),
+    ((0, 3, 2, 5), 3, (F(1, 4), F(5, 12), F(0), F(1, 3)), F(2, 3), 0),
+    ((0, 4, 2, 6), 2, (F(1, 2), F(1, 2), F(0), F(0)), F(1), 0),
+):
+    assert sum(mu) == 1 and min(mu) >= 0
+    assert sum(w*max(0,x-k) for w,x in zip(mu,cash)) == expected
+    assert max(0, sum(w*x for w,x in zip(mu,cash))-k) == expected_rep
+print(f"PASS: {settings} settings, {law_checks} joint-law checks and {range_checks} sharp range checks; three explicit endpoint and degeneracy witnesses")
 ```
 
-**AI-assisted contribution. Verification:** embedded exact rational fixture, citation validation, and EconSolve task/path validation run locally. No Lean or remote review verdict is claimed.
+**AI-assisted contribution. Verification:** exact rational fixture, citation validation, and EconSolve task/path validation run locally. No Lean or remote review verdict is claimed for this revision.
 
 ## Sources
 
@@ -118,3 +188,7 @@ print(f"PASS: {counts} joint laws, equality iff, four-period aggregation, and th
 [3] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Probability/FinDist/Expect.lean — MathEconLib FinDist.Expect at the research pin: expectation of a finite mixture
 [4] https://github.com/matheconlib/matheconlib/issues/464 — MathEconLib #464: finite Markov transitions and stationarity
 [5] https://github.com/matheconlib/matheconlib/issues/514 — MathEconLib #514: monotone cash-on-hand savings and means testing
+[6] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Probability/FinDist/AffineObservation.lean — MathEconLib FinDist.AffineObservation at the research pin
+[7] https://github.com/matheconlib/matheconlib/pull/582 — MathEconLib draft #582, changed paths checked
+[8] https://github.com/matheconlib/matheconlib/pull/665 — MathEconLib draft #665, changed paths checked
+[9] https://github.com/matheconlib/matheconlib/pull/669 — MathEconLib draft #669, changed paths checked
