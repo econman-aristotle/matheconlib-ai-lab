@@ -2,9 +2,7 @@
 
 **EconSolve:** `roadmap-mechanisms` · report-only revision on PR #16 · coordination checked 2026-12-16 UTC.[1][3][50]
 
-**Result.** Conditional seller receipts need not be invariant, even when the joint prior and both strategies are fixed and both belief rows have densities. At the null type `x=3/2`, two compatible rows have the **same** conditional receipts exactly when `U + xz` is the same, where `U` is the bidder’s truthful interim utility and `z` is the row’s tie probability. The prior alone permits a triangle of `(U,R)` pairs: `U≥0` and `2U≤R≤3/2−U`. Prior-average receipts are invariant across versions of the same prior, but can change across different priors with the same marginals. Statewise dominant-strategy truthfulness does not depend on either choice.
-
-The reviews on `290c9507` and `39bdec1c` asked for a sharper account of receipt invariance; the latest public summary mentions the constant row and is truncated. The comparisons below allow an arbitrary probability row first and then change the joint prior as a separate exercise.[52][60]
+**Result: two different comparisons.** With **one fixed joint prior**, changing only the conditional belief at a null type can change conditional seller receipts (from `5/4` to `3/2`) without changing prior-average receipts (`4/3`). With **two different joint priors** and the same marginals, neither conditional nor prior-average receipts are generally invariant. In the smooth example below, the same truthful auction yields `941/768` versus `931/768` at type `5/4`, and `79/60` versus `27/20` on average. The auction’s statewise weak dominance of truth survives both changes.
 
 **AI-assisted contribution. Verification:** read-only GitHub coordination and source checks at the research pin; exact-rational Python fixture below and lab artifact-layout validation. No Lean theorem is submitted or checked here.
 
@@ -21,6 +19,7 @@ Both merges are ancestors of the research checker pin `c38cf7b41f22dac9a71272b26
 - **All-purchase accounting and conditional incentives.** At the pin, the bidder pays gross `p bᵢ`, where `bᵢ` is its purchase. `AllPurchaseSpec.utility_eq` subtracts net cost `(p−φ(B))bᵢ` from prize value, where `B` is total purchases and `φ(B)` is per-unit resale value; `revenue_eq` gives seller receipts `pB`. This is pointwise accounting, not an incentive or participation assertion. `expectedSellerRevenue` and `expectedNetCost` average different functions of the same profile, and splitting expectations needs the corresponding integrability premises. The pinned two-bidder example at zero production cost has expected purchases 4/3 and actual seller receipts 8/3 under its specified strategy.[28][29][30]
   Open #487 addresses the separate #212 conditional BIC/IR adapter using a correlated, positive-mass test type; open #339 addresses guarded interim best response.[6][18][19]
   Current #437, #707 and draft #709 concern finite conditional expectations, finite-prior belief construction and payoff agreement at positive-mass types, respectively. None is used as an imported result in this report.[54][55][56]
+  Open #762 proves monotonicity of a slice average in the observed signal for **one** affiliated weight function and a fixed monotone payoff. Its worked example averages a rival signal; it does not compare two priors with equal marginals or compute the auction’s gross receipts.[63]
 - **Open integration question.** The #272 thread calls for a shared interim quantity/net-cost menu while preserving actual monetary receipts. It explicitly proposes the two-atom, no-winner-on-ties ordinary auction on `[1,2]`, and reports a local prototype using selected beliefs. No open implementation PR linked from that thread or `SingleParameter.Menu` in the audited main tree was found. The regression below tests the choice of belief contract, not the architecture or the already proposed baseline calculation. The neighboring lab reports compare two sale formats or perturb all-purchase scarcity; neither tests null-row identification of conditional gross receipts.[10][57][58]
 
 ## What the prior does and does not identify
@@ -43,11 +42,30 @@ Fix the benchmark rule, truthful opponent, and values/reports in `[1,2]`. A bidd
 
 The differences do not require adding an atom at a null type. Under the continuous independent uniform prior, replace the conditional row at `x` with `Uniform[1,x]` or `Uniform[x,2]`. These rows have densities, agree with the same joint law, and give conditional receipts `5/4` and `3/2` respectively. Neither is the prescribed constant uniform row. Gross receipts include the opponent’s payment, so receipts at `x` can rise even as the focal payment falls to zero.
 
-**Which average is invariant?** For any *fixed* measurable strategy profile with integrable gross receipts, disintegration computes the same integral of the receipt function under any compatible kernel for the same joint prior. Independence and IC are not needed. Under the atomic independent prior exactly two cells of mass 1/4 pay 1; under the continuous independent prior the minimum has density `2(2−t)`, giving 4/3. These calculations use the joint law, not a selected version at a null own type.
+**Average invariance within one joint prior.** For any *fixed* measurable strategy profile with integrable gross receipts, disintegration computes the same integral of the receipt function under any compatible kernel for the same joint prior. Independence and IC are not needed. Under the atomic independent prior exactly two cells of mass 1/4 pay 1; under the continuous independent prior the minimum has density `2(2−t)`, giving 4/3. These calculations use the joint law, not a selected version at a null own type.
 
 **Sharp conditional set.** At the null type `x` when bidding truthfully, the realized pair `(U,R)` is `(x−t,t)` for `t<x`, `(0,0)` for `t=x`, and `(0,x)` for `t>x`. Every such pair obeys `U≥0` and `2U≤R≤x−U`, and integration preserves the inequalities. The vertices `(1/2,1)`, `(0,0)`, `(0,3/2)` come from point masses at 1, `x`, and 2 respectively. Every point in their triangle is attained by mixing those rows at `x` (the weight at 1 is `2U`, and that at 2 is `(R−2U)/x`). If the conditional row is additionally required to stay on `{1,2}`, its tie weight is zero and `R=x−U`. The atomic prior alone does not impose this restriction at a null row. The continuous-prior witness works despite full support; a requirement that the kernel vary weakly continuously on the full-support domain would remove the freedom, since a continuous integral against each bounded continuous test function agreeing almost everywhere agrees everywhere.
 
-**Different joint priors, same marginals.** Keep the auction, truthful strategies and two uniform marginals fixed. On `{1,2}²`, write `a` for either diagonal probability. Equal marginals force the other diagonal probability to be `a` and each off-diagonal probability to be `1/2−a`. Expected receipts are `1−2a`, attaining every value in `[0,1]` as `a` ranges from 0 to 1/2. Independence picks `a=1/4`, not an invariant revenue. With continuous uniform marginals, the diagonal coupling again gives zero. If `S` is uniform on `[1,2]`, let `T=1+((S−1+ε) mod 1)` for `0<ε<1`. This preserves the uniform marginal and has no ties. On the interval of length `ε` where the shift wraps, the losing value is `S−(1−ε)`; otherwise it is `S`. Expected receipts are therefore `3/2−ε(1−ε)`. The upper bound `3/2` is not attained: receipts are at most `S` pointwise, and equality almost surely would require `T>S` almost surely, impossible under equal means. Mixing the diagonal with sufficiently small rotations attains every value below `3/2`. This variation changes the *joint prior*, not merely a conditional-probability version of the same prior.
+## Same marginals do not mean the same prior
+
+**Only the following invariance is claimed: for a fixed joint prior and fixed strategies, changing a version of the conditional law on a marginal-null set leaves prior-average receipts unchanged.** It does not preserve pointwise conditional receipts. Holding the two marginals fixed while changing the joint prior does **not** in general preserve either conditional receipts or prior-average receipts. These statements respond to the exact-head AI summary, which put “across different priors with the same marginals” in the same sentence as the claimed invariance.[62]
+
+Here is a separate comparison in which **both joint laws have strictly positive densities on the same square** and neither uses an arbitrary null-type replacement. Set `u=s−1`, `v=t−1`, and use joint density `fθ(s,t)=1+θ(2u−1)(2v−1)` on `[1,2]²` for `θ∈[−1/2,1/2]`. It is everywhere at least `1/2`. Integrating either score `2u−1` or `2v−1` on `[0,1]` gives zero, so both marginals remain uniform. Use the continuous conditional density `fθ(s,·)`, since the marginal density of `s` is 1. Each row has zero tie probability. The auction rule, values, and truthful strategies are unchanged. Independence holds at `θ=0`, not at either nonzero endpoint; the constant-independent-row result is not being applied at the endpoints.[31]
+
+For the conditional receipt at type `s`, integrate `t` on `t<s` and `s` on `t>s`. This gives
+
+`Rθ(s) = s − u²/2 + θ(2u−1)(u²/2−u³/3)`.
+
+The correction is nonzero on a positive-measure set of types, so this is not a choice of version. At `s=3/2` the two rows happen to coincide, which is not enough for the two prior averages to agree. For the prior average, write `min(S,T)=1+min(u,v)` almost surely. The joint survival probability of `u,v` above `z∈[0,1]` is `(1−z)²+θ z²(1−z)²`; integrating it gives `Eθ[R]=4/3+θ/30`.
+
+| Joint density | Conditional receipts at `s=5/4` | Conditional receipts at `s=3/2` | Prior-average receipts |
+|---|---:|---:|---:|
+| `θ=−1/2` | `941/768` | `11/8` | `79/60` |
+| `θ=+1/2` | `931/768` | `11/8` | `27/20` |
+
+In this family increasing `θ` raises average receipts while lowering receipts at type `5/4`. In the null-type comparison above, the joint prior is instead **identical** and only the row at `s=3/2` changes: conditional receipts change from `5/4` to `3/2` while the average stays `4/3`. The comparisons concern two different interventions on beliefs.
+
+**Range when all couplings are permitted.** Keep the auction, truthful strategies and the two marginals fixed, but drop the smooth-density restriction. On `{1,2}²`, each diagonal probability is `a` and each off-diagonal probability is `1/2−a`; receipts are `1−2a`, with range `[0,1]`. With continuous uniform marginals, the diagonal coupling again gives zero. For `T=1+((S−1+ε) mod 1)` with `0<ε<1`, receipts are `S` except on the wrap interval of length `ε`, where they are `S−(1−ε)`, so their average is `3/2−ε(1−ε)`. Receipts are at most `S`; attaining `3/2` would require `T>S` almost surely because ties pay zero, impossible with equal means. Mixing the diagonal with sufficiently small rotations attains every value below `3/2`. The full range is `[0,3/2)`, not a range established for the smooth-density subfamily alone.
 
 The narrow acceptance test for a shared menu is thus a positive pointwise check using the prescribed constant row, a negative test of an arbitrary compatible row, and a separate integration check for gross receipts. Pointwise bidder payoff, aggregate conditional receipts and ex-ante receipts should not share a single invariance claim.
 
@@ -57,7 +75,7 @@ In a disposable read-only clone of MathEconLib, use `git merge-base --is-ancesto
 Compare pin and observed main with `git diff --exit-code` scoped to `MathEconLib/Auction`, `MathEconLib/Mechanism`, `MathEconLib/GameTheory/Strategic/Bayesian`, `MathEconLib/SingleParameter`, `MathEconLibExamples/Mechanism`, `MathEconLibExamples/AllPurchase`, and `MathEconLibTest/Auction`.[34][61]
 Read the #272 timeline and exact changed files of the open PRs as evidence, not executable inputs.[10][16][18]
 
-Run this standard-library Python fixture. It computes receipts from both buyers’ actual transfers, checks the equality criterion from independently computed utility and tie mass, integrates the continuous examples, enumerates statewise deviations and reconstructs every feasible point on the test lattice. The analytic arguments above, not the finite enumerations, establish the identified sets.
+Run this standard-library Python fixture. It computes receipts from both buyers’ actual transfers, checks the equality criterion from independently computed utility and tie mass, integrates the continuous examples, enumerates statewise deviations and reconstructs every feasible point on the test lattice. A second calculation directly integrates the two smooth densities against the actual transfers, independently of the survival-law calculation. The analytic arguments above, not the finite enumerations, establish the identified sets.
 
 ```python
 from fractions import Fraction as F
@@ -182,6 +200,53 @@ for i, j in product(range(13), range(37)):
     lattice += 1
 print(f'PASS: {statewise} exact statewise comparisons; {lattice} lattice pairs, '
       f'{attainable} attained; {rows} probability rows and {couplings} coupling cases checked.')
+
+# Independently integrate the smooth joint-density comparisons from transfers,
+# splitting the integration at the bid. Open quadrature avoids the tie point;
+# these rational weights integrate all polynomials through degree three.
+def integrate_cubic(fun, a, b):
+    if a == b:
+        return F(0)
+    h = b-a
+    return h*(2*fun(a+h/4)-fun(a+h/2)+2*fun(a+3*h/4))/3
+
+
+def density(a, s, t):
+    return 1+a*(2*s-3)*(2*t-3)
+
+
+def direct_receipt(a, s):
+    f = lambda t: density(a,s,t)*realized(s,s,t)[-1]
+    return integrate_cubic(f, lo, s)+integrate_cubic(f, s, hi)
+
+
+smooth_rows = 0
+for a in (F(k,16) for k in range(-8,9)):
+    for s in (lo+F(j,16) for j in range(17)):
+        assert integrate_cubic(lambda t: density(a,s,t), lo, hi) == 1
+        assert integrate_cubic(lambda t: density(a,t,s), lo, hi) == 1
+        for t in (lo+F(j,16) for j in range(17)):
+            assert density(a,s,t) >= F(1,2)
+        u = s-lo
+        assert direct_receipt(a,s) == s-u*u/2+a*(2*u-1)*(u*u/2-u**3/3)
+        smooth_rows += 1
+    # The outer conditional integral can be quartic. Simpson's rule corrected
+    # by one refinement (factor 15) integrates quartics exactly. Compare this
+    # direct density-and-transfer computation to the survival-law formula.
+    def simpson(left, right):
+        return (right-left)*(direct_receipt(a,left) +
+                             4*direct_receipt(a,(left+right)/2) +
+                             direct_receipt(a,right))/6
+
+    coarse = simpson(lo,hi)
+    fine = simpson(lo,x)+simpson(x,hi)
+    assert fine+(fine-coarse)/15 == F(4,3)+a/30
+    assert direct_receipt(a,x) == F(11,8)
+assert direct_receipt(-F(1,2), F(5,4)) == F(941,768)
+assert direct_receipt(F(1,2), F(5,4)) == F(931,768)
+assert F(4,3)-F(1,60) == F(79,60)
+assert F(4,3)+F(1,60) == F(27,20)
+print(f'PASS: {smooth_rows} exact smooth-prior rows and 17 joint receipt integrals.')
 ```
 
 ## Sources
@@ -210,12 +275,12 @@ print(f'PASS: {statewise} exact statewise comparisons; {lattice} lattice pairs, 
 [34] https://github.com/matheconlib/matheconlib/tree/c38cf7b41f22dac9a71272b2671ffc1fe923d284
 [42] https://github.com/matheconlib/matheconlib/pull/271
 [50] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/16
-[52] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/0e730c104338de67a3b933ea915c7efed996dd3b/data/market.json
 [54] https://github.com/matheconlib/matheconlib/pull/437
 [55] https://github.com/matheconlib/matheconlib/pull/707
 [56] https://github.com/matheconlib/matheconlib/pull/709
 [57] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/74460f10ac00e16f16df289c78ead612c48f2963/research-work/validation-ipv-revenue/REPORT.md
 [58] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/ad9792b0cf8f785f05de0cee70245c0594ec4b18/research-work/validation-all-purchase-prices/REPORT.md
 [59] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/web/formal-coordination.json
-[60] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/7535a31ad4418000ce0f3106580367084d75f22a/data/market.json
 [61] https://github.com/matheconlib/matheconlib/tree/40a8432016f76d2e86188c573b47de343b50baba
+[62] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/bcddf59a5970a4c4125f0a34a94ab9ebc609ff09/data/market.json — Exact-head market review on 7d45cab
+[63] https://github.com/matheconlib/matheconlib/pull/762/files/c75ea16eabfbeac043dc0d848ceebe813e06c4ae — Affiliation slice-average review, inspected head
