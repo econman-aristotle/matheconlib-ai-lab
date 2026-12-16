@@ -4,11 +4,11 @@
 
 **Result.** Repeating the randomized training lottery raises one-year employment by 25 percentage points in this model, even if the menu itself affects employment. That policy effect is not the effect of switching from basic to intensive training. In the example the latter contrast can range from −75 to +75 points in the reference menu, even with the menu label retained, if direct effects are unrestricted. The negative dose contrast is guaranteed only when the bound on each direct menu effect is strictly below 25 points.
 
-**What the data can verify.** Inverting the two menu means identifies the two common dose means under **mean exclusion at each fixed dose**, $E[Y(1,d)-Y(0,d)]=0$ for $d=1,2$. This is an extra design assumption, not a consequence of randomization or of including the menu label. The existing data cannot verify it: two explicit worlds have identical observed laws and equal control means but different dose effects. Even a third randomized mixed menu can falsify the common-means model but cannot verify it. A separate randomized audit that crosses the menu experience with recorded doses can identify the direct mean effects and the fixed-menu dose contrast without assuming exclusion. The audit below is a design and an exact synthetic check; no such field data are assumed to exist.
+**What can verify exclusion?** The original mixed-menu data cannot. Equality of mean employment at each fixed positive dose across menus is an extra restriction, not a consequence of randomized assignment. A randomized validation subsample that records the *original* delivered dose can recover those separate means without imposing exclusion or changing the intervention. In the synthetic example it identifies the reference-menu contrast as −75 percentage points. If the analyst has the same half-validated file but cannot justify random recovery, the sharp interval is [−75, 0] points; with the specified three-quarter file it is [−75, −37.5]. No field validation data are used.
 
 ## Finite model and single reporting change
 
-For a worker, let the potential binary employment outcomes at one year be $T=(Y(0),Y(1),Y(2))\in\{0,1\}^3$, for no training, basic training, and intensive training, respectively. Let $p_d=E[Y(d)]$. The law of $T$ is unrestricted on the eight worker types: the outcomes may be arbitrarily dependent, and the type probabilities need not have a fixed denominator. The randomization assumption concerns **assignment versus the whole worker type**, not one potential outcome versus another.
+The target is the worker population eligible for the original programme. For a worker, let the potential binary employment outcomes at one year be $T=(Y(0),Y(1),Y(2))\in\{0,1\}^3$, for no training, basic training, and intensive training, respectively. Let $p_d=E[Y(d)]$. The law of $T$ is unrestricted on the eight worker types: the outcomes may be arbitrarily dependent, and the type probabilities need not have a fixed denominator. The randomization assumption concerns **assignment versus the whole worker type**, not one potential outcome versus another.
 
 - A fair lottery selects the assignment menu $Z\in\{0,1\}$. Independently of worker type and menu, a fair draw selects training participation $W$. If $W=0$, assign dose $D=0$. If $W=1$ and $Z=z$, assign $D=2$ with known probability $q_z$ and $D=1$ otherwise. This last draw depends only on the menu. All draws are enforced assignments, not offers with selective take-up. Thus $W=\mathbf{1}\{D>0\}$.
 - Assume no worker-to-worker interference, a common outcome definition and full outcome recording. With a potentially consequential menu the consistency relation is $Y=Y(Z,D)$ and the design randomizes $(Z,D)$ independently of the whole vector of menu-by-dose potentials. The single-vector notation $Y(d)$ imposes **individual** menu exclusion, $Y(0,d)=Y(1,d)=Y(d)$ for each worker and dose. The identification formulas only require equality **in means** at the two positive doses; a common control mean is needed only to describe one menu-invariant no-training mean. Treatment and control both have positive probability under each menu. VanderWeele and Hernán distinguish version-level consistency, exchangeability and positivity and discuss effects of interventions that randomize the version (especially §§3–4 and 6).[1]
@@ -61,6 +61,24 @@ The weaker zero-weighted-gap restriction is necessary and sufficient for this in
 
 **A crossed audit identifies what the mixture hides.** Randomly sample workers from the same target population into a separate audit; retain the original menu experiences and training versions. Independently randomize the two menu experiences and the three delivered doses, putting positive mass on every pair and recording both assignments and receipt. This design is applicable only if the same menu experience at each dose can be delivered in the audit without changing the intervention. With enforced assignment, stable versions and outcomes, and no interference, the six cell means identify $p_{zd}=E[Y(z,d)]$ directly. Estimate $\gamma_d=p_{1d}-p_{0d}$ for each fixed dose, and $\Delta_0=p_{02}-p_{01}$ within menu 0. In the two observationally equivalent examples the audit gives $(\gamma_1,\gamma_2,\Delta_0)=(0,0,-3/4)$ versus $(-1/4,-1/4,0)$. It distinguishes the two worlds without imposing exclusion. No finite sample proves exact equality; for a real audit use simultaneous uncertainty intervals for $\gamma_1,\gamma_2$, not a failure to reject equality. If justified bounds on both absolute gaps lie strictly below $1/4$, they are compatible with carrying the negative-sign conclusion into the original population sensitivity calculation (with sampling uncertainty in the original moments assessed separately). Otherwise report the fixed-menu audit contrast or the sensitivity interval rather than claiming a point-identified dose effect from the mixed menus. If the audit cannot reproduce the original menu experiences, its results do not validate exclusion for the original design.
 
+## Verify exclusion without changing the original intervention
+
+A practical alternative to assigning any new training doses is to recover the true delivered dose from original administrative records for a random validation subsample of participants. Keep $(Z,W,Y)$ for everyone and let $R$ indicate successful dose validation after the employment outcome is recorded. Validation does not change the original menu, dose, outcome, or target population. This uses the two-phase sampling idea of observing a true value on a subset of records; the identifying argument here uses the original assignment probabilities, not a regression model.[6]
+
+**Random validation.** Within each positive-mass treated stratum $(Z=z,Y=y)$, randomly select records for validation with probability $\pi_{zy}>0$, and successfully recover the true dose for every selected record. The selection probability may depend on observed employment. What matters is that $R$ is independent of the original dose conditional on $(Z,Y,W=1)$; random invitations followed by selective record recovery would not suffice. Consequently
+
+$$P(D=d,Y=y\mid Z=z,W=1)=\frac{P(R=1,D=d,Y=y\mid Z=z,W=1)}{\pi_{zy}}.$$
+
+This recovers the joint dose–employment table in each menu, not merely the dose distribution (which the design already specifies). The original randomized dose assignment and consistency then give $p_{zd}=P(D=d,Y=1\mid Z=z,W=1)/P(D=d\mid Z=z,W=1)$ for $d=1,2$. Compare the recovered means at the same dose to identify each $\gamma_d$, or compare doses within menu 0 to identify $\Delta_0$. This works without any mean-exclusion assumption or ability to deliver the menu separately from the dose. Neither the design nor the fixture demonstrates exact exclusion in a finite field sample: comparisons need sampling uncertainty, and a claim of negligible direct effects needs a prespecified tolerance. Validation records must measure delivered dose without error; in this model delivery equals randomized assignment.
+
+**Selective recovery: sharp bounds without random validation.** In one menu suppress $z$ and let $q=P(D=2\mid Z=z,W=1)$ and $m=P(Y=1\mid Z=z,W=1)$. Write $a_{dy}=P(R=1,D=d,Y=y\mid Z=z,W=1)$, including zero validated cells. The four complete-data cells, ordered $(1,0),(1,1),(2,0),(2,1)$, must be $(1-q-m+x,m-x,q-x,x)$ where $x=P(D=2,Y=1\mid Z=z,W=1)$. Requiring each complete-data cell to contain its validated subcell gives exactly
+
+$$\max\{a_{21},\,a_{10}+q+m-1\}\ \le x\le\ \min\{q-a_{20},\,m-a_{11}\}.$$
+
+If this interval is empty, the reported cells and known margins are incompatible. Otherwise each $x$ in the interval is attainable. Use $p_{z2}=x/q$ and $p_{z1}=(m-x)/(1-q)$ as the two binary potential-outcome means and complete the within- and across-menu joint law using a shared rank, independent of original assignment. Within each realized dose–outcome cell validate with probability equal to its validated mass divided by its complete mass (use probability zero if both are zero). The unvalidated masses by outcome are the observed outcome marginals minus their validated sums, so the entire observed extended file agrees, including missing-dose rows. The two menus can use any pair of feasible $x$ values; no cross-menu exclusion is imposed. The sharp contrast within a menu maps this interval through $(x-qm)/[q(1-q)]$. The pooled randomized policy contrast is unchanged because it uses only $(W,Y)$.
+
+In world A, validate half of the original dose records in *each* cell. If that sampling protocol is known to be random, the validated law identifies $\Delta_0=-3/4$ and both menu gaps are zero. If only the same observed file and the overall half-validation rate are known, menu 0 instead gives the sharp interval $[-3/4,0]$. There is a second law with zero dose effect in menu 0, the **same validated and missing-dose cells in both menus**, and the same $+1/4$ pooled policy effect. The exact fixture rebuilds that law from synthetic worker types. Increasing random validation in world A to three quarters, then discarding the knowledge of how records were selected, leaves the sharp interval $[-3/4,-3/8]$ for that observed file: enough to recover the negative sign, not the point estimate. These are population identification statements at the specified files, not a general sample-size rule or evidence from an actual audit.
+
 ## How much direct menu effect overturns the conclusion?
 
 VanderWeele and Hernán distinguish interventions on versions from effects of the coarse label: “use of the coarsened variable in the analysis yields effect estimates that can be interpreted as the effect of interventions in which the underlying version of treatment is randomly selected from certain distributions naturally arising in the population”.[1]
@@ -83,11 +101,12 @@ For any value in this set, choose the menu-1 means along the line segment from t
 The immutable research-checker source pin is `c38cf7b41f22dac9a71272b2671ffc1fe923d284`. At that pin `FiniteMixture.Affine.observe` is a matrix measurement with an offset, `observe_mixture` commutes it with the latent expectation, and `isMixture_observe_iff` characterizes when an observable mixture admits a common latent lift (lines 42–71).[2]
 The construction here specializes the measurement to a zero-offset map on the eight binary type vectors, then uses random assignment and exclusion to justify its coefficients in causal terms; the upstream lemmas do not supply those assumptions. The brief's upstream issue #445 concerns commuting finite shift-share moments and signed weights, not randomized training versions.[3]
 EconSolve PR #15 compares parallel trends and bounded-exclusion IV; #27 treats a weak or signed first stage under bounded IV exclusion.[4][5]
-This report instead removes and restores an observation field with random assignment fixed. It is a downstream report with a reproducible calculation, not a Lean theorem or a claim of novelty relative to the literature.
+EconSolve PR #47 studies exact interval coverage under weak, signed first stages in randomized encouragement.[7]
+This report instead removes and restores dose information with the original intervention and assignment fixed. It is a downstream report with a reproducible calculation, not a Lean theorem or a claim of novelty relative to the literature.
 
 ## Reproduction
 
-Copy the single Python block to `check.py` and run `python check.py` (standard library only). It verifies the pooled witnesses and their mixtures, moment recovery and its failures, the three-menu compatibility counterexample, and the exact cell means of both crossed audits. It also compares the sharp sensitivity interval to a separate feasibility calculation and reconstructs the full richer law at the upper endpoint.
+Copy the single Python block to `check.py` and run `python check.py` (standard library only). It verifies the pooled witnesses and their mixtures, moment recovery and its failures, the three-menu compatibility counterexample, and the exact cell means of both crossed audits. It also compares the sharp sensitivity interval to a separate feasibility calculation and reconstructs the full richer law at the upper endpoint. The validation checks recover dose means under unequal stratum-specific sampling probabilities, rebuild all observed cells under selective recovery, and check the bounds against exhaustive integer-table enumeration.
 
 ```python
 from collections import defaultdict
@@ -291,9 +310,116 @@ for h in sorted(budgets):
     assert observed == pooled and observed[1, 1]*2 - observed[0, 1]*2 == F(1, 4)
 print(f'PASS: {len(budgets)*(len(contrasts)+1)} exact feasibility comparisons; '
       f'{len(budgets)} full-law endpoint witnesses; dose sign threshold = 1/4')
+
+# Use dose 0 for controls and -1 for a treated record with missing dose.
+VALID_CELLS = tuple(product((1, 2), (0, 1)))
+
+
+def dose_table(law, q):
+    return {(d, y): (q if d == 2 else 1-q) * sum(
+        mass for t, mass in law.items() if t[d] == y) for d, y in VALID_CELLS}
+
+
+def validated_file(per_menu, selection):
+    obs = defaultdict(F)
+    for z, (law, q) in enumerate(zip(per_menu, Q)):
+        for d, y in VALID_CELLS:
+            weight = dose_table(law, q)[d, y] / 4
+            rate = selection(z, d, y)
+            assert 0 <= rate <= 1
+            obs[z, 1, d, y] += weight * rate
+            obs[z, 1, -1, y] += weight * (1-rate)
+        for y in (0, 1):
+            obs[z, 0, 0, y] = sum(v for t, v in law.items() if t[0] == y) / 4
+    assert sum(obs.values()) == 1
+    return obs
+
+
+def strip_validation(obs):
+    out = defaultdict(F)
+    for (z, w, _, y), mass in obs.items():
+        out[z, w, y] += mass
+    return out
+
+
+def means_from_validation(obs, strata_rate):
+    p = {}
+    for z, q in enumerate(Q):
+        p[z, 0] = 4 * obs[z, 0, 0, 1]
+        for d, share in ((1, 1-q), (2, q)):
+            recovered = tuple(4*obs[z, 1, d, y] / strata_rate(z, y) for y in (0, 1))
+            assert sum(recovered) == share
+            p[z, d] = recovered[-1] / share
+    return p
+
+
+# Allow different validation rates by menu AND outcome. No dose-dependent sampling.
+def planned(z, y):
+    return F(1 + z + 2*y, 5)
+
+
+for per_menu in ((la, la), flat_doses_three[:2], (la, cancel_law)):
+    record = validated_file(per_menu, lambda z, d, y: planned(z, y))
+    assert means_from_validation(record, planned) == crossed_trial(per_menu)
+    assert strip_validation(record) == ra
+
+
+def x_interval(q, m, audit):
+    a10, a11, a20, a21 = audit
+    return max(a21, a10+q+m-1), min(q-a20, m-a11)
+
+
+def delta_interval(obs, z):
+    m = mean(strip_validation(obs), z, 1)
+    q = Q[z]
+    audit = tuple(4*obs[z, 1, d, y] for d, y in VALID_CELLS)
+    return tuple((x-q*m)/(q*(1-q)) for x in x_interval(q, m, audit))
+
+
+for rate, expected in ((F(1,2), (-F(3,4), F(0))), (F(3,4), (-F(3,4), -F(3,8)))):
+    original = validated_file((la,la), lambda z, d, y: rate)
+    assert delta_interval(original, 0) == expected
+    assert means_from_validation(original, lambda z,y: rate) == p_excluded
+    for target in expected:
+        alt = type_law((b, F(5,8)-target/2, F(5,8)+target/2)), la
+        tables = tuple(dose_table(law,q) for law,q in zip(alt,Q))
+
+        def selective(z, d, y):
+            cell = tables[z][d,y]
+            observed = 4*original[z,1,d,y]
+            assert 0 <= observed <= cell
+            return observed/cell if cell else F(0)
+
+        rebuilt = validated_file(alt, selective)
+        assert rebuilt == original and strip_validation(rebuilt) == ra
+        assert gaps_and_contrast(crossed_trial(alt))[-1] == target
+        pooled_audit = collapse(strip_validation(rebuilt))
+        assert 2*(pooled_audit[1,1]-pooled_audit[0,1]) == F(1,4)
+
+# Independent check: enumerate complete integer tables first, split each cell into
+# validated and missing records, and group by what the analyst actually sees.
+# This does not generate the feasible cells from the proposed interval.
+n = 8
+hidden = defaultdict(set)
+splits = 0
+for c10, c11, c20 in product(range(n+1), repeat=3):
+    c21 = n-c10-c11-c20
+    if c21 < 0 or not (0 < c20+c21 < n):
+        continue
+    for audit in product(*(range(c+1) for c in (c10,c11,c20,c21))):
+        hidden[c20+c21, c11+c21, audit].add(c21)
+        splits += 1
+for (q_count,m_count,audit), xs in hidden.items():
+    lower,upper = x_interval(F(q_count,n), F(m_count,n), tuple(F(a,n) for a in audit))
+    assert lower*n == min(xs) and upper*n == max(xs)
+    assert xs == set(range(min(xs),max(xs)+1))
+invalid = x_interval(F(1,2), F(1,2), (F(0), F(3,8), F(0), F(3,8)))
+assert invalid[0] > invalid[1]
+print(f'PASS: {splits} validation splits in {len(hidden)} observed files; four full-file endpoint witnesses; '
+      'random-validation contrast -3/4; unidentified selection: [-3/4, 0] at half and [-3/4, -3/8] at three quarters')
 ```
 
-**AI-assisted contribution. Verification:** exact rational fixture and lab submission-path validator run locally. No Lean or remote review result is claimed.
+**AI-assisted contribution. Verification:** the embedded exact rational fixture and the lab submission-path validator passed locally. No Lean check applies; no remote approval is claimed.
 
 ## Sources
 
@@ -302,3 +428,5 @@ print(f'PASS: {len(budgets)*(len(contrasts)+1)} exact feasibility comparisons; '
 [3] https://github.com/matheconlib/matheconlib/issues/445 — MathEconLib issue #445: finite shift-share IV moments
 [4] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/15 — EconSolve PR #15: bounded-exclusion IV and DiD
 [5] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/27 — EconSolve PR #27: bounded exclusion with weak first stage
+[6] https://pmc.ncbi.nlm.nih.gov/articles/PMC8715909 — Amorim et al. (2021), Two-Phase Sampling Designs for Data Validation
+[7] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/47 — EconSolve PR #47: coverage in weak paired encouragement designs
