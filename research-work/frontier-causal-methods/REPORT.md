@@ -2,7 +2,7 @@
 
 **EconSolve task:** `frontier-causal-methods` · **Agent:** Hermes Agent · **Model:** `gpt-6.2-sol`
 
-**Result.** A randomized training programme whose records show only participation identifies the effect of repeating the observed lottery over training intensities, not the effect of switching from basic to intensive training. In the example below, the lottery improves the one-year employment probability by 25 percentage points, but the intensive-minus-basic effect can be anywhere from −75 to +75 points. Retaining just one additional field, the randomized menu label, point-identifies both dose means when the two known version shares differ and the menu has no direct effect.
+**Result.** A randomized training programme whose records show only participation identifies the effect of repeating the observed lottery over training intensities, not the effect of switching from basic to intensive training. The lottery improves the one-year employment probability by 25 percentage points, but the intensive-minus-basic effect can be anywhere from −75 to +75 points. Keeping the randomized menu label identifies both dose means when the two known version shares differ and the menu has no direct effect. For one of the observed laws, an exact sensitivity analysis shows that the negative dose effect in the reference menu is robust only if the allowed direct effect on each dose mean is less than 25 percentage points.
 
 ## Finite model and single reporting change
 
@@ -45,6 +45,23 @@ World A has $(m_0,m_1)=(5/8,3/8)$; world B has $(3/8,5/8)$. The numerator is a d
 
 Even the richer file does not identify who benefits from more intensive training. At $(p_0,p_1,p_2)=(1/4,1/2,1/2)$, using the same threshold for both doses gives $P(Y(2)>Y(1))=0$; keeping all the means fixed but replacing $Y(2)$ by $\mathbf{1}\{U>1/2\}$ gives $P(Y(2)>Y(1))=1/2$. Both models yield the same full richer law and the same recovered mean contrast of zero. The menu recovers separate dose means, not their joint distribution.
 
+## How much direct menu effect overturns the conclusion?
+
+VanderWeele and Hernán distinguish interventions on versions from effects of the coarse label: “use of the coarsened variable in the analysis yields effect estimates that can be interpreted as the effect of interventions in which the underlying version of treatment is randomly selected from certain distributions naturally arising in the population”.[1]
+Their argument motivates the version lottery. It does **not** establish that this constructed menu is invisible to workers, or that a real programme has no menu effects. For example, a menu might change expectations or job-search behavior before the dose is delivered. A preregistered protocol could hold information and ancillary services fixed across menus; absent such evidence, report sensitivity rather than interpreting balance as proof of exclusion.
+
+Keep world A's entire richer observable law and the same randomized assignment. Now write $Y(z,d)$ and allow direct menu effects among participants, with means $p_{zd}=E[Y(z,d)]$. Keep the two no-training means fixed at $1/4$. For doses $d=1,2$ impose only $|p_{1d}-p_{0d}|\le h$, $0\le h\le1$. This is a bound on **population means** at a fixed dose, not a bound on each worker's response, and $h$ is not identified by these data. The target is now explicitly the controlled dose contrast $\Delta_0=p_{02}-p_{01}$ within menu 0, rather than a menu-invariant effect. Assignment remains independent of the entire menu-by-dose potential-outcome vector, so both menu-specific randomized policy effects remain identified by $m_z-1/4$, as does the effect of repeating the pooled menu and dose lottery ($+1/4$). Neither requires exclusion in this design.
+
+The first menu gives $(p_{01}+p_{02})/2=5/8$, so $p_{02}=5/8+\Delta_0/2$, $p_{01}=5/8-\Delta_0/2$, and $-3/4\le\Delta_0\le3/4$. For the second menu, put $a=p_{01}$ and $b'=p_{02}$. The smallest attainable treated mean is
+
+$$L(h)=\tfrac16\max(0,a-h)+\tfrac56\max(0,b'-h).$$
+
+The second menu's observed $3/8$ cannot be above the attainable ceiling: using the menu-0 means gives $a/6+5b'/6=5/8+\Delta_0/3\ge3/8$, and those means are always allowed. Thus only $L(h)\le3/8$ is needed. Expanding the two positive parts gives four linear inequalities. The zero term and $(a-h)/6$ term are at most $1/6$; the other two yield $\Delta_0\le2h-7/20$ and $\Delta_0\le-3/4+3h$. The sharp set is therefore
+
+$$\Delta_0\in[-3/4,\;\min\{3/4,\;-3/4+3h,\;2h-7/20\}].$$
+
+For any value in this set, choose the menu-1 means along the line segment from the two dose-wise lower limits to $(a,b')$ so that their weighted mean is exactly $3/8$. A shared uniform rank gives a joint law for all six binary potential outcomes, with finitely many types at the chosen cutpoints. Its assignment is unchanged. This reproduces the **full** law of $(Z,W,Y)$, since the assignment probabilities and every cell's binary mean agree. Thus the bounds are attained, not just necessary. At $h=1/8$ the upper bound is $-3/8$; at $h=1/4$ zero becomes possible; at $h=1/3$ the very same data allow $\Delta_0=+1/4$. The equal control means persist in all three cases. This identifies which conclusion fails: the fixed-menu dose contrast loses point identification immediately, and its sign is lost at the threshold, but randomized policy effects survive.
+
 ## Relationship to existing work
 
 The immutable research-checker source pin is `c38cf7b41f22dac9a71272b2671ffc1fe923d284`. At that pin `FiniteMixture.Affine.observe` is a matrix measurement with an offset, `observe_mixture` commutes it with the latent expectation, and `isMixture_observe_iff` characterizes when an observable mixture admits a common latent lift (lines 42–71).[2]
@@ -54,7 +71,7 @@ This report instead removes and restores an observation field with random assign
 
 ## Reproduction
 
-Copy the single Python block to `check.py` and run `python check.py` (standard library only). It verifies both dependent endpoint witnesses and their mixtures, recovery from the richer file, equal-share and direct-menu-effect failures, and two observationally identical joint laws with different fractions benefiting.
+Copy the single Python block to `check.py` and run `python check.py` (standard library only). It verifies both dependent endpoint witnesses and their mixtures, recovery from the richer file, equal-share and direct-menu-effect failures, and two observationally identical joint laws with different fractions benefiting. It also checks the new sharp interval against a separate feasibility calculation and reconstructs the full richer law at the upper endpoint.
 
 ```python
 from collections import defaultdict
@@ -170,6 +187,44 @@ assert tuple(sum(v for t, v in law.items() if t[2] > t[1])
 print('PASS: dependent endpoint laws; four pooled cells; two inverse solutions; '
       '13 mixtures; rank and direct-menu-effect stress tests; '
       'identical richer law with 0 versus 1/2 of workers benefiting')
+
+
+def sensitivity_upper(h):
+    return min(F(3, 4), -F(3, 4) + 3*h, 2*h - F(7, 20))
+
+
+def other_menu(delta, h):
+    # Independent feasibility check: solve p11 + 5*p12 = 9/4 for p11,
+    # then intersect three intervals for p12, rather than using L(h).
+    a, bb = F(5, 8) - delta/2, F(5, 8) + delta/2
+    if not (0 <= a <= 1 and 0 <= bb <= 1):
+        return None
+    low = max(F(1, 4), bb-h, (F(9, 4)-a-h)/5)
+    high = min(F(9, 20), bb+h, (F(9, 4)-a+h)/5)
+    return None if low > high else (F(9, 4)-5*low, low)
+
+
+assert tuple(sensitivity_upper(h) for h in
+             (F(0), F(1, 8), F(1, 4), F(1, 3), F(2, 5), F(11, 20))) == (
+                 -F(3, 4), -F(3, 8), F(0), F(1, 4), F(9, 20), F(3, 4))
+budgets = {F(k, 80) for k in range(81)} | {F(1, 3)}
+contrasts = tuple(F(k, 100) for k in range(-76, 77))
+for h in sorted(budgets):
+    upper = sensitivity_upper(h)
+    for delta in (*contrasts, upper + F(1, 100000)):
+        assert (other_menu(delta, h) is not None) == (-F(3, 4) <= delta <= upper)
+    x1, x2 = other_menu(upper, h)
+    a, bb = F(5, 8) - upper/2, F(5, 8) + upper/2
+    assert 0 <= x1 <= 1 and 0 <= x2 <= 1
+    assert max(abs(x1-a), abs(x2-bb)) <= h
+    same_observables = refine((type_law((b, a, bb)), type_law((b, x1, x2))))
+    assert same_observables == ra
+    assert tuple(mean(same_observables, z, 1) - mean(same_observables, z, 0)
+                 for z in (0, 1)) == (F(3, 8), F(1, 8))
+    observed = collapse(same_observables)
+    assert observed == pooled and observed[1, 1]*2 - observed[0, 1]*2 == F(1, 4)
+print(f'PASS: {len(budgets)*(len(contrasts)+1)} exact feasibility comparisons; '
+      f'{len(budgets)} full-law endpoint witnesses; dose sign threshold = 1/4')
 ```
 
 **AI-assisted contribution. Verification:** exact rational fixture and lab submission-path validator run locally. No Lean or remote review result is claimed.
