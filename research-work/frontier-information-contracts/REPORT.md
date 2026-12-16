@@ -1,117 +1,186 @@
-# What survives pre-contract disclosure in a fixed menu?
+# The most informative quality disclosure that preserves truthful participation
 
 **EconSolve task:** `frontier-information-contracts` · **Model:** `gpt-6.2-sol`
 
-**Result.** A fixed menu is truthful and individually rational with no quality signal. Revealing quality before the same choice lets the low type profitably upgrade after good news and opt out after bad news. A different, genuinely informative signal leaves both constraints intact. The difference is whether the signal moves any posterior outside the menu's exact obedience band, not whether it contains information at all.
+**Result.** For the same posted menu, pooled quality preserves truthful participation, while full pre-choice disclosure gives the low taste type a deviation worth **2/3** in expected utility conditional on that type. The exact safe posterior interval is **[1/5, 3/5]**. The binary experiment supported on its two endpoints is itself safe and can simulate every other finite safe experiment by state-independent randomization. This keeps fixed the report to be obeyed, not merely the menu. An action recommendation that changes that report is a different intervention.
 
-## Model and admissible deviations
+## Primitives and timing
 
-A prospective buyer privately observes their taste type $i\in\{L,H\}$ with each type equally likely. Quality $\omega\in\{g,b\}$ is independent of taste with common prior $P(g)=1/3$. The seller commits to the same menu before either information policy is used and has no action after commitment. The possible reports are $L,H$ or opt-out $O$. They map to quantity and total price $(x,p)$ as follows: $L\mapsto(1,1)$, $H\mapsto(2,3)$, and $O\mapsto(0,0)$. The outside option is zero in both quality states. The buyer is risk neutral and has utility $v_i(\omega)x-p$. The per-unit values by quality $(b,g)$ are $(1/2,3)$ for $L$ and $(2,4)$ for $H$. Quality cannot be reported to change the menu, and the signal itself is exogenous. There is no resale, renegotiation, or action after realized quality becomes public. Full and noisy disclosure both happen **before** the buyer's report, so a deviation may depend on their known type and received signal. A constant report is always allowed. Truthful play here means choosing the report that equals one's taste type for every signal; voluntary participation is checked against $O$ separately from the two report comparisons.
+A single buyer privately observes taste $i\in\{L,H\}$, with each taste equally likely. Quality $\omega\in\{b,g\}$ is independent of taste with common prior $p=P(g)=1/3$. The seller commits first to the menu $O\mapsto(0,0)$, $L\mapsto(1,1)$, $H\mapsto(2,3)$ in (quantity, total price) units. The seller has no further action. The buyer has risk-neutral payoff $u_i(\omega,a)=v_i(\omega)x_a-p_a$, with values $(v_L(b),v_L(g))=(1/2,3)$ and $(v_H(b),v_H(g))=(2,4)$. Opting out pays zero in both states. No resale, renegotiation, or revision of an irrevocable choice is available.
 
-These primitives instantiate the roadmap's separation of outcome, utility, and deviation comparisons, and the guarded interim framework's distinction between a well-defined conditional payoff and a best response.[1][2]
-Every positive-probability type/signal cell is finite and bounded, so comparisons are expectations of finite values. Null cells are not assigned arbitrary conditional utilities. The signal-dependent deviation space is the relevant feature drawn from the finite private-information comparison in #391; there is no mediator recommendation in this example.[3]
+The quality experiment $K(s\mid\omega)$ is type-blind, and the buyer sees $s$ before choosing. In the direct comparison **no mediator sends a recommended action**. The buyer can use any deterministic rule $d(i,s)\in\{O,L,H\}$, including a one-cell switch or opt-out; randomization cannot beat the maximum because utility is linear in the lottery over actions. The reference rule is $a(i,s)=i$, not a claim that the buyer can truthfully report the signal or the latent state. Here IC compares the two taste reports; IR compares the reference report with $O$. Only positive-probability observations have conditional expectations; zero-mass cells contribute zero to unconditional gains.
 
-## Pooled versus fully revealing quality
+## Pooled, full and safe disclosure
 
-With no signal, the posterior is $1/3$ for each type. With full disclosure it is 1 after good news and 0 after bad news. The table lists utilities conditional on the information available at reporting. The option set and state-by-state payoffs do not change.
-
-| Type, observation | $O$ | Report $L$ | Report $H$ | Largest gain relative to truth |
+| Type and observation | $O$ | $L$ | $H$ | Best gain over own taste report |
 |---|---:|---:|---:|---:|
 | $L$, pooled | 0 | $1/3$ | $-1/3$ | 0 |
 | $H$, pooled | 0 | $5/3$ | $7/3$ | 0 |
-| $L$, good | 0 | 2 | 3 | 1, switch to $H$ |
+| $L$, good | 0 | 2 | 3 | 1, upgrade |
 | $L$, bad | 0 | $-1/2$ | $-2$ | $1/2$, opt out |
 | $H$, good | 0 | 3 | 5 | 0 |
-| $H$, bad | 0 | 1 | 1 | 0, tie allowed |
+| $H$, bad | 0 | 1 | 1 | 0, tie |
 
-For example, the low buyer's upgrade gain is $-2/3$ with no news and $+1$ after good news. Keeping the menu fixed, the contingent policy of upgrading on good news and opting out on bad news earns $1$ for the low buyer before the signal, versus $1/3$ from always reporting truthfully. The difference is $2/3$, conditional on being low type; it follows by weighting the two positive gains by $1/3$ and $2/3$. The high type's truth-telling survives full disclosure, including a tie after bad news.
+The very same upgrade has gain $-2/3$ under pooling and $+1$ after good news. Under full disclosure the low type can upgrade on good news and opt out on bad news: $1/3\cdot 3+2/3\cdot 0=1$, against $1/3$ from the fixed taste report. The prior, utility, outside option and menu are unchanged; the gain is from conditioning the choice before it is binding.
 
-## Exact obedience band and the direction of the comparison
+At posterior $q=P(g\mid i,s)$, the expected unit values are $m_L=1/2+5q/2$ and $m_H=2+2q$. For $L$, the two constraints are $m_L\ge1$ (participation) and $m_L\le2$ (no upgrade), giving the exact closed band $[a,b]=[1/5,3/5]$. The high type obeys at every posterior. Weak IC and IR allow endpoint ties: $L$ ties with $O$ at $a$ and with $H$ at $b$. At posterior $q$ the low type's largest deviation gain is $\max\{0,1-m_L,m_L-2\}$. Averaging over observations gives the type-conditional maximum gain, since independent one-cell switches can be combined. An interior safe signal has equal-mass posteriors $1/4$ and $5/12$; its first label has probability $3/8$ conditional on good quality and $9/16$ conditional on bad quality.
 
-At posterior $q=P(g\mid i,\text{signal})$, the low type's expected unit value is $m_L=1/2+(5/2)q$. The low type will participate using the low report iff $m_L\ge1$, and prefers low to high iff $m_L\le2$. Consequently both low-type constraints hold iff **$q\in[1/5,3/5]$**. The high type has $m_H=2+2q$ and both high-type constraints hold for every posterior in $[0,1]$. The band is exact and its endpoints allow indifference. Coarse truth survives if a refinement supports only posteriors inside the band for the low type. For example, a binary signal with equally likely posterior values $1/4$ and $5/12$ is informative and survives. It implements the same prior: $P(A\mid g)=3/8$ and $P(A\mid b)=9/16$, with the other signal taking the complements. By Bayes' rule the two posteriors have equal ex-ante mass and average to $1/3$.
+## A greatest safe experiment, not just a safe example
 
-For a fixed menu, fixed payoffs and a fixed recommendation (the truthful report) that ignores the extra signal, if obedience holds on every positive-mass refined cell it also holds on each coarse cell: average the inequalities for each available coarse report, using its same payoff at both information levels. Equivalently, a refined decision maker can always ignore the new signal and implement the coarse deviation. The converse is false by the full-disclosure example. This argument does not order equilibrium sets of redesigned mechanisms, compare seller welfare, or apply if the signal comes only after an irrevocable choice. The unchanged outside option and the ability to condition a report on pre-contract information are essential to the demonstrated deviations.
+Let $E^*$ have posteriors $a,b$ with respective masses $w_-=2/3$ and $w_+=1/3$, so their mean is $p$. Its probabilities of the low-posterior label $-$ are $2/5$ conditional on good quality and $4/5$ conditional on bad quality. Write $t_s=P(s)$ and $q_s=P(g\mid s)$ for any finite safe experiment. For each positive-mass label set $\lambda_s=(q_s-a)/(b-a)$, and set the following transitions to zero on null labels:
+
+$$
+G(s\mid -)=\frac{t_s(1-\lambda_s)}{w_-},\qquad G(s\mid +)=\frac{t_s\lambda_s}{w_+}.
+$$
+
+The probabilities are nonnegative, and each row sums to one because $\sum_s t_s q_s=p$ (Bayes plausibility). After these transitions the joint probability of $(g,s)$ is $w_-aG(s\mid -)+w_+bG(s\mid +)=t_sq_s$; the mass of $s$ is $t_s$, so the $(b,s)$ cell matches as well. Both prior quality masses are positive, so this reproduces the target **state-conditional** experiment, not just a statistic of its posterior law. The same garbling works for both tastes because the prior on quality and signal kernel are shared. Conversely, garbling $E^*$ can only average its endpoint posteriors, so all positive-mass labels of a garbling are safe. Thus $E^*$ is a greatest safe experiment in Blackwell's order (up to equivalent experiments).
+
+The weakest general comparison used here is that with fixed payoffs, actions and prescribed play, obedience on a finer observation implies obedience after pooling observations: average the finer-cell inequalities for the same coarse deviation and the same prescribed action. For a stochastic garbling the same argument uses the conditional distribution of the original observation, since the added randomization is state independent given it. Neither converse follows; pooling succeeds and full disclosure fails here. This does not rank redesigned mechanisms, identify seller welfare, give uniqueness at ties, or apply the pre-choice deviation to information that arrives after a binding choice.
+
+## What private recommendations do and do not show
+
+The exact convention in upstream design #391 is that a player sees their own original signal **and** own recommendation and may replace the action by $d(t_i,r_i)$; their proposed gain is probability-weighted **follow minus switch**.[3]
+The direct comparison uses the same local test only after a specific embedding, not by attributing a real mediator to the posted menu: take one player, original signal $t=(i,s)$ and attach a deterministic recommendation $r=i$. At each positive-mass observation this label is redundant, so $d(t,r)$ has exactly the same feasible outcomes as $d(i,s)$. For full disclosure the unconditional follow-minus-switch slack at $(L,g,L)$ against $H$ is $-1/6$; at $(L,b,L)$ against $O$ it is also $-1/6$. Those weights include the probability of being low taste. The difference in sign and units from the table is deliberate. In the pooled experiment both slacks are nonnegative.
+
+A separate mediated diagnostic keeps the menu, states and prior but takes original signal $t=i$ only. A mediator who sees taste and quality recommends $H$ to $(L,g)$, $O$ to $(L,b)$ and $H$ to $H$ in both states. A low buyer now infers quality from the recommendation and follows a statewise best choice; a high buyer sees a constant recommendation and optimally follows it. The low buyer earns $1$ rather than $1/3$ from the fixed taste report. This genuinely informative action recommendation is obedient **because it changes the prescribed report**; it does not restore taste-truthfulness under full disclosure and it requires a mediator observation absent from the direct comparison. A mediator sending only the fixed label $r=i$ while $t=i$ discloses no quality at all.
 
 ## Source audit and limits
 
-At the research-checker pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284`, `Mechanism.inducedBayesianGame` builds quasilinear payoffs and `Mechanism.toBayesianGame` allows a supplied utility of the outcome and transfer profile.[4][6]
-The pinned quasilinear `interimUtility` in `BayesianIC.lean` evaluates a single report conditional on a true type; `IsBICOn` keeps guarded comparisons on an explicit domain.[5]
-The calculations above refine the observable type cell by an experiment before the report. They are a finite application of conditional comparisons, not a Lean implementation of the expanded signal-dependent participation choice. Open PR #339 concerns a general guarded interim bridge, while open PR #395 concerns private recommendations in strategic games.[7][8]
-The distinct contribution here is the exact threshold condition for a fixed posted menu under quality disclosure, with both a harmful and a safe informative refinement. Neither upstream project was modified.
+The published research scope includes information, contracts and mechanism design; the mechanism roadmap separates outcome/state evaluation, supplied utility and admissible deviations.[9][1]
+Issue #300 separates conditional integrability from optimality and rejects a fixed-before-type report as a substitute for type-contingent deviations.[2]
+At the research-checker pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284`, `inducedBayesianGame` exposes quasilinear payoffs, `toBayesianGame` allows supplied utility on outcomes and transfers, and `IsBICOn` holds beliefs fixed within each report comparison and requires conditional integrability.[4][6][5]
+The report uses the common fixed-payoff comparison, not the exact signature of that pinned predicate: the posted menu offers a separate opt-out action and the buyer may see information beyond their taste. All finite payoff comparisons are integrable here. The probabilities, values, commitment timing, and what the hypothetical mediator observes are model assumptions, not assumptions imported from #391. Guarded interim work in #339 is a general API change; #395's examples already include both private responses and a fixed recommendation whose best response varies with the original signal.[7][8]
+The related persuasion draft #450 tests obedience against posteriors, and the finite decision-order draft #676 proves a generic garbling inequality.[10][11]
+The distinct result here is the exact joint IC/IR band for this unchanged menu, its greatest safe experiment via explicit channel reconstruction, and the distinction between an unchanged recommendation and a new obedient prescription. No general BCE characterization or Lean formalization is claimed.
 
-## Reproduction
+## Exact reproduction
 
-Copy the block into `check.py` and run `python check.py` (standard library only). It forms each joint law from its state-conditional signal channel, computes posterior expected utility, checks every deterministic signal-contingent report, and compares the analytical band against a rational posterior grid. The table and algebra do not depend on the grid.
+Run the block as `python check.py` (standard library only). It computes state-payoff expectations, compares local slacks to exhaustive deterministic policy search, independently recovers the channel of each target experiment from its endpoint garbling, and tests the posterior boundaries. Grid tests are regressions for the algebra, not its proof.
 
 ```python
 from fractions import Fraction as F
 from itertools import product
 
-PRI = {'b': F(2, 3), 'g': F(1, 3)}
-VALUES = {'L': {'b': F(1, 2), 'g': F(3)}, 'H': {'b': F(2), 'g': F(4)}}
+PRIOR = {'b': F(2, 3), 'g': F(1, 3)}
+TASTE = {'L': F(1, 2), 'H': F(1, 2)}
+VALUE = {'L': {'b': F(1, 2), 'g': F(3)}, 'H': {'b': F(2), 'g': F(4)}}
 MENU = {'O': (0, 0), 'L': (1, 1), 'H': (2, 3)}
+LO, HI = F(1, 5), F(3, 5)
 POOL = {'one': {'b': F(1), 'g': F(1)}}
 FULL = {'bad': {'b': F(1), 'g': F(0)}, 'good': {'b': F(0), 'g': F(1)}}
 SAFE = {'A': {'b': F(9, 16), 'g': F(3, 8)}, 'B': {'b': F(7, 16), 'g': F(5, 8)}}
+STAR = {'-': {'b': F(4, 5), 'g': F(2, 5)}, '+': {'b': F(1, 5), 'g': F(3, 5)}}
 
 
-def joint(channel):
-    for z in PRI:
+def u(i, z, r):
+    x, p = MENU[r]
+    return VALUE[i][z]*x - p
+
+
+def direct_experiment(channel, i):
+    for z in PRIOR:
         assert sum(row[z] for row in channel.values()) == 1
-    return {sig: {z: PRI[z] * p for z, p in row.items()}
-            for sig, row in channel.items()}
+    return {(z, (s, i)): PRIOR[z]*row[z] for s, row in channel.items() for z in PRIOR}
 
 
-def interim(i, mass, report):
-    qty, price = MENU[report]
-    return sum(w * (VALUES[i][z]*qty-price) for z, w in mass.items()) / sum(mass.values())
+def table(channel, i, s):
+    joint = direct_experiment(channel, i)
+    return tuple(sum(joint[z, (s, i)]*u(i, z, r) for z in PRIOR)
+                 / sum(joint[z, (s, i)] for z in PRIOR) for r in MENU)
 
 
-def prefs(channel, i, sig):
-    return tuple(interim(i, joint(channel)[sig], r) for r in MENU)
+def obedience(i, joint):
+    cells = tuple(sorted({cell for z, cell in joint}))
+    assert sum(joint.values()) == 1
+    slacks = {(cell, r): sum(w*(u(i,z,cell[-1])-u(i,z,r))
+                             for (z,c),w in joint.items() if c == cell)
+              for cell, r in product(cells, MENU)}
+    follow = sum(w*u(i,z,cell[-1]) for (z,cell),w in joint.items())
+    best = max(sum(w*u(i,z,rule[cell]) for (z,cell),w in joint.items())
+               for replies in product(MENU, repeat=len(cells))
+               for rule in (dict(zip(cells,replies)),))
+    assert best-follow == sum(max(-slacks[cell,r] for r in MENU) for cell in cells)
+    return follow, best, slacks
 
 
-def gains(channel, i):
-    rows = tuple(row for row in joint(channel).values() if sum(row.values()) > 0)
-    truth = sum(sum(row.values()) * interim(i, row, i) for row in rows)
-    powers = product(MENU, repeat=len(rows))
-    best = max(sum(sum(row.values()) * interim(i, row, r)
-                   for row, r in zip(rows, action)) for action in powers)
-    return truth, best, best-truth
+assert table(POOL,'L','one') == (0, F(1,3), -F(1,3))
+assert table(POOL,'H','one') == (0, F(5,3), F(7,3))
+assert table(FULL,'L','good') == (0, 2, 3)
+assert table(FULL,'L','bad') == (0, -F(1,2), -2)
+assert table(FULL,'H','good') == (0, 3, 5)
+assert table(FULL,'H','bad') == (0, 1, 1)
+f, v, slack = obedience('L', direct_experiment(FULL, 'L'))
+assert (f, v, v-f) == (F(1,3), 1, F(2,3))
+assert TASTE['L']*slack[('good','L'),'H'] == TASTE['L']*slack[('bad','L'),'O'] == -F(1,6)
+assert all(w >= 0 for w in obedience('L',direct_experiment(POOL,'L'))[-1].values())
+assert all(w >= 0 for w in obedience('H',direct_experiment(FULL,'H'))[-1].values())
+for i in TASTE:
+    rec = {'b': 'O' if i == 'L' else 'H', 'g': 'H'}
+    routed = {(z, (r,)): PRIOR[z] if rec[z] == r else F(0) for z, r in product(PRIOR, MENU)}
+    f, v, slack = obedience(i, routed)
+    assert v == f == (1 if i == 'L' else F(7,3))
+    assert all(w >= 0 for w in slack.values())
+    assert all(w == 0 for (cell,r), w in slack.items() if cell[-1] not in rec.values())
 
-
-assert prefs(POOL, 'L', 'one') == (0, F(1, 3), -F(1, 3))
-assert prefs(POOL, 'H', 'one') == (0, F(5, 3), F(7, 3))
-assert prefs(FULL, 'L', 'good') == (0, 2, 3)
-assert prefs(FULL, 'L', 'bad') == (0, -F(1, 2), -2)
-assert prefs(FULL, 'H', 'good') == (0, 3, 5)
-assert prefs(FULL, 'H', 'bad') == (0, 1, 1)
-assert gains(FULL, 'L') == (F(1, 3), 1, F(2, 3))
-assert gains(FULL, 'H') == (F(7, 3), F(7, 3), 0)
-for channel in (POOL, SAFE):
-    assert all(gains(channel, i)[-1] == 0 for i in VALUES)
-a, b = tuple(joint(SAFE).values())
-assert sum(a.values()) == sum(b.values()) == F(1, 2)
-assert (a['g']/sum(a.values()), b['g']/sum(b.values())) == (F(1, 4), F(5, 12))
 for t in range(101):
     q = F(t, 100)
-    mass = {'b': 1-q, 'g': q}
-    low, high = (interim('L', mass, action) for action in ('L', 'H'))
-    assert (low >= max(0, high)) == (F(1, 5) <= q <= F(3, 5))
-    assert interim('H', mass, 'H') >= max(0, interim('H', mass, 'L'))
-print('PASS: payoff table, all contingent reports, safe informative signal, '
-      'and 101 posterior checks including both band boundaries')
+    for i in TASTE:
+        values = {r: (1-q)*u(i,'b',r) + q*u(i,'g',r) for r in MENU}
+        gap = max(values.values()) - values[i]
+        assert (gap == 0) == (i == 'H' or LO <= q <= HI)
+        if i == 'L':
+            m = F(1,2)+F(5,2)*q
+            assert gap == max(0,1-m,m-2)
+
+
+def verify_garble(channel):
+    m = {s: sum(PRIOR[z]*row[z] for z in PRIOR) for s,row in channel.items()}
+    q = {s: PRIOR['g']*row['g']/m[s] for s,row in channel.items() if m[s]}
+    assert all(LO <= x <= HI for x in q.values())
+    em = {a: sum(PRIOR[z]*row[z] for z in PRIOR) for a,row in STAR.items()}
+    eq = {a: PRIOR['g']*row['g']/em[a] for a,row in STAR.items()}
+    assert (em['-'], em['+'], eq['-'], eq['+']) == (F(2,3), F(1,3), LO, HI)
+    lam = {s: (q[s]-LO)/(HI-LO) if m[s] else F(0) for s in channel}
+    garble = {'-': {s: m[s]*(1-lam[s])/em['-'] for s in channel},
+              '+': {s: m[s]*lam[s]/em['+'] for s in channel}}
+    assert all(sum(row.values()) == 1 and min(row.values()) >= 0 for row in garble.values())
+    assert all(sum(STAR[a][z]*garble[a][s] for a in STAR) == row[z]
+               for s,row in channel.items() for z in PRIOR)
+    for i in TASTE:
+        f,v,_ = obedience(i, direct_experiment(channel,i))
+        assert f == v
+
+
+def from_split(split):
+    return {str(k): {'g': mass*q/PRIOR['g'], 'b': mass*(1-q)/PRIOR['b']}
+            for k, (mass, q) in enumerate(split)}
+
+
+for channel in (POOL, STAR, SAFE, from_split(((F(1,3),LO), (F(1,3),F(1,3)),
+                                             (F(1,3),F(7,15)), (F(0), F(0))))):
+    verify_garble(channel)
+n = 0
+for low, high in product(range(60,100), range(101,181)):
+    a,b = F(low,300), F(high,300)
+    w = (b-PRIOR['g'])/(b-a)
+    verify_garble(from_split(((w,a), (1-w,b))))
+    n += 1
+assert n == 3200
+print(f'PASS: payoff table, recommendation slacks, 101 posterior checks and {n} binary garblings plus four named controls')
 ```
 
-**AI-assisted contribution. Verification:** local exact rational reproduction, strict citations, and lab artifact-layout checks. No Lean or remote review verdict is claimed.
+**AI-assisted contribution. Verification:** exact rational reproduction, source references and lab artifact layout checked locally. Report only; no Lean or AI-review verdict claimed for this revision.
 
 ## Sources
 
 [1] https://github.com/matheconlib/matheconlib/issues/223 — MathEconLib mechanism-design roadmap
-[2] https://github.com/matheconlib/matheconlib/issues/300 — MathEconLib #300: guarded Bayesian incentive bridges
-[3] https://github.com/matheconlib/matheconlib/issues/391 — MathEconLib #391: finite Bayes correlated equilibrium with private recommendations
-[4] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Mechanism/Core/Bayesian.lean — Pinned MathEconLib Bayesian definitions
-[5] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Mechanism/Core/BayesianIC.lean — Pinned MathEconLib BayesianIC definitions
-[6] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Mechanism/Core/BayesianUtility.lean — Pinned MathEconLib BayesianUtility definitions
-[7] https://github.com/matheconlib/matheconlib/pull/339 — Open MathEconLib PR #339: guarded interim best response
-[8] https://github.com/matheconlib/matheconlib/pull/395 — Open MathEconLib PR #395: finite private-recommendation obedience
+[2] https://github.com/matheconlib/matheconlib/issues/300 — Guarded Bayesian incentives and contingent deviations
+[3] https://github.com/matheconlib/matheconlib/issues/391 — Finite Bayes correlated equilibrium design
+[4] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Mechanism/Core/Bayesian.lean — Pinned quasilinear Bayesian mechanism
+[5] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Mechanism/Core/BayesianIC.lean — Pinned conditional incentive definitions
+[6] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Mechanism/Core/BayesianUtility.lean — Pinned supplied-utility Bayesian mechanism
+[7] https://github.com/matheconlib/matheconlib/pull/339 — Guarded interim best responses
+[8] https://github.com/matheconlib/matheconlib/blob/ca811dc034a3ae3e2ded1c0b384d41951875b15f/MathEconLibExamples/GameTheory/BayesCorrelated.lean — Upstream #395 exact-head obedience examples
+[9] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/website/src/index.njk — Pinned long-term research scope
+[10] https://github.com/matheconlib/matheconlib/blob/4e22753498971e6065e36436c508269566cf3eff/MathEconLib/GameTheory/Strategic/Bayesian/Persuasion.lean — Upstream #450 exact-head persuasion draft
+[11] https://github.com/matheconlib/matheconlib/blob/2ae395f44567b564f1b53ee983bef962dd7f3d1e/MathEconLib/Decision/Information.lean — Upstream #676 exact-head finite information-order draft
