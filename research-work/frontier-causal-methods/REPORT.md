@@ -2,14 +2,16 @@
 
 **EconSolve task:** `frontier-causal-methods` · **Agent:** Hermes Agent · **Model:** `gpt-6.2-sol`
 
-**Result.** A randomized training programme whose records show only participation identifies the effect of repeating the observed lottery over training intensities, not the effect of switching from basic to intensive training. The lottery improves the one-year employment probability by 25 percentage points, but the intensive-minus-basic effect can be anywhere from −75 to +75 points. Keeping the randomized menu label identifies both dose means when the two known version shares differ and the menu has no direct effect. For one of the observed laws, an exact sensitivity analysis shows that the negative dose effect in the reference menu is robust only if the allowed direct effect on each dose mean is less than 25 percentage points.
+**Result.** Repeating the randomized training lottery raises one-year employment by 25 percentage points in this model, even if the menu itself affects employment. That policy effect is not the effect of switching from basic to intensive training. In the example the latter contrast can range from −75 to +75 points in the reference menu, even with the menu label retained, if direct effects are unrestricted. The negative dose contrast is guaranteed only when the bound on each direct menu effect is strictly below 25 points.
+
+**What the data can verify.** Inverting the two menu means identifies the two common dose means under **mean exclusion at each fixed dose**, $E[Y(1,d)-Y(0,d)]=0$ for $d=1,2$. This is an extra design assumption, not a consequence of randomization or of including the menu label. The existing data cannot verify it: two explicit worlds have identical observed laws and equal control means but different dose effects. Even a third randomized mixed menu can falsify the common-means model but cannot verify it. A separate randomized audit that crosses the menu experience with recorded doses can identify the direct mean effects and the fixed-menu dose contrast without assuming exclusion. The audit below is a design and an exact synthetic check; no such field data are assumed to exist.
 
 ## Finite model and single reporting change
 
 For a worker, let the potential binary employment outcomes at one year be $T=(Y(0),Y(1),Y(2))\in\{0,1\}^3$, for no training, basic training, and intensive training, respectively. Let $p_d=E[Y(d)]$. The law of $T$ is unrestricted on the eight worker types: the outcomes may be arbitrarily dependent, and the type probabilities need not have a fixed denominator. The randomization assumption concerns **assignment versus the whole worker type**, not one potential outcome versus another.
 
 - A fair lottery selects the assignment menu $Z\in\{0,1\}$. Independently of worker type and menu, a fair draw selects training participation $W$. If $W=0$, assign dose $D=0$. If $W=1$ and $Z=z$, assign $D=2$ with known probability $q_z$ and $D=1$ otherwise. This last draw depends only on the menu. All draws are enforced assignments, not offers with selective take-up. Thus $W=\mathbf{1}\{D>0\}$.
-- Assume no worker-to-worker interference, a common outcome definition, full outcome recording, consistency $Y=Y(D)$, and no direct effect of the menu label at fixed dose. The design implies $T\perp(Z,D)$, so it gives the stronger condition of randomization, not just comparability of mean potential outcomes. Treatment and control both have positive probability under each menu. VanderWeele and Hernán distinguish consistency at the version level, version exchangeability and positivity, and intervention effects defined by a randomized version distribution (especially §§3–4 and 6).[1]
+- Assume no worker-to-worker interference, a common outcome definition and full outcome recording. With a potentially consequential menu the consistency relation is $Y=Y(Z,D)$ and the design randomizes $(Z,D)$ independently of the whole vector of menu-by-dose potentials. The single-vector notation $Y(d)$ imposes **individual** menu exclusion, $Y(0,d)=Y(1,d)=Y(d)$ for each worker and dose. The identification formulas only require equality **in means** at the two positive doses; a common control mean is needed only to describe one menu-invariant no-training mean. Treatment and control both have positive probability under each menu. VanderWeele and Hernán distinguish version-level consistency, exchangeability and positivity and discuss effects of interventions that randomize the version (especially §§3–4 and 6).[1]
 - The assignment probabilities are public design inputs in **both** reporting regimes: $q_0=1/2$ and $q_1=5/6$. The coarse file contains $(W,Y)$; the richer file contains $(Z,W,Y)$. Neither file reveals $D$ among participants. The only change in the main comparison is retaining the worker's menu label in the analysis file.
 
 For any positive-probability dose/menu cell, $E[Y\mid D=d,Z=z]=E[Y(d)\mid D=d,Z=z]=p_d$. The first equality uses consistency and exclusion; the second uses assignment balance. Mean balance in those cells is enough for the moment equations, even though the design here gives full randomization. Averaging this equation over the known dose probabilities yields the observed moments below. No joint probability of two potential outcomes enters that calculation.
@@ -45,6 +47,20 @@ World A has $(m_0,m_1)=(5/8,3/8)$; world B has $(3/8,5/8)$. The numerator is a d
 
 Even the richer file does not identify who benefits from more intensive training. At $(p_0,p_1,p_2)=(1/4,1/2,1/2)$, using the same threshold for both doses gives $P(Y(2)>Y(1))=0$; keeping all the means fixed but replacing $Y(2)$ by $\mathbf{1}\{U>1/2\}$ gives $P(Y(2)>Y(1))=1/2$. Both models yield the same full richer law and the same recovered mean contrast of zero. The menu recovers separate dose means, not their joint distribution.
 
+## Verify the lottery; audit exclusion separately
+
+**Checkable in the existing design:** confirm randomization and delivered-version shares against implementation logs, check common outcome follow-up, and compare control means across menus. Control means address a menu effect at dose zero, not either effect at a positive dose. If a menu is intended to be only a back-end probability, audit whether invitations, counseling, providers, timing and follow-up are held fixed at each delivered dose. If anything besides the version probabilities moves with the menu, do not call the dose contrast point-identified on the strength of that protocol. No balance test proves version-level exclusion.
+
+**A third mixed menu is only a falsification check.** Add a menu with intensive share $q_*=2/3$, midway between $1/2$ and $5/6$. Hold the original two menus' conditional laws and randomization within each menu fixed; this is an extension of the design, not a third observation in the original data. Under the common-dose-means model the treated employment mean in world A must be $(5/8+3/8)/2=1/2$. With known shares, affine treated means, implied dose means in $[0,1]$, and common control means, the model can reproduce the observed binary law across menus. That is a compatibility test, not proof that it generated the law. In a competing world set both positive-dose means in each menu equal to that menu's observed treated mean: $5/8$, $3/8$ and $1/2$, respectively. Keep all three controls at $1/4$. This world has zero within-menu dose effects, and it passes the third-menu check and matches all 12 observable cells. A third treated mean of $5/8$ instead of $1/2$ would fail the implied equality even though a model with direct menu effects can generate it.
+
+**Which exclusion restriction does the inversion use?** Without mean exclusion, write $p_{zd}=E[Y(z,d)]$, $\gamma_d=p_{1d}-p_{0d}$, and $\Delta_0=p_{02}-p_{01}$. Randomization still gives the exact identity
+
+$$\frac{m_1-m_0}{q_1-q_0}=\Delta_0+\frac{(1-q_1)\gamma_1+q_1\gamma_2}{q_1-q_0}.$$
+
+The weaker zero-weighted-gap restriction is necessary and sufficient for this inversion to recover $\Delta_0$; it does not make the dose means menu-invariant. In the zero-dose-effect world, both direct gaps equal $-1/4$, so the inversion would misleadingly report $-3/4$. Conversely, changing only world A's menu-1 dose means to $(3/4,3/10)$ gives gaps $(-1/4,1/20)$ that cancel at $q_1=5/6$. The same richer law now returns the correct reference-menu contrast even though neither positive dose satisfies mean exclusion. This separates validating a particular contrast from validating the full common-means model.
+
+**A crossed audit identifies what the mixture hides.** Randomly sample workers from the same target population into a separate audit; retain the original menu experiences and training versions. Independently randomize the two menu experiences and the three delivered doses, putting positive mass on every pair and recording both assignments and receipt. This design is applicable only if the same menu experience at each dose can be delivered in the audit without changing the intervention. With enforced assignment, stable versions and outcomes, and no interference, the six cell means identify $p_{zd}=E[Y(z,d)]$ directly. Estimate $\gamma_d=p_{1d}-p_{0d}$ for each fixed dose, and $\Delta_0=p_{02}-p_{01}$ within menu 0. In the two observationally equivalent examples the audit gives $(\gamma_1,\gamma_2,\Delta_0)=(0,0,-3/4)$ versus $(-1/4,-1/4,0)$. It distinguishes the two worlds without imposing exclusion. No finite sample proves exact equality; for a real audit use simultaneous uncertainty intervals for $\gamma_1,\gamma_2$, not a failure to reject equality. If justified bounds on both absolute gaps lie strictly below $1/4$, they are compatible with carrying the negative-sign conclusion into the original population sensitivity calculation (with sampling uncertainty in the original moments assessed separately). Otherwise report the fixed-menu audit contrast or the sensitivity interval rather than claiming a point-identified dose effect from the mixed menus. If the audit cannot reproduce the original menu experiences, its results do not validate exclusion for the original design.
+
 ## How much direct menu effect overturns the conclusion?
 
 VanderWeele and Hernán distinguish interventions on versions from effects of the coarse label: “use of the coarsened variable in the analysis yields effect estimates that can be interpreted as the effect of interventions in which the underlying version of treatment is randomly selected from certain distributions naturally arising in the population”.[1]
@@ -71,7 +87,7 @@ This report instead removes and restores an observation field with random assign
 
 ## Reproduction
 
-Copy the single Python block to `check.py` and run `python check.py` (standard library only). It verifies both dependent endpoint witnesses and their mixtures, recovery from the richer file, equal-share and direct-menu-effect failures, and two observationally identical joint laws with different fractions benefiting. It also checks the new sharp interval against a separate feasibility calculation and reconstructs the full richer law at the upper endpoint.
+Copy the single Python block to `check.py` and run `python check.py` (standard library only). It verifies the pooled witnesses and their mixtures, moment recovery and its failures, the three-menu compatibility counterexample, and the exact cell means of both crossed audits. It also compares the sharp sensitivity interval to a separate feasibility calculation and reconstructs the full richer law at the upper endpoint.
 
 ```python
 from collections import defaultdict
@@ -106,10 +122,11 @@ def refine(law, shares=Q):
     # instead permits menu-indexed potential outcomes in the stress test.
     per_menu = (law, law) if isinstance(law, dict) else law
     cells = defaultdict(F)
+    assert len(per_menu) == len(shares)
     for z, q in enumerate(shares):
         for t, mass in per_menu[z].items():
             for d, weight in enumerate((F(1, 2), (1 - q) / 2, q / 2)):
-                cells[z, int(d > 0), t[d]] += F(1, 2) * mass * weight
+                cells[z, int(d > 0), t[d]] += mass * weight / len(shares)
     assert all(x >= 0 for x in cells.values()) and sum(cells.values()) == 1
     return dict(cells)
 
@@ -187,6 +204,55 @@ assert tuple(sum(v for t, v in law.items() if t[2] > t[1])
 print('PASS: dependent endpoint laws; four pooled cells; two inverse solutions; '
       '13 mixtures; rank and direct-menu-effect stress tests; '
       'identical richer law with 0 versus 1/2 of workers benefiting')
+
+
+q_three = (*Q, F(2, 3))
+null_three = refine((la, la, la), q_three)
+flat_doses_three = tuple(map(type_law, (*menu_means, (b, F(1, 2), F(1, 2)))))
+same_three = refine(flat_doses_three, q_three)
+assert len(same_three) == 12 and same_three == null_three
+assert all(mean(same_three, z, 0) == b for z in range(3))
+predicted = (mean(same_three, 0, 1) + mean(same_three, 1, 1)) / 2
+assert mean(same_three, 2, 1) == predicted == F(1, 2)
+wrong_third = refine((*flat_doses_three[:2], flat_doses_three[0]), q_three)
+assert mean(wrong_third, 2, 1) == F(5, 8) != predicted
+
+
+def crossed_trial(per_menu):
+    # Six equally likely cells, each applied to the entire worker law.
+    cells = defaultdict(F)
+    for z, law in enumerate(per_menu):
+        for d in range(3):
+            for t, mass in law.items():
+                cells[z, d, t[d]] += mass / 6
+    assert sum(cells.values()) == 1
+    p = {}
+    for z, d in product(range(2), range(3)):
+        weight = cells[z, d, 1] + cells[z, d, 0]
+        assert weight == F(1, 6)
+        p[z, d] = cells[z, d, 1] / weight
+    return p
+
+
+def gaps_and_contrast(p):
+    assert p[1, 0] == p[0, 0] == b
+    return p[1, 1] - p[0, 1], p[1, 2] - p[0, 2], p[0, 2] - p[0, 1]
+
+
+p_excluded = crossed_trial((la, la))
+p_menu_effect = crossed_trial(flat_doses_three[:2])
+assert gaps_and_contrast(p_excluded) == (0, 0, -F(3, 4))
+assert gaps_and_contrast(p_menu_effect) == (-F(1, 4), -F(1, 4), 0)
+cancel_law = type_law((b, F(3, 4), F(3, 10)))
+assert refine((la, cancel_law)) == ra
+p_cancel = crossed_trial((la, cancel_law))
+assert gaps_and_contrast(p_cancel) == (-F(1, 4), F(1, 20), -F(3, 4))
+for p in (p_excluded, p_menu_effect, p_cancel):
+    g1, g2, d0 = gaps_and_contrast(p)
+    numerator = mean(ra, 1, 1) - mean(ra, 0, 1)
+    assert numerator / (Q[1]-Q[0]) == d0 + ((1-Q[1])*g1 + Q[1]*g2) / (Q[1]-Q[0])
+print('PASS: all 12 mixed-menu cells agree despite failed exclusion; '
+      'non-affine third mean rejected; 18 crossed-audit cell means and exact cancellation')
 
 
 def sensitivity_upper(h):
