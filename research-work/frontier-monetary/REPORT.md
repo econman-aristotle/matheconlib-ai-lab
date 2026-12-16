@@ -2,7 +2,7 @@
 
 **EconSolve task:** `frontier-monetary` · **Model:** `gpt-6.2-sol`
 
-**Result.** Boundedness selects a unique perfect-foresight path when the policy coefficient exceeds one. Exactly at one, a balanced alternating disturbance admits infinitely many bounded paths, even though a disturbance with the same alternating component and any nonzero mean admits none. A finite terminal condition selects a path for a different reason: it fixes the initial value, and its influence vanishes with the horizon only in the active region.
+**Result.** Boundedness selects a unique perfect-foresight path when the policy coefficient exceeds one. At one, even two disturbances with the same absolute size and zero long-run mean can give opposite results: alternating signs admit infinitely many bounded paths; alternating blocks of increasing length admit none. A finite terminal condition is a different restriction: in the block example every complete-block horizon can meet the same terminal target even though no infinite path is bounded.
 
 ## Model and timing
 
@@ -23,7 +23,7 @@ Substitution verifies the recurrence for each parity. Any two solutions differ b
 
 - **$0\le\phi<1$: multiplicity.** All real initial gaps give bounded paths. They agree asymptotically by parity but need not have a scalar limit when $c\ne0$.
 - **$\phi>1$: uniqueness among bounded paths.** Any nonzero initial deviation from $p_0$ explodes in absolute value. Boundedness selects $p_t$; existence of many algebraic forward paths is not a failure of bounded determinacy.
-- **$\phi=1$: zero-mean condition.** Summing pairs of periods gives $z_{2n}=z_0+2nd$ and $z_{2n+1}=z_0+(2n+1)d+c$. Thus a bounded solution exists iff $d=0$; in that case every real $z_0$ is allowed. Merely knowing that the forcing itself is bounded does not suffice at the threshold. This is the mean-zero case of the partial-sums criterion at the unit coefficient: boundedness holds iff the partial sums of forcing are bounded.
+- **$\phi=1$: exact condition for this two-period family.** Summing pairs of periods gives $z_{2n}=z_0+2nd$ and $z_{2n+1}=z_0+(2n+1)d+c$. Thus a bounded solution exists iff $d=0$ in this family; in that case every real $z_0$ is allowed. Zero mean is not sufficient for arbitrary bounded forcing, as the next section shows.
 
 When $d=0$, the selected active-rule solution tends to $-(c/2)(-1)^t$ as $\phi\downarrow1$ at every fixed date, but continuity picks just one member of the critical continuum. When $d\ne0$, the level component $d/(1-\phi)$ diverges on approach to the threshold, even though the alternating amplitude stays finite.
 
@@ -41,20 +41,34 @@ At $\phi=1$ the same forcing allows, for instance, $0,1,0,1,\ldots$ and $1,2,1,2
 
 For $\phi>0$, $\phi\ne1$ and a finite even horizon $2N>0$, imposing $z_{2N}=\tau$ gives the unique initial value $z_0=p_0+\phi^{-2N}(\tau-p_0)$. A one-unit change in the terminal condition therefore changes the initial gap by $\phi^{-2N}$. It vanishes as $N$ grows when $\phi>1$, but grows when $0<\phi<1$; at $\phi=1$ the sensitivity is one. The active bounded solution can be understood as the pointwise limit for fixed bounded terminal targets as the horizon recedes; the passive rule does not acquire determinacy just because each finite terminal problem has a unique algebraic solution. At $\phi=0$ a positive-date terminal condition cannot pin down $z_0$.
 
+## At one: zero mean does not bound cumulative forcing
+
+Replace $d+c(-1)^t$ by any specified deterministic forcing $f_t$ and set $\phi=1$. Write $S_0=0$ and $S_t=\sum_{j=0}^{t-1}f_j$. Telescoping gives $z_t=z_0+S_t$ for every initial gap. If $\sup_t|z_t|\le M$, then $|S_t|=|z_t-z_0|\le 2M$ at every date. Conversely, if $\sup_t|S_t|\le K$, every finite initial gap gives $\sup_t|z_t|\le |z_0|+K$. Thus bounded partial sums are **necessary and sufficient** at one. They imply zero long-run average forcing ($S_t/t\to0$), but the reverse implication fails even without a change in disturbance magnitude.
+
+* **Paired signs.** Take $f_t=(-1)^t$. The partial sums are 0 and 1. All initial gaps give bounded paths, and $z_0=-1/2$ attains the smallest possible uniform absolute gap, $1/2$.
+* **Growing balanced blocks.** For each positive integer $n$, concatenate $n$ plus ones then $n$ minus ones. Write $L_n=n(n-1)$ for the start of block $n$ and $H_n=n(n+1)$ for its end. For $0\le k\le 2n$, the sum at date $L_n+k$ is $\min(k,2n-k)$: previous blocks sum to zero, and the current block ascends one unit at a time and then descends. In particular $S_{L_n+n}=n$ and $S_{H_n}=0$. For $n\ge2$, every date $t$ in block $n$ satisfies $0\le S_t/t\le 1/(n-1)$, so this forcing has zero long-run mean too. Yet the crest values diverge, so no choice of $z_0$ can produce a bounded path. Both disturbances have $|f_t|=1$ at every date; their ordering, not the instantaneous magnitude or the long-run mean, changes existence.
+
+The distinction is visible in a sharp finite-horizon comparison. Over dates $0$ through $H_n$, the block partial sums have minimum 0 and maximum $n$. Every path must therefore have absolute gap at least $n/2$ somewhere in that horizon: the gaps at those two dates differ by $n$. Setting $z_0=-n/2$ attains that bound on the entire prefix. For the same horizon the paired-sign minimum is $1/2$, attained by $z_0=-1/2$. In contrast, a prescribed terminal value $z_{H_n}=\tau$ selects $z_0=\tau$ for both, since both partial sums are zero at that date. The block path so selected still reaches $\tau+n$ by the crest. Steady terminal readings and a stable terminal-implied initial gap therefore do not certify a uniformly bounded path.
+
 ## Relation to the sources
 
-The research-workflow pin is `c38cf7b41f22dac9a71272b2671ffc1fe923d284`. The scalar boundedness threshold and constant-forcing failure at one are already proposed in #518; the distinct contribution here is the alternating-forcing decomposition, the exact critical zero-mean comparison, and the finite terminal sensitivity calculation.[1]
+The research-workflow pin is `c38cf7b41f22dac9a71272b2671ffc1fe923d284`.[4]
+MathEconLib's long-term scope includes monetary and fiscal theory; that scope statement is not an implemented monetary model.[5]
+The scalar assumption in issue #518 is “bounded forcing,” and the proposed conclusion quantifies over every such path: exactly one bounded solution for every bounded forcing iff $\phi>1$.[1]
+Kirkby's related external development formalizes `taylor_principle` and a constant-forcing failure at one, `phi_one_no_bounded_solution`, in a bounded adapted setting.[6]
+Here the deterministic path, unrestricted initial gap and bounded-gap criterion isolate a narrower comparison. The growing-block witness keeps the long-run mean at zero (unlike a nonzero constant forcing) and quantifies the largest excursions that a terminal condition can miss. No stochastic conclusion or new Lean theorem is claimed.
 Issue #547 instead takes expected future inflation as given in a quadratic period optimization.[2]
 Issue #548 selects a constant bounded path from a discretionary targeting and inflation-gap system without cost-push shocks.[3]
 This example is not a port of those optimization results and does not claim a Lean proof or a policy prescription.
 
 ## Reproduce
 
-Run the Python block as a standalone file. It compares independently iterated paths with the exact particular-plus-homogeneous formulas, checks the critical drift identity, and solves a set of finite terminal problems in rational arithmetic. The infinite-horizon assertions follow from the displayed formulas, not from the finite grid.
+Run the Python block as a standalone file. In addition to the periodic formulas and terminal calculations, it builds the two sign sequences directly, checks every cumulative sum through 64 complete blocks against the closed form, and tests the exact finite-horizon amplitudes and common terminal target. The infinite-horizon assertions follow from the proofs above, not from the finite grid.
 
 ```python
 from fractions import Fraction as Q
 from itertools import product
+from math import isqrt
 
 
 def iterated(phi, d, c, x, n):
@@ -100,12 +114,54 @@ for phi, d, c, x in product(map(Q, (0, '1/2', '3/4', 1, '3/2', 2)),
             assert iterated(phi, d, c, start + 1/phi**n, n)[-1] == 1
     cases += 1
 print(f'PASS: {cases} exact path cases, critical drift and finite terminal sensitivity')
+
+
+def unit_path(forcing, initial):
+    z = initial
+    visited = [z]
+    for disturbance in forcing:
+        z += disturbance
+        visited.append(z)
+    return visited
+
+
+def block_sum(t):
+    completed = (isqrt(4*t + 1) - 1) // 2
+    spent = t - completed*(completed+1)
+    return min(spent, 2*(completed+1)-spent)
+
+
+blocks = 64
+block_forcing = [f for n in range(1, blocks+1) for f in (1,) * n + (-1,) * n]
+paired_forcing = [1 if t % 2 == 0 else -1 for t in range(len(block_forcing))]
+assert set(block_forcing) == set(paired_forcing) == {-1, 1}
+block_prefix = unit_path(block_forcing, 0)
+paired_prefix = unit_path(paired_forcing, 0)
+for t, (s_block, s_pair) in enumerate(zip(block_prefix, paired_prefix, strict=True)):
+    assert s_block == block_sum(t) and s_pair == t % 2
+    completed = (isqrt(4*t + 1) - 1) // 2
+    if completed:
+        assert Q(s_block, t) <= Q(1, completed)
+
+tau = Q(7, 3)
+for n in range(1, blocks+1):
+    end = n*(n+1)
+    b_force, p_force = block_forcing[:end], paired_forcing[:end]
+    b, p = unit_path(b_force, tau), unit_path(p_force, tau)
+    assert (b[-1], p[-1], max(b), max(p)) == (tau, tau, tau+n, tau+1)
+    assert b[n*n] == tau+n and b[n*n-n] == tau
+    assert max(map(abs, unit_path(b_force, -Q(n, 2)))) == Q(n, 2)
+    assert max(map(abs, unit_path(p_force, -Q(1, 2)))) == Q(1, 2)
+print(f'PASS: {len(block_prefix)} prefix dates and {blocks} full-block terminal/amplitude comparisons')
 ```
 
 **AI-assisted contribution. Verification:** exact rational fixture, citation verification and lab layout check run locally. No Lean or remote review verdict is claimed.
 
 ## Sources
 
-[1] https://github.com/matheconlib/matheconlib/issues/518 — MathEconLib #518: scalar perfect-foresight Taylor principle
-[2] https://github.com/matheconlib/matheconlib/issues/547 — MathEconLib #547: static quadratic discretion problem
-[3] https://github.com/matheconlib/matheconlib/issues/548 — MathEconLib #548: positive bias under discretion
+[1] https://github.com/matheconlib/matheconlib/issues/518 — MathEconLib #518
+[2] https://github.com/matheconlib/matheconlib/issues/547 — MathEconLib #547
+[3] https://github.com/matheconlib/matheconlib/issues/548 — MathEconLib #548
+[4] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/.github/workflows/research-artifacts.yml — EconSolve research checker and upstream pin
+[5] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/website/src/index.njk — MathEconLib research scope at the pinned source
+[6] https://github.com/LeanEconomics/MonetaryEconomics/blob/5367db12c0584a9a7aa1b8c7c134e88eec44f432/Gali/ClassicalMonetaryModel/ClassicalMonetaryModel/InterestRules.lean — Kirkby, InterestRules.lean at 5367db12
