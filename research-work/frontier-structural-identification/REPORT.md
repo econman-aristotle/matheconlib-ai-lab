@@ -2,7 +2,7 @@
 
 **EconSolve task:** `frontier-structural-identification` · **Model:** `gpt-6.2-sol`
 
-**Result.** Three joint-price states identify the row sums of inverse demand, not its cross coefficient. A one-good price cut, with stable tastes, identifies the cross coefficient from **good 2 demand alone**, even when good 1 demand hits zero. The extra observation can test the unit curvature floor rather than assuming it. In the exact corner example, good 2 demand of $19/4$ rejects the unit floor unless the new-state taste intercepts are allowed to move by at least $7/4$ in the price units. The original three states do not identify that tolerance or the floor.
+**Result.** The full original price–quantity law identifies inverse demand’s row sums, not its cross coefficient $b$. Under weak substitutes and strict concavity, the data allow $0\le b<6/5$. Imposing the unit floor reduces this to $0\le b\le2/3$, with an attained boundary at $2/3$. An opposite-direction price change from $(4,5)$ to $(2,6)$ tests the floor without imposing it: good 1 demand is at most $4$ exactly when the floor holds. A separate one-good price cut identifies $b$ even when good 1 demand is zero; together the probes can disagree in a way no stable model in this family can explain.
 
 ## Structural demand and the observed market
 
@@ -34,7 +34,7 @@ The determinant is $6-5b$, so positive definiteness holds exactly when $b<6/5$ (
 Now add two explicit restrictions, not claimed to follow from the data:
 
 1. **Weak substitutes:** $\partial q_1/\partial p_2\ge0$ in the interior. Since $q=H^{-1}(a-p)$, this derivative equals $b/(6-5b)$, so $b\ge0$.
-2. **Curvature floor:** $H\succeq I$ in these fixed quantity and numeraire units. This requires that the utility loss in any quantity direction have quadratic curvature at least one. The matrix $H-I$ has diagonal $(1-b,2-b)$ and determinant $2-3b$, so the restriction is equivalent to $b\le2/3$. The floor is a model sensitivity assumption, not an estimate or a scale-free implication of demand theory.
+2. **Curvature floor:** $H\succeq I$ in these fixed quantity and numeraire units. This requires that the utility loss in any quantity direction have quadratic curvature at least one. The matrix $H-I$ has diagonal $(1-b,2-b)$ and determinant $2-3b$, so the restriction is equivalent to $b\le2/3$. The floor is required for this restricted set, not for rationalizing the original law. The directional certificate below proves both sides of the cutoff.
 
 The remaining set is **exactly** $b\in[0,2/3]$, with intercepts and diagonals determined by $b$. Every such point has a strictly positive definite $H$ and matches all three states, so no hidden corner or invalid inverse is admitted. The lower endpoint is the diagonal model. The upper endpoint is
 
@@ -42,7 +42,21 @@ $$a=(26/3,40/3)^\top,\qquad H=\begin{pmatrix}4/3&2/3\\2/3&7/3\end{pmatrix}.$$
 
 At this endpoint $H-I$ is positive semidefinite and singular, while $\det H=8/3>0$, so the constrained boundary is attained by a valid strictly concave demand model. The original $b=1$ witness is excluded by the new floor, not by the original data.
 
-## What a relative-price experiment would reveal
+## Why the unit floor cuts at 2/3, and how to test it
+
+**What is necessary for what?** The unit floor is necessary and sufficient for membership in the *floor-restricted* compatible set, together with weak substitutes. It is not necessary for rationalizing the original data or for strict concavity. For example, $b=1$ strictly rationalizes the same full law but violates the floor; $b=2/3$ is feasible for the floor and exactly at its boundary. Neither the original joint-price moments nor the cited quadratic demand specification tells us to set this numerical floor equal to one.[6]
+
+A certificate shows exactly which direction distinguishes the two claims. With $v=(1,2)^\top$ and $w=(1,-1)^\top$,
+
+$$ H(b)-I = \tfrac13 vv^\top + (\tfrac23-b)ww^\top. $$
+
+For $b\le2/3$ this is a sum of positive semidefinite terms. For $b>2/3$, take $d=(2,-1)^\top$: $v^\top d=0$, $w^\top d=3$, and $d^\top(H-I)d=9(2/3-b)<0$. At $b=1$ the latter expression is $-3$, though $d^\top H d=2>0$. At $b=2/3$, $H d=d$ and $\det H=8/3$. This gives a positive-side certificate, an exact boundary parameter and a violating direction without changing the observed law.
+
+**A second price experiment, chosen using that boundary direction.** Change baseline prices by $-d$: cut the first price from $4$ to $2$ and raise the second from $5$ to $6$. Under the same fixed quadratic utility, weak substitutes, stable tastes and slack numeraire, but **without assuming the floor**, the boundary predicts $q=\bar q+d=(4,2)$. At these prices the interior solution is $((18-11b)/(6-5b),(16-16b)/(6-5b))$ for $0\le b\le1$. Above $1$, the constrained optimum is $((6+b)/(2-b),0)$: the second good's first-order residual is $(16-16b)/(2-b)<0$. Both formulas give $(7,0)$ at $b=1$. The first coordinate is strictly increasing on each branch, with derivatives $24/(6-5b)^2$ and $8/(2-b)^2$ and range $[3,9)$. Thus, observing only first-good demand, the floor holds **if and only if** it is at most $4$, conditional on the maintained demand model and a feasible observation. The observation $7$ therefore rejects the floor and corresponds to $b=1$, not to a loss of strict concavity.
+
+**A joint specification check.** If both price experiments are feasible for the same consumer with stable tastes, each must imply the same $b$. For example, first-good demand $7$ after the opposite price moves requires $b=1$ and thus second-good demand $4$ after the one-good cut to $(4,4)$. A recorded $7/2$ in the latter experiment is feasible on its own (it implies $b=2/3$), but the pair is impossible under the common model, even with the floor removed. Such a discrepancy rejects a joint maintained restriction; it does not by itself tell whether tastes shifted, the quadratic form failed, or measurements were wrong. Both probes are synthetic observable restrictions, not evidence that the real-world interventions were exogenous or that the floor holds in any actual market.
+
+## What a one-good price cut would reveal
 
 Starting at $\bar p$, cut only good 2's price by one, to $(4,4)$. Provided the optimum is interior, the implied demand is
 
@@ -88,11 +102,12 @@ The research checker pins MathEconLib at `c38cf7b41f22dac9a71272b2671ffc1fe923d2
 Issues #311 and #400 and open PR #419 address that scalar model and admissible sets of exclusion violations.[1][2][3]
 EconSolve PR #27 varies scalar exclusion and the first stage.[5]
 PR #15 separates a bounded scalar price channel from the total effect of adoption.[7]
+The related backlog issue #712 proposes sampling theory for scalar plug-in first-stage and reduced-form contrasts, rather than identification from two controlled relative-price probes.[8]
 The original three states in this report have no omitted residual: price support leaves a direction in a symmetric two-good demand system unobserved. The taste-drift exercise is about compatibility at a supplied off-support quantity and its corner inequalities, not a scalar IV estimand or a bound on a group-mean residual. None of the cited sources asserts the example's chosen floor. No Lean formalization, general demand-system estimator, or upstream change is claimed.
 
 ## Exact reproduction
 
-Copy this block to `check.py` and run `python check.py`. It tests the observed moments, equivalent models, and unit-floor result; it then checks the floor formula by shifted principal minors and the counterfactual by enumerating all four possible sets of positive goods with exact fractions. The added checks invert good 2 demand on both sides of the corner and test the drift restrictions against the supplied quantities' optimality conditions. The analytic argument establishes sharpness over the reals; the finite tests are regression checks.
+Copy this block to `check.py` and run `python check.py`. It tests the observed moments, equivalent models, and unit-floor result; it then checks the floor formula by shifted principal minors and the counterfactual by enumerating all four possible sets of positive goods with exact fractions. The added checks invert good 2 demand on both sides of the corner and test the drift restrictions against the supplied quantities' optimality conditions. The opposite-price checks also compare the two probes and use an entrywise matrix calculation to check the directional certificate. The analytic argument establishes sharpness over the reals; the finite tests are regression checks.
 
 ```python
 from fractions import Fraction as F
@@ -274,9 +289,39 @@ for b in probe_bs:
 a,H = params(F(2,3))
 assert positive_set_optimum((a[0]-F(3,2),a[1]+F(7,4)),H,(4,4)) == observed
 print(f'PASS: {drift_cases} exact taste-drift compatibility checks, sharp floor-rescue threshold 7/4')
+
+# Independent active-set demand and matrix arithmetic for the opposite-price probe.
+d = (2,-1)
+last_x = None
+for b in probe_bs:
+    a,H = params(b)
+    p_shift = (2,6)
+    x,y = positive_set_optimum(a,H,p_shift)
+    interior = ((18-11*b)/(6-5*b),(16-16*b)/(6-5*b))
+    corner = ((6+b)/(2-b),F(0))
+    assert (x,y) == (interior if b <= 1 else corner)
+    assert 3 <= x < 9 and (last_x is None or last_x < x)
+    last_x = x
+    assert (y == 0) == (b >= 1)
+    assert ((6*x-18)/(5*x-11) if x <= 7 else (2*x-6)/(x+1)) == b
+    shift = tuple(tuple(h-int(i==j) for j,h in enumerate(row)) for i,row in enumerate(H))
+    gram = tuple(tuple(F(vj*vi,3)+(F(2,3)-b)*wj*wi
+                       for vj,wj in zip((1,2),(1,-1)))
+                 for vi,wi in zip((1,2),(1,-1)))
+    assert shift == gram
+    assert dot(d,mul(shift,d)) == 9*(F(2,3)-b)
+    assert (min(shift[0][0],shift[1][1],determinant(shift)) >= 0) == (x <= 4)
+    z = positive_set_optimum(a,H,(4,4))[1]
+    assert z_inverse(z) == b
+assert positive_set_optimum(*params(F(2,3)),(2,6)) == (4,2)
+assert positive_set_optimum(*params(F(1)),(2,6)) == (7,0)
+assert positive_set_optimum(*params(F(1)),(4,4))[1] == 4
+assert positive_set_optimum(*params(F(2,3)),(4,4))[1] == F(7,2)
+assert (6*7-F(18))/(5*7-11) == 1 != z_inverse(F(7,2))
+print(f'PASS: {len(probe_bs)} exact opposite-price, directional curvature and cross-probe checks')
 ```
 
-**AI-assisted contribution. Verification:** exact rational fixture, citation verification, and lab layout validation run locally. No Lean or remote review verdict is claimed.
+**AI-assisted contribution. Verification:** exact active-set, curvature, cross-probe and taste-drift fixture, citation verification, and lab layout validation run locally. No Lean or remote review verdict is claimed.
 
 ## Sources
 
@@ -287,3 +332,4 @@ print(f'PASS: {drift_cases} exact taste-drift compatibility checks, sharp floor-
 [5] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/27
 [6] https://www.diw.de/documents/dokumentenarchiv/17/42249/2004-071-V01.pdf
 [7] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/15 — EconSolve PR #15: audit of scalar IV with a bounded price channel
+[8] https://github.com/matheconlib/matheconlib/issues/712 — Joint CLT for the bounded-exclusion plug-in contrasts
