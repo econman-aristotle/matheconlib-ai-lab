@@ -1,12 +1,13 @@
-# Joint price variation does not identify two-good substitution
+# Measuring substitution when prices originally move together
 
 **EconSolve task:** `frontier-structural-identification` · **Model:** `gpt-6.2-sol`
 
-**Result.** An equal-probability three-point market law identifies the row sums of a symmetric inverse-demand matrix, not its cross coefficient. Two strictly concave demand systems produce the **same price–quantity law** but give different predictions for a price cut on good 2 alone. With weak substitutes alone the sharp range of good 1's post-cut quantity is $[0,2]$. A unit curvature floor narrows it to $[7/4,2]$. The floor is a sensitivity parameter in specified units, not an implication of the observed law or the cited demand model.
+**Result.** Three joint-price states identify the row sums of inverse demand, not its cross coefficient. A one-good price cut, with stable tastes, identifies the cross coefficient from **good 2 demand alone**, even when good 1 demand hits zero. The extra observation can test the unit curvature floor rather than assuming it. In the exact corner example, good 2 demand of $19/4$ rejects the unit floor unless the new-state taste intercepts are allowed to move by at least $7/4$ in the price units. The original three states do not identify that tolerance or the floor.
 
 ## Structural demand and the observed market
 
-A price-taking consumer chooses nonnegative quantities $q=(q_1,q_2)$ of two differentiated goods and has a linear numeraire, normalized to marginal utility one. Wealth is sufficient that the numeraire constraint does not bind in the states examined. Preferences are stable across states and represented by $a^\top q-\tfrac12q^\top Hq$ plus the numeraire, with $H$ symmetric positive definite. At prices $p$, the consumer therefore maximizes $a^\top q-\tfrac12q^\top Hq-p^\top q$. Prices are supplied by the experiment; no supply curve or oligopoly pricing is estimated. The quadratic/numeraire specification is the linear-demand form used in Zanchettin's §2; the present example allows unequal diagonal curvatures and unequal intercepts.[6]
+A price-taking consumer chooses nonnegative quantities $q=(q_1,q_2)$ of two differentiated goods and has a linear numeraire, normalized to marginal utility one. Wealth is sufficient that the numeraire constraint does not bind in the states examined. Preferences are stable across states and represented by $a^\top q-\tfrac12q^\top Hq$ plus the numeraire, with $H$ symmetric positive definite. At prices $p$, the consumer therefore maximizes $a^\top q-\tfrac12q^\top Hq-p^\top q$. Prices are supplied by the experiment; no supply curve or oligopoly pricing is estimated. Zanchettin’s §2 describes utility as “a symmetric-quadratic function of two products” plus “a linear function of a numeraire good.”[6]
+The present model borrows that functional form but allows unequal own curvatures and unequal intercepts. Zanchettin’s normalization of the own inverse-demand slopes is not the minimum-eigenvalue restriction $H\succeq I$ used for sensitivity here.[6]
 
 Every observed quantity is interior, so the first-order equations $p=a-Hq$ are necessary and sufficient. The three states are indexed by $t\in\{-1,0,1\}$, each with probability $1/3$:
 
@@ -69,16 +70,29 @@ The counterfactual needs a corner check once the floor is relaxed. Good 1's inte
 
 For positive feasible floors the lower quantity endpoint is the clipped formula at $B(\lambda)$, and the upper endpoint is attained at $b=0$. Continuity gives all quantities between the endpoints. With no positive floor, the zero lower endpoint is already attained at $b=12/11$; it does not require a singular $H$. A direct falsification witness for the unit floor is the original $b=1$ model: it matches the entire observed law, satisfies weak substitutes and strict concavity, and predicts $q_1^{new}=1$. The missing ingredient is independent evidence on curvature or off-support demand. A choice of quantity units is not such evidence: if $q=D\tilde q$ for a positive diagonal unit conversion $D$, the same floor becomes $\tilde H\succeq\lambda D^\top D$, not generally $\tilde H\succeq\lambda I$.
 
+## A price experiment that tests the floor instead of assuming it
+
+Keep weak substitutes and strict concavity, but do not impose any positive floor. Suppose the same consumer faces $(4,4)$ with unchanged tastes and a nonbinding numeraire constraint. The experiment changes only the second price, outside the original joint-price support. Good 2 is positive throughout the compatible set. Let $z$ be its quantity in the new state. For $b\le12/11$, $z=3+(2-b)/(6-5b)$; from $b=12/11$ onward, $z=(10-b)/(3-b)$. The formulas agree at $z=14/3$. Both are strictly increasing (their derivatives are $4/(6-5b)^2$ and $7/(3-b)^2$), so $z$ alone point-identifies $b$, even when good 1 is zero:
+
+$$b=\begin{cases}(6z-20)/(5z-16),&10/3\le z\le14/3,\\(3z-10)/(z-1),&14/3\le z<44/9.\end{cases}$$
+
+The upper support $44/9$ is a limit, not an admissible observation in this model. By contrast, observing only $q_1^{new}=0$ identifies the entire interval $[12/11,6/5)$. If both quantities are recorded, the positive good's first-order equation also gives $b=(3z-10)/(z-q_1^{new}-1)$, with positive denominator because $z>3$ and $q_1^{new}\le2$. The other first-order equation (or inequality at the corner) is then an additional model check, not a second freely chosen parameter.
+
+**Falsification in fixed units.** The weak unit floor $H\succeq I$ is compatible with the extra observation exactly for $10/3\le z\le7/2$; the strict floor $H\succ I$ excludes the upper equality as well. For example, $z=19/4$ identifies $b=17/15$ and $q_1^{new}=0$, so it is possible under stable weak-substitutes demand but incompatible with either unit floor. A measurement known only to lie in $[9/2,19/4]$ implies the sharp interval $[14/13,17/15]$ for $b$. It spans the corner threshold but still excludes the unit floor. This is an identified set conditional on the measurement band, not a confidence interval.
+
+**What if the experiment changes tastes as well as prices?** As a separate exercise, take the exact new quantities $(0,19/4)$ and allow only the new state's intercept to change from $a$ to $a+\delta$, with $|\delta_i|\le\varepsilon$ in the price units. The three original states and $H$ are unchanged. The equality for good 2 requires $\delta_2=(17-15b)/4$, and the inequality for good 1 requires $\delta_1\le(15b-16)/4$. Thus the sharp set intersects $[0,6/5)$ with both $|17-15b|\le4\varepsilon$ and $16-15b\le4\varepsilon$. Sufficiency follows by taking the required $\delta_2$ and $\delta_1=\min(0,(15b-16)/4)$ and applying the corner optimality conditions. At $\varepsilon=1/4$ this gives $[16/15,6/5)$, still excluding the unit floor. The smallest tolerance that rescues the unit floor is **$7/4$**: on $0\le b\le2/3$ the necessary shift in the good 2 intercept is at least $7/4$, and at $b=2/3$ the shifts $(-3/2,7/4)$ attain the bound. This is the amount of taste drift required by this fixture, not empirical evidence that drift of that size is credible. An actual implementation would need isolated price assignment, unchanged product quality and availability, and evidence that the numeraire remains slack; the original joint-price states give none of those checks for the new state.
+
 ## Sources and overlap
 
 The research checker pins MathEconLib at `c38cf7b41f22dac9a71272b2671ffc1fe923d284`. In `BoundedExclusion.lean`, `BinaryInstrumentData.contrast` and `contrast_residual` give a scalar binary-instrument moment and the sharp set follows from bounds on residuals.[4]
 Issues #311 and #400 and open PR #419 address that scalar model and admissible sets of exclusion violations.[1][2][3]
 EconSolve PR #27 varies scalar exclusion and the first stage.[5]
-Here there is no omitted residual to bound: price support leaves a direction in a symmetric two-good demand system unobserved, and the added parameter bounds come from substitution and curvature. None of the cited sources asserts the example's chosen floor. No Lean formalization, general demand-system estimator, or upstream change is claimed.
+PR #15 separates a bounded scalar price channel from the total effect of adoption.[7]
+The original three states in this report have no omitted residual: price support leaves a direction in a symmetric two-good demand system unobserved. The taste-drift exercise is about compatibility at a supplied off-support quantity and its corner inequalities, not a scalar IV estimand or a bound on a group-mean residual. None of the cited sources asserts the example's chosen floor. No Lean formalization, general demand-system estimator, or upstream change is claimed.
 
 ## Exact reproduction
 
-Copy this block to `check.py` and run `python check.py`. It tests the observed moments, equivalent models, and unit-floor result; it then checks the floor formula by shifted principal minors and the counterfactual by enumerating all four possible sets of positive goods with exact fractions. The analytic argument establishes sharpness over the reals; the finite tests are regression checks.
+Copy this block to `check.py` and run `python check.py`. It tests the observed moments, equivalent models, and unit-floor result; it then checks the floor formula by shifted principal minors and the counterfactual by enumerating all four possible sets of positive goods with exact fractions. The added checks invert good 2 demand on both sides of the corner and test the drift restrictions against the supplied quantities' optimality conditions. The analytic argument establishes sharpness over the reals; the finite tests are regression checks.
 
 ```python
 from fractions import Fraction as F
@@ -210,15 +224,66 @@ for floor, upper_b, lower_q in ((F(0), F(12,11), F(0)),
     assert not floor or cap(floor) == upper_b
     assert check_prediction(upper_b) == lower_q and check_prediction(F(0)) == 2
 print(f'PASS: {comparisons} floor comparisons, {predictions} exact constrained-demand checks, and all five sharp-range rows')
+
+def z_inverse(z):
+    assert F(10,3) <= z < F(44,9)
+    return ((6*z-20)/(5*z-16) if z <= F(14,3)
+            else (3*z-10)/(z-1))
+
+probe_bs = sorted({F(n,1000) for n in range(1200)} |
+                  {F(2,3), F(14,13), F(12,11), F(17,15),
+                   F(16,15), F(6,5)-F(1,100000)})
+last_z = None
+measurement_band = (F(9,2), F(19,4))
+for b in probe_bs:
+    a,H = params(b)
+    q,z = positive_set_optimum(a,H,(4,4))
+    assert z > 3 and q <= 2 and (last_z is None or z > last_z)
+    last_z = z
+    assert z_inverse(z) == (3*z-10)/(z-q-1) == b
+    assert (q == 0) == (b >= F(12,11))
+    assert (z <= F(7,2)) == (b <= F(2,3))
+    assert (z < F(7,2)) == (b < F(2,3))
+    lo,hi = measurement_band
+    assert (lo <= z <= hi) == (F(14,13) <= b <= F(17,15))
+assert tuple(z_inverse(z) for z in measurement_band) == (F(14,13),F(17,15))
+assert z_inverse(F(14,3)) == F(12,11)
+assert positive_set_optimum(*params(F(17,15)),(4,4)) == (0,F(19,4))
+print(f'PASS: {len(probe_bs)} exact price-probe inversions, floor classifications and measurement-band checks')
+
+observed = (F(0),F(19,4))
+drift_cases = 0
+for b in probe_bs:
+    a,H = params(b)
+    # Independent KKT calculation on the supplied quantities, without solving for b.
+    gap1,gap2 = (hq+p-ai for hq,p,ai in zip(mul(H,observed),(4,4),a))
+    necessary = max(F(0),-gap1,abs(gap2))
+    for epsilon in (F(0),F(1,4),F(3,2),F(7,4),F(2),necessary):
+        compatible = abs(17-15*b) <= 4*epsilon and 16-15*b <= 4*epsilon
+        assert compatible == (necessary <= epsilon)
+        drift_cases += 1
+        if epsilon == F(1,4):
+            assert compatible == (b >= F(16,15))
+        if compatible:
+            shift = (min(F(0),gap1),gap2)
+            adjusted = tuple(ai+ds for ai,ds in zip(a,shift))
+            assert max(map(abs,shift)) <= epsilon
+            assert positive_set_optimum(adjusted,H,(4,4)) == observed
+    if b <= F(2,3):
+        assert necessary >= F(7,4)
+a,H = params(F(2,3))
+assert positive_set_optimum((a[0]-F(3,2),a[1]+F(7,4)),H,(4,4)) == observed
+print(f'PASS: {drift_cases} exact taste-drift compatibility checks, sharp floor-rescue threshold 7/4')
 ```
 
 **AI-assisted contribution. Verification:** exact rational fixture, citation verification, and lab layout validation run locally. No Lean or remote review verdict is claimed.
 
 ## Sources
 
-[1] https://github.com/matheconlib/matheconlib/issues/311 — MathEconLib #311: bounded exclusion example
-[2] https://github.com/matheconlib/matheconlib/issues/400 — MathEconLib #400: admissible-set preimage for a binary instrument
-[3] https://github.com/matheconlib/matheconlib/pull/419 — MathEconLib PR #419: identified-slopes preimage
-[4] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLibExamples/Econometrics/BoundedExclusion.lean — MathEconLib bounded-exclusion source at the research pin
-[5] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/27 — EconSolve PR #27: bounded-exclusion IV with a weak first stage
-[6] https://www.diw.de/documents/dokumentenarchiv/17/42249/2004-071-V01.pdf — Zanchettin, Differentiated duopoly with asymmetric costs, §2: quadratic demand and substitutes
+[1] https://github.com/matheconlib/matheconlib/issues/311
+[2] https://github.com/matheconlib/matheconlib/issues/400
+[3] https://github.com/matheconlib/matheconlib/pull/419
+[4] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLibExamples/Econometrics/BoundedExclusion.lean
+[5] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/27
+[6] https://www.diw.de/documents/dokumentenarchiv/17/42249/2004-071-V01.pdf
+[7] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/15 — EconSolve PR #15: audit of scalar IV with a bounded price channel
