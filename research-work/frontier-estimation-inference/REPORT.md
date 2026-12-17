@@ -8,11 +8,13 @@
 
 **One-sided take-up is not required for positive mean relevance.** With two compliers, adding four always-takers leaves the population first stage at `1/6` and the population Wald estimand unchanged. It nonetheless creates `16/64` negative realized first stages (instead of zero) and changes the zero-stage frequency from `16/64` to `10/64`. The usual 5% sharp-null sign-flip procedure is unchanged at the true effect in this example.
 
+**New comparison.** Four always-takers placed together in two pairs leave the weak design’s entire ratio law and confidence set unchanged. Spread one always-taker to each of four pairs and their assignment to A or B can change ratio-interval coverage from `49/64` to `54/64` even with the same full first-stage distribution. The difference is how the first stage moves with the untreated earnings contrast, not how often the first stage is weak.
+
 ## Model and assignment law
 
-Consider a fixed population of twelve workers in six pairs. The outcome is one-year earnings in centered, normalized units, not dollar earnings. Each pair has workers A and B with fixed untreated outcomes 1 and 0, respectively. Training is binary. Assume consistency, no interference, and no direct effect of the encouragement on earnings: encouragement can change earnings only by changing training, not by providing separate job-search advice or access to employers. The main fixture sets $Y_i(d)=Y_i(0)+\beta d$ for every worker. Equal baselines within type, the size of the sample, and the compliance schedule are synthetic design choices, not empirical findings.
+Consider a fixed population of twelve workers in six pairs. The outcome is one-year earnings in centered, normalized units, not dollar earnings. Each pair has workers A and B with fixed untreated outcomes 1 and 0, respectively. Training is binary. Assume consistency, no interference, and no direct effect of the encouragement on earnings: encouragement can change earnings only by changing training, not by providing separate job-search advice or access to employers. The main fixture sets $Y_i(d)=Y_i(0)+\beta d$ for every worker. The fixed within-pair baseline gap, the size of the sample, and the compliance schedule are synthetic design choices, not empirical findings.
 
-Exactly one worker per pair is encouraged, by an independent fair coin. The main design **assumes one-sided take-up**, $D_i(0)=0$ for every worker. In the first $k$ pairs, worker A is a complier: $(D_A(0),D_A(1))=(0,1)$. Every other worker (including every B) is a never-taker: $(D_i(0),D_i(1))=(0,0)$. Types and baseline outcomes are held fixed before any assignments. Use $k=2$ (weak stage) or $k=6$ (strong stage); $k=0$ is the zero-stage stress test. Both arms always contain six workers. The analyst observes pair membership, encouragement, treatment and outcome; the inversion below does not require knowing who would comply, baseline earnings, or the value of $k$.
+Exactly one worker per pair is encouraged, by an independent fair coin. The main design **imposes one-sided take-up**, $D_i(0)=0$ for every worker, as a premise of the benchmark law, not as a consequence of the data or a requirement for the population Wald identity. In the first $k$ pairs, worker A is a complier: $(D_A(0),D_A(1))=(0,1)$. Every other worker (including every B) is a never-taker: $(D_i(0),D_i(1))=(0,0)$. Types and baseline outcomes are held fixed before any assignments. Use $k=2$ (weak stage) or $k=6$ (strong stage); $k=0$ is the zero-stage stress test. Both arms always contain six workers. The analyst observes pair membership, encouragement, treatment and outcome; the inversion below does not require knowing who would comply, baseline earnings, or the value of $k$.
 
 Let $D$ be training and $Z$ encouragement. Write $F=\overline D_{Z=1}-\overline D_{Z=0}$ and $G=\overline Y_{Z=1}-\overline Y_{Z=0}$ for the realized first stage and reduced form. Define the population moments $f=E_Z F$ and $g=E_Z G$, with expectations over the known assignment law. These are also conditional mean contrasts if one draws a uniform worker and an independent assignment. The untreated group difference has mean zero, so $f=k/12$ and $g=\beta f$. For $k>0$, imposing only the population mean restriction $g-bf=0$ leaves the singleton $\{\beta\}$; for $k=0$ it leaves $\mathbb R$. If the same population moments are interpreted under a relaxed **mean** exclusion bound $|g-bf|\le\delta$, the width is instead $2\delta/f$ for $k>0$. For example, $\delta=1/12$ gives half-widths $1/2$ and $1/6$, respectively. These widths are identification properties of fixed population moments, not confidence interval widths. The pinned example uses this same population moment restriction.[2]
 
@@ -68,6 +70,27 @@ Let $J$ count A encouragements among the first two pairs and $L$ among the last 
 
 The interval diagnostic still counts a missing estimate as noncoverage; at $X\ne0$ it covers exactly when $|S|\le 2|X|$. The difference in its coverage is specific to this joint assignment law, not a monotone effect of two-sided compliance. In contrast, at $b=\beta$ the adjusted outcomes recover precisely the same untreated outcomes as before, assignment by assignment, so the sign-flip $p$-value at the true effect is identical in every draw. The confidence **set** at other candidate effects need not be identical. This comparison does not use constant effects to identify the complier mean; it uses the sharp adjusted-outcome null to justify reassigning the fixed adjusted gaps.
 
+## Exact boundary: which pairs can make the realized first stage negative?
+
+**One-sided take-up is sufficient, not necessary, for a nonnegative first stage on every draw. It is not needed for the population Wald identity.** The population identity under monotonicity uses the number of compliers and their mean effect, not how workers who always train are paired. Aronow, Chang and Lopatto state the premise as “Assumption 2 (Monotonicity)” and allow an always-taker type (§2).[1] For the sampling result, which worker in each pair would train under each assignment matters.
+
+To see exactly where the distinction comes from, let $c_j=(D_{Aj}(1)-D_{Aj}(0))+(D_{Bj}(1)-D_{Bj}(0))$ be the number of compliers in pair $j$, under monotonicity. Let $h_j=(D_{Aj}(1)+D_{Aj}(0)-D_{Bj}(1)-D_{Bj}(0))/2$. The pair contributes $D_{Aj}(1)-D_{Bj}(0)=c_j/2+h_j$ to the treatment-count difference when A is encouraged and $D_{Bj}(1)-D_{Aj}(0)=c_j/2-h_j$ when B is encouraged. For $c=\sum_j c_j$, the mean count difference is $c/2$. Since every sign vector is feasible, the **attained** minimum count difference is $c/2-\sum_j|h_j|$: choose the sign opposite to $h_j$ in each pair. Thus the realized stage is always nonnegative exactly when $\sum_j|h_j|\le c/2$, and always strictly positive exactly when the inequality is strict. Zero at equality is not a valid denominator. Under exclusion, the expected outcome-count difference is half the sum of the complier effects (each worker contributes half of her encouragement contrast). Dividing the two expectations identifies the complier mean if $c>0$, regardless of the minimum realized count. This result does not rely on a common effect; the exact coverage exercise below does.
+
+**Same four always-takers, different placement.** In all variants keep the first two pairs, the six fair coins, baselines, and exclusion fixed. Use four always-takers in the four remaining pairs, and keep the common effect equal to 0 or 1. In the paired placement both workers train in two pairs, neither worker in the others. Each such pair makes zero net contribution to $X$, because its two treatment indicators are equal. The entire $(F,G)$ vector now equals that of the one-sided weak design on **every assignment**, not just in expectation. Even the whole sign-flip confidence set is identical: always-takers in the same pair add the same $\beta-b$ to both adjusted outcomes, so the adjusted gap is unchanged for every candidate $b$. Yet one-sided take-up fails.
+
+Alternatively, place exactly one always-taker in each of the four pairs. If the always-taker is A the pair contributes $+r_j$ to $X$; if B, it contributes $-r_j$. As these four signs remain independent fair signs, every placement has the same marginal law for $X$, the same mean first stage $1/6$, and the same Wald estimand. But the untreated contrast $S=\sum_j r_j$ uses the **original** orientations; changing the treated worker changes the dependence between $X$ and $S$. The coverage event depends on both. The next table counts assignments out of 64 at either true effect, retaining zero-denominator draws in the denominator of the coverage rate.
+
+| Placement of four always-takers | $X<0$ | $X=0$ | $X>0$ | Ratio interval covers |
+|---|---:|---:|---:|---:|
+| Both workers in each of two pairs | 0 | 16 | 48 | 43 |
+| One per pair, A in none | 16 | 10 | 38 | 53 |
+| One per pair, A in one | 16 | 10 | 38 | 51 |
+| One per pair, A in two | 16 | 10 | 38 | 49 |
+| One per pair, A in three | 16 | 10 | 38 | 51 |
+| One per pair, A in all four | 16 | 10 | 38 | 54 |
+
+Within each one-per-pair row the whole first-stage law is identical to the other one-per-pair rows; only the joint law varies. Sign-flip coverage at the true common effect remains $62/64$ throughout, because subtracting the true effect restores the original fixed gaps. This is not a claim about coverage under a heterogeneous complier mean, treated separately below. In an application, training by anyone unencouraged would refute one-sided take-up, conditional on correctly measuring training and assignment. Seeing none on one draw does not establish it: in every split placement, all four always-takers can be the encouraged members of their pairs, with probability $1/16$.
+
 ## Stress test: keep the complier mean, remove the sharp null
 
 Keep the six-complier design, assignment, baselines, and exclusion unchanged. Let the first three compliers gain $\mu-2$ from training and the last three gain $\mu+2$, at either $\mu=0$ or $\mu=1$; never-takers' potential outcomes are unchanged relative to the homogeneous model at $\beta=\mu$. Writing $\tau_j$ for complier $j$'s effect, the reduced form is now $(S+\sum_{j:\,r_j=+1}\tau_j)/6$. Its assignment expectation is $\sum_j\tau_j/12=\mu/2$, and the first stage still has mean $1/2$. The population Wald ratio therefore still identifies the average complier effect $\mu$, not a common unit effect. In fact, for any $k>0$ the same calculation with $k$ compliers gives $g=\sum_{j=1}^{k}\tau_j/12$ and $g/f=\sum_{j=1}^{k}\tau_j/k$.
@@ -82,11 +105,11 @@ Open PR #418 (`c1f751e2a93b`) proves a population Wald/LATE identity with no def
 Open PR #419 extends population identified sets under arbitrary exclusion sets; open PR #598 develops staggered difference-in-differences inference, not sign-flip coverage in one-sided paired IV.[9][10]
 Issue #549 is about numerical approximation error in supplied likelihood factors, not sampling error.[4]
 Independent lab PRs #27 and #15 treat identified sets under bounded violations or compare those restrictions with parallel trends.[5][6]
-The distinct result here is exact repeated-assignment coverage, including failed ratio draws and separate departures from one-sided take-up and the sharp effect model. The former holds the population moments fixed while changing the signed sampling law; the latter holds the first-stage law fixed while changing sharp-null coverage. Neither case represents interference, a direct effect of encouragement, or an unknown assignment mechanism. No new Lean theorem or empirical estimate is claimed.
+The distinct result here is exact repeated-assignment coverage, including failed ratio draws, the sharp bound on the sign of the realized first stage, and placement comparisons that keep the first-stage law fixed. The separate departures from one-sided take-up and the sharp effect model change different parts of the experiment. The former holds the population moments fixed while changing the signed sampling law; the latter holds the first-stage law fixed while changing sharp-null coverage. Neither case represents interference, a direct effect of encouragement, or an unknown assignment mechanism. No new Lean theorem or empirical estimate is claimed.
 
 ## Exact reproduction
 
-Copy the single Python block to `check.py` and run `python check.py` (standard library only). It constructs all twelve unit outcomes for each assignment, computes the estimator, and cross-checks its full law against a collapsed binomial enumeration. It runs the sign-flip test for both effects, two positive stages, and zero stage, checks the printed tables, and classifies the sets using three regions of the candidate slope. Finally it repeats the strong-stage assignment sweep with heterogeneous effects at both means and checks the failure event against the last three assignment signs. It then constructs the two-sided design for both effects, validates every cell of the joint signed first-stage/untreated-contrast law against independent binomial aggregation, and checks the full ratio law, coverage and equality of null p-values draw by draw.
+Copy the single Python block to `check.py` and run `python check.py` (standard library only). It constructs all twelve unit outcomes for each assignment, computes the estimator, and cross-checks its full law against a collapsed binomial enumeration. It runs the sign-flip test for both effects, two positive stages, and zero stage, checks the printed tables, and classifies the sets using three regions of the candidate slope. Finally it repeats the strong-stage assignment sweep with heterogeneous effects at both means and checks the failure event against the last three assignment signs. It then constructs the two-sided design for both effects, validates every cell of the joint signed first-stage/untreated-contrast law against independent binomial aggregation, and checks the full ratio law, coverage and equality of null p-values draw by draw. The added tests check the range formula on all 81 two-pair monotone type configurations, and compare the full bivariate count laws against an independent convolution for all 70 placements of four always-takers at both effects. They also compare each balanced pair’s adjusted-gap coefficients, which implies equality at every candidate, not just at the null.
 
 ```python
 from collections import Counter
@@ -239,10 +262,86 @@ for beta in (F(0), F(1)):
     print(f'beta={beta} two-sided: first stage neg/zero/pos={counts} of {N}; '
           f'ratio-covered={hits}/{N}; sign-flip-covered={covered}/{N}')
 
+# Audit pairwise range formula for all pairs of monotone type-pairs.
+TYPES = ((0, 0), (0, 1), (1, 1))  # never, complier, always
+PAIR_TYPES = tuple(product(TYPES, repeat=2))
+for pairs in product(PAIR_TYPES, repeat=2):
+    c = sum(d1-d0 for pair in pairs for d0, d1 in pair)
+    gap = sum(abs(sum(a)-sum(b)) for a, b in pairs)
+    xs = [sum((a[1]-b[0]) if r == 1 else (b[1]-a[0])
+              for r, (a, b) in zip(s, pairs))
+          for s in product((-1, 1), repeat=2)]
+    assert min(xs) == F(c-gap, 2) and max(xs) == F(c+gap, 2)
+    assert F(sum(xs), len(xs)) == F(c, 2)
+
+# Check every placement of four always-takers among eight noncomplier workers.
+from itertools import combinations
+
+split_marginal = None
+checked = 0
+for placement in combinations(range(8), 4):
+    slots = frozenset(placement)
+    d = tuple(int(2*i in slots)-int(2*i+1 in slots) for i in range(4))
+    one_per_pair = all(d)
+    for beta in (F(0), F(1)):
+        joint = Counter()
+        hits = rejected = control_takes_none = 0
+        for s in SIGNS:
+            baseline = observed(s, 2, beta)
+            rows = baseline[:2]
+            for i, r in enumerate(s[2:]):
+                za, zb = int(r == 1), int(r == -1)
+                da, db = int(2*i in slots), int(2*i+1 in slots)
+                rows.append((za, da, 1+beta*da, zb, db, beta*db))
+            x, y = instrument_sums(rows)
+            u = y-beta*x
+            assert u == sum(s)
+            joint[x, u] += 1
+            hits += int(x != 0 and abs(F(y, x)-beta) <= 2)
+            pc = pvalue(rows, beta)
+            assert pc == pvalue(baseline, beta)
+            rejected += pc <= ALPHA
+            control_takes_none += not any((not za and da) or (not zb and db)
+                                          for za, da, _, zb, db, _ in rows)
+            checked += 1
+            if not any(d):  # matched always/never pairs: full gap polynomials coincide
+                assert (x, y) == instrument_sums(baseline)
+                assert [(ya-yb, da-db) for _, da, ya, _, db, yb in rows] == [
+                    (ya-yb, da-db) for _, da, ya, _, db, yb in baseline]
+        # Independent exact bivariate count law from convolution of pair rows.
+        conv = Counter({(0, 0): 1})
+        pair_laws = (((0, -1), (1, 1)),)*2 + tuple(((-v, -1), (v, 1)) for v in d)
+        for edges in pair_laws:
+            nxt = Counter()
+            for (x, u), count in conv.items():
+                for dx, du in edges:
+                    nxt[x+dx, u+du] += count
+            conv = nxt
+        assert joint == conv and sum(joint.values()) == N
+        assert min(x for x, _ in joint) == -sum(map(abs, d))
+        assert sum(x*n for (x, _), n in joint.items()) == N
+        assert sum((beta*x+u)*n for (x, u), n in joint.items()) == beta*N
+        assert rejected == 2
+        marginal = Counter()
+        for (x, _), count in joint.items():
+            marginal[x] += count
+        if one_per_pair:
+            if split_marginal is None:
+                split_marginal = marginal
+            assert marginal == split_marginal
+            assert (sum(n for x, n in marginal.items() if x<0), marginal[0],
+                    sum(n for x, n in marginal.items() if x>0)) == (16, 10, 38)
+            assert hits == (53, 51, 49, 51, 54)[d.count(1)]
+            assert control_takes_none == 4
+        elif not any(d):
+            assert (marginal[0], hits, control_takes_none) == (16, 43, 0)
+assert checked == 8960
+print(f'PASS: {len(PAIR_TYPES)**2} two-pair type configurations; {checked} exact placement/assignment cases')
+
 print('PASS: complete laws, population moments, coverage, null ties, set shapes, and both stress tests')
 ```
 
-**AI-assisted contribution. Verification:** 640 exact assignment cases, binomial law cross-checks, citation and lab submission-path validation run locally. No Lean or remote review verdict is claimed.
+**AI-assisted contribution. Verification:** 640 benchmark and 8,960 placement/assignment cases, 81 pair-type configurations, exact binomial and convolution cross-checks, citation and lab submission-path validation run locally. No Lean or remote review verdict is claimed.
 
 ## Sources
 
