@@ -1,10 +1,13 @@
 # Mechanism roadmap audit: bidder incentives do not identify seller receipts
 
-**EconSolve:** `roadmap-mechanisms` · report-only revision on PR #16 · coordination checked 2026-12-16 UTC.[1][3][50]
+**EconSolve:** `roadmap-mechanisms` · report-only revision on PR #16 · coordination checked 2026-12-17 UTC.[1][3][50]
 
 **Result.** The pinned two-bidder all-purchase example has expected gross seller receipts of `8/3`. Raising the posted price from 2 to 3 and adding 1 to per-edition resale value leaves *all* bidder payoffs and deviations unchanged, yet raises expected gross receipts to `4`. Both economies have the same prior, purchase strategy, allocation rule, interim net-cost menu and lowest-type utility. The bidder menu omits aggregate resale value; it cannot, by itself, recover gross seller revenue.
 
-**Scope of the revision.** Both AI passes on `bbfea91e` said they could not trace the requested scope; the public explanations end mid-sentence. The two workstreams and their source declarations are reconciled below. The new paired all-purchase check keeps the joint prior fixed and directly tests the proposed shared menu from #272; the second-price results below are separate tests of the information contract, not the main result.[64][10]
+**New boundary test.** With the same gross-cash ceiling `23/9` per bidder, the price-2 equilibrium remains feasible and still yields `8/3`. At price 3, the strategy changes to `min(5/27+v/2,23/27)`, and gross receipts are `34/9`, not the uncapped `4`. Equal net costs on the common actions do not transport the equilibrium: higher types hit the cap and low types change their purchases in response. This is a change in feasible actions, not in beliefs or the tie rule.
+
+**Scope of the revision.** On `274cb08d`, the public AI summaries disagree on the role of equal feasible actions. That hypothesis is sufficient for transporting the entire best-response problem, not required for the pointwise accounting identity and not necessary for a particular optimizer to survive a restriction. The analysis below separates those claims and solves a binding-cap control rather than merely naming a missing action.[70]
+The previous scope review on `bbfea91e` concerned the source trace; the two workstreams are reconciled in Section 1. The second-price results are a separate test of the information contract, not a premise for the accounting result.[64][10]
 
 **AI-assisted contribution. Verification:** read-only GitHub coordination, merge ancestry and source checks at the research pin; exact-rational Python fixture and lab artifact-layout validation on the report. No Lean theorem is submitted or checked here.
 
@@ -23,7 +26,7 @@ The December 11 coordination snapshot lists roadmap #223 as open, and the dated 
 The PR records show that both merged separately on November 24.[13][17]
 The earlier accounting PR #271 was reverted by #297.[23][42]
 Both landing commits are ancestors of the research checker pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284`.[13][17][34]
-The scoped auction, mechanism, Bayesian, single-parameter and worked-example files are unchanged between the pin and observed upstream main `1ff07048564646f798756b397d2c72a7afbaf771`.[34][65]
+The scoped auction, mechanism, Bayesian, single-parameter and worked-example files were unchanged at upstream main `1ff07048564646f798756b397d2c72a7afbaf771` and remain unchanged at the refreshed main `619073b0de16a9ab61f0027f317432385acda98a`.[34][65][71]
 The merge records establish delivery of the two slices, not completion of the roadmap.[5][13][17]
 
 - **In review on the incentive side:** #367 transports deterministic IC and gives a private-values converse; it does not change all-purchase cash flows. #237's generic deterministic outside-option interface is distinct; the pinned posted-price and priority examples already show explicit exit without that interface.[16][9][25]
@@ -34,7 +37,7 @@ The merge records establish delivery of the two slices, not completion of the ro
 
 ## 2. Smallest open test: can the shared menu recover gross receipts?
 
-**Weakest economic assumption for preserving choices:** the two economies must have the same feasible purchase actions. In the pinned quasilinear model there is no separate gross-cash budget constraint. The offset `φ` is an outcome valuation, not a reimbursement that can finance today's purchase. A cash ceiling of 1, for example, permits purchase `1/2` at price 2 but not at price 3. The equal-menu algebra still holds on common actions, but no longer transports the full best-response problem. We also hold the allocation on *every* action profile fixed, including no prize on highest ties.[28][30]
+**What has to stay fixed depends on the claim.** The accounting identity is pointwise and needs no feasibility comparison. To transport the *whole* best-response problem by equality of objectives, match each bidder's feasible actions as well as prize allocation on every action profile, opponent strategy and beliefs, including no prize on highest ties. If one action set is a subset of the other, an old maximizing action that remains feasible is still optimal against the same opponent strategy. It need not survive; if opponents change actions, their induced interim menus must be evaluated again. The pinned quasilinear model has real-valued actions, with no separate gross-cash ceiling. Its `φ` is an outcome valuation, not money available to finance a purchase.[28][30]
 
 Take the pinned primitives `p=2`, `φ(B)=3−B` and their shifted version `p'=3`, `φ'(B)=4−B`. Both prices are positive and the schedules are strictly decreasing. For every purchase profile (not only on equilibrium), the net cost in both models is `(B−1)bᵢ`. Hence valuation minus payment, all same-profile deviations, interim objectives, and the value of the zero-purchase option agree. With the same beliefs, the original all-real optimality proof transports by equality of its objective. At the profile `(1/2,1/2)` the two net costs are zero and neither bidder wins the prize, but the seller collects 2 or 3. As a control, raising price without shifting resale raises net cost by `bᵢ`; at value zero the old purchase `1/6` then yields `−5/36`, while buying zero still yields zero.
 
@@ -50,6 +53,16 @@ For two comparisons with integrable components and equal aggregate net costs in 
 **What is distinct.** #272 already proposes keeping an offset term and documents an unmerged prototype recovering the original `8/3`.[10]
 This paired test is negative evidence for any shared interface that drops the offset: even equal allocation, equal costs and equal boundary utility on the *whole* menu are insufficient.
 The adjacent lab work varies the prior, adds a fee that changes boundary utility, or changes scarcity slope and reoptimizes. None keeps the complete incentive menu fixed while receipts change.[69][57][58]
+
+### Binding-cash control: same accounting rule, different best responses
+
+Add a **pre-resale** cash ceiling `K=23/9` for each bidder, with feasible purchases `0≤b≤K/p`. No other rule changes: values remain independent uniform on `[0,2]`, resale is a noncash valuation at purchase, and strictly highest purchase wins. At `p=2` the ceiling on quantity is `23/18>7/6`. The old unconstrained equilibrium `β(v)=1/6+v/2` therefore remains an equilibrium of the restricted game, even though the permitted deviations have changed. With the same `K` at `p=3` the cap is `c=23/27<7/6`: `β` is infeasible for `v>37/27`. Keeping the low-price strategy while integrating the new cash transfers would not be an equilibrium comparison.
+
+For the price-3 game use a candidate `b(v)=min(a+v/2,c)`. Writing `d=c−a`, the rival's mean is `m=c−d²/2` when `0<d<1`; matching the zero-type optimum requires `2a=1−m`, or `1+2d+d²/2=3c`. At `c=23/27` this gives `d=2/3` and `a=5/27`. The rival purchase distribution has unit density on `[a,c)` and mass `1/3` at `c`, because the cap binds from `v=4/3`. The mean is `m=c−(c−a)²/2=17/27`. Even at `b=c`, the win probability is `c−a=2/3`, not 1: ties at the cap get no prize. More generally on `[0,c]` it is `(b−a)₊`. Integrating the actual payoff against the rival gives `v(b−a)₊−b²+(1−m)b`, since price 3 and resale `4−B` still imply realized net cost `(B−1)b`.
+
+Now `1−m=2a`. For `0≤b≤a` the payoff is `a²−(b−a)²` and attains its maximum there at `a`. For `a≤b≤c` the payoff is `a²+v²/4−(b−a−v/2)²`; the maximizing point on this interval is `min(a+v/2,c)` and achieves at least the payoff at `a`. Thus the candidate is a best response for **every** type against itself, including the atom and the threshold. Purchase zero still gives zero; the lowest type buys `5/27` and obtains `25/729`, rather than the uncapped `1/36`. Simply clipping the old strategy is not a solution: against that clipped rival the zero type has the unique best response `2233/11664>1/6`, which is feasible.
+
+Expected gross receipts are `3·2m=34/9`. The same cap leaves the price-2 receipts at `8/3`; it lowers the price-3 receipts relative to `4` without erasing their difference from the price-2 receipts. No uniqueness across all equilibria or general liquidity theorem is claimed. For the shared interface in #272, keep **feasible actions**, **bidder net-cost payoff**, and **actual transfer** distinct. The first determines what may be optimized over; the second supports incentive proofs; the third, with the actual strategy and law, determines cash receipts. A shared bidder interface should not silently identify the cash ceiling with a ceiling on net cost.[10]
 
 ## 3. Separate information test: what the prior identifies
 
@@ -103,7 +116,7 @@ The narrow acceptance test for a shared menu is thus a positive pointwise check 
 In a read-only clone, verify the two merge commits `f62a7ab35482a60258939fdaa3b2069374151aa4` and `918fb6063990042d5c1ac98237e8bf9e3e601e82` are ancestors of the research pin with `git merge-base --is-ancestor`.[13][17][34]
 Compare the pin with observed main using `git diff --exit-code` on `MathEconLib/Auction`, `MathEconLib/Mechanism`, `MathEconLib/GameTheory/Strategic/Bayesian`, `MathEconLib/SingleParameter`, `MathEconLibExamples/Mechanism`, `MathEconLibExamples/AllPurchase`, and `MathEconLibTest/Auction`.[34][65]
 
-Extract and run the single standard-library Python block below. It uses exact arithmetic and independent integration of actual cash transfers. The first part checks both all-purchase schedules, three regions of the deviation payoff (including off-menu bids), a gross-cash cap, a price-only control, and the accounting decomposition. The second checks the prior and null-row comparisons. The analytic identities establish the general conclusions; the fixture is not a Lean proof or field evidence.
+Extract and run the single standard-library Python block below. It independently integrates cash transfers, verifies the original all-purchase comparisons, and checks the capped equilibrium by integrating actual payoffs across the rival's type intervals (including the atom in actions). Its final section checks the prior and null-row comparisons. The analytic identities establish the continuum results; the fixture is not a Lean proof or field evidence.
 
 ```python
 from fractions import Fraction as F
@@ -181,6 +194,65 @@ for p, a in specs:
     results.append((net,edition,gross))
 assert results == [(F(11,18),F(37,18),F(8,3)),(F(11,18),F(61,18),F(4))]
 print(f'PASS: {paired_deviations} paired all-purchase deviation checks; independent transfer integrals {results}.')
+
+# Binding pre-resale cash cap. Split the *rival type* support at the
+# cap and the actual winning threshold, then evaluate monetary payoffs.
+cash = F(23,9)
+cap = cash/3
+alpha = F(5,27)
+top = F(2)
+assert cash/2 > edition_bid(top) > cap
+assert 2*(cap-F(1,6)) == F(37,27)
+
+
+def capped_bid(v, lower):
+    return min(lower+v/2, cap)
+
+
+def capped_interim(v, b, lower):
+    points = sorted({F(0), top, min(top,max(0,2*(b-lower))), 2*(cap-lower)})
+    q = tie = utility = F(0)
+    for l, r in zip(points, points[1:]):
+        t = (l+r)/2
+        rival = capped_bid(t, lower)
+        prize, _, _, private = all_purchase((b,rival), (v,t), F(3), F(4))
+        weight = (r-l)/2
+        first, _ = prize
+        own, _ = private
+        q += weight*first
+        tie += weight*(b == rival)
+        utility += weight*own
+    return q, tie, utility
+
+
+threshold = 2*(cap-alpha)
+assert threshold == F(4,3)
+assert capped_interim(top,cap,alpha)[:2] == (F(2,3),F(1,3))
+capped_comparisons = 0
+for v in sorted({F(k,27) for k in range(55)} | {threshold}):
+    optimum = capped_bid(v,alpha)
+    best = capped_interim(v,optimum,alpha)[-1]
+    for b in sorted({cap*F(j,120) for j in range(121)} | {alpha,optimum}):
+        _, _, payoff = capped_interim(v,b,alpha)
+        assert payoff == v*max(b-alpha,0)-b*b+2*alpha*b
+        assert payoff <= best and (payoff == best) == (b == optimum)
+        capped_comparisons += 1
+assert capped_interim(F(0),F(0),alpha)[-1] == 0
+assert capped_interim(F(0),alpha,alpha)[-1] == F(25,729)
+naive_zero = F(2233,11664)
+assert F(1,6) < naive_zero < cap
+naive_gain = capped_interim(F(0),naive_zero,F(1,6))[-1] - capped_interim(F(0),F(1,6),F(1,6))[-1]
+assert naive_gain == (naive_zero-F(1,6))**2 > 0
+
+# Integrate actual charges on each rectangle of the two-type square.
+parts = tuple(((l+r)/2,(r-l)/2) for l,r in ((F(0),threshold),(threshold,top)))
+capped_receipts = F(0)
+for (v,wv), (t,wt) in product(parts,repeat=2):
+    _, paid, _, _ = all_purchase((capped_bid(v,alpha),capped_bid(t,alpha)), (v,t), F(3), F(4))
+    assert max(paid) <= cash
+    capped_receipts += wv*wt*sum(paid)
+assert capped_receipts == F(34,9) == 6*(cap-(cap-alpha)**2/2)
+print(f'PASS: {capped_comparisons} capped payoff comparisons and the naive-clipping control; capped receipts {capped_receipts}.')
 
 lo, hi, x = F(1), F(2), F(3, 2)
 
@@ -390,3 +462,5 @@ print(f'PASS: {smooth_rows} exact smooth-prior rows and 17 joint receipt integra
 [67] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Mechanism/Core/Mechanism.lean — Transfer signs and revenue
 [68] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/BidderProblem/Basic.lean — BidderProblem payoff
 [69] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/dc15f6d77dc341da8336bd42be93febe282d6a2d/research-work/validation-conditional-auctions/REPORT.md
+[70] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/d6d7f0c76cfca6113594509f95bd1be3b2d6d205/data/market.json
+[71] https://github.com/matheconlib/matheconlib/tree/619073b0de16a9ab61f0027f317432385acda98a
