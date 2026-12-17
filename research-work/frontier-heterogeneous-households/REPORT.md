@@ -2,7 +2,7 @@
 
 **EconSolve task:** `frontier-heterogeneous-households` · **Model:** `gpt-6.2-sol`
 
-With the same mean wealth, mean income, and even the same separate wealth and income distributions, aggregate saving can be anywhere in **$[0,1]$** in the example below. A representative household saves zero. The missing statistic is the share of households that have both high wealth and high income. For this fixed policy and transition, that share alone also determines the whole future path of aggregate saving. The revision distinguishes two questions: when applying the policy to mean cash is exact, and when knowing both marginal distributions suffices to compute average saving.
+With the same mean wealth, mean income, and even the same separate wealth and income distributions, aggregate saving can be anywhere in **$[0,1]$** in the example below. A representative household saves zero. The missing statistic is the share of households that have both high wealth and high income. For this fixed policy and transition, that share alone also determines the whole future path of aggregate saving. The report distinguishes applying the rule at mean cash from identifying mean saving with the two marginals. It also varies the saving rule and the income transition separately: an affine rule restores exact averaging, while changing the high-income persistence leaves current saving unchanged but changes next-period saving.
 
 ## Model and assumptions
 
@@ -60,15 +60,47 @@ $$\mu'=\big(1-z'-h/4,\ z'-3h/4,\ h/4,\ 3h/4\big).$$
 
 Thus $(z,h)$ determines the full joint distribution **from the next period onward**, while $h$ alone determines $S_{D,t+k}=2(3/4)^k h_t$ for every $k\ge 0$. It need not carry enough information to predict income or consumption. The high-high cell is sufficient for saving because under this policy high wealth can never be reached from any other cell, and the income transition in that cell is fixed. Under a different policy or transition the same reduction need not work. With the tabulated starting laws, next aggregate saving is respectively $0,3/8,3/4$. Applying the policy to the true next-period means $(2h,1)$ still gives zero in all three cases. This comparison does not impose a separate law of motion on the representative household.
 
+### Sensitivity: change the policy and the income process separately
+
+Holding the policy and transition fixed *within* each coupling comparison isolates what the marginal data omit. It does not establish that the missing statistic or its persistence is invariant across specifications. To test both assumptions, let $J=1_{\{y=2\}}$, set $q=\Pr(J'=1\mid J=0)$ and $p=\Pr(J'=1\mid J=1)$, and use
+
+$$s_{\lambda,\alpha}(x)=\lambda x+\alpha(x-2)_+,\qquad \lambda,\alpha\ge0,\quad 2\lambda+\alpha\le1.$$
+
+Within each scenario these two policy coefficients and both transition rows are time-invariant, common to households, and independent of how their initial assets and income are coupled. The policy is weakly increasing and respects $0\le s(x)\le x$; $s(4)=4\lambda+2\alpha\le2$ keeps assets in $[0,2]$. Initial wealth still has only the two types $0,2$; after the first period intermediate assets can occur. Since $(a+2J-2)_+=aJ$ on this domain, the only extra moment needed beyond mean assets $m=E[a]$ and high-income share $z=E[J]$ is $w=E[aJ]$ for predicting mean saving and these moments. Conditional on current assets and income, saving is deterministic and the probability of high income next period is $q$ or $p$; taking expectations gives
+
+$$\begin{aligned}
+z'&=q+(p-q)z,\\
+m'&=\lambda m+2\lambda z+\alpha w,\\
+w'&=\lambda q(m-w)+p((\lambda+\alpha)w+2\lambda z).
+\end{aligned}$$
+
+Distributional saving is $S_D=m'$, not $m'-m$; we are reporting next assets (gross saving in the household budget), not net accumulation. The mean-household choice is $S_R=\lambda(m+2z)+\alpha(m+2z-2)_+$. The affine term cancels from $S_D-S_R$. If $\alpha=0$ equality holds for every law, and the two means suffice even along the whole future path. If $\alpha>0$ equality again holds exactly when the positive-mass cash values do not straddle 2 strictly. In the pure threshold family ($\lambda=0$), $w'=\alpha p w$. Then $w_0=2h$ on the initial two-wealth-type support and $S_{D,t}=2\alpha(\alpha p)^t h$. A transition with $p=0$ eliminates this coupling effect after date zero, even though period-zero nonidentification remains. No stationarity or lower bound on transition entries is required.
+
+For the initial high-type marginals $(r,z)$, put $m=2r$ and $w=2h$. At any horizon the saving prediction is affine in $h$, so its extrema are attained at the two feasible couplings $h_-,h_+$. In fact the lower coupling always gives the lower saving path, even if high income is less persistent than a switch from low income. To see this, let $A_n,B_n$ be the date-$n$ expected saving attributable to one extra unit of starting assets at low and high income, respectively. Along any given income path the one-period asset multipliers are $\lambda$ and $\lambda+\alpha$; the terms due to income are unaffected by the initial asset shift. Thus $A_0=\lambda$, $B_0=\lambda+\alpha$, and
+
+$$A_{n+1}=\lambda[(1-q)A_n+qB_n],\qquad B_{n+1}=(\lambda+\alpha)[(1-p)A_n+pB_n].$$
+
+For $p\ge q$, $B_n\ge A_n$ follows by induction from ordered row averages. For $p<q$ and $\lambda>0$, let $C=(\lambda+\alpha)/\lambda$. If $1\le B_n/A_n\le C$, the ratio of the high-income to low-income row averages lies in $[1/C,1]$: the numerator is at least $A_n$, the denominator at most $B_n$, and the rows are oppositely ordered. Multiplying by $C$ proves the same ratio bounds at the next step. The base ratio is $C$. If $\lambda=0$, $A_n=0$ and $B_n\ge0$ directly. Moving from $h_-$ to $h_+$ transfers $2(h_+-h_-)$ units of initial mean assets from the low- to the high-income cell without changing either marginal. The sharp saving width at date $n$ is therefore $2(h_+-h_-)(B_n-A_n)$. The two endpoint laws attain the bounds and their mixtures attain every intermediate value at that date.
+
+| Change one primitive at a time | Current and next-period distributional saving |
+|---|---:|
+| Equal marginals; $\lambda=1/4$, $\alpha=1/2$, $(q,p)=(1/4,3/4)$; opposed vs aligned coupling | $(1/2,1/2)$ vs $(1,7/8)$ |
+| Same laws and income rows; switch off the kink ($\alpha=0$), keeping $\lambda=1/4$ | Both $(1/2,3/8)$ |
+| Same aligned law and pure baseline threshold; replace $(q,p)=(1/4,3/4)$ by $(3/4,1/4)$ | $(1,3/4)$ becomes $(1,1/4)$ |
+
+The first row has $S_R=1/2$ for both laws at date zero. With the same mixed policy and income rows, compare the opposed law with a law that starts everybody at zero assets but keeps $z=1/2$. Both have $h=0$, but their current saving is $1/2$ versus $1/4$. Thus $h$ alone stops being sufficient when the affine saving component is present. None of these comparisons reoptimizes the household policy or identifies a policy response to an income-process change.
+
 ## Overlap and limits
 
 Upstream #464 proposes a general interface for Markov iteration and stationarity, while #514 compares monotone individually optimal saving in cash on hand to the behavior of cash under pension means testing.[4][5]
-Related draft patches inspected on 2026-12-16 concern finite Markov steps and stationarity (`45c4b924`), the kernel-iteration bridge (`ed8b38fb`), and stochastic order for positive-mass mixture rows (`01d86788`), not the sharp asset–income coupling range under a fixed cash rule.[7][8][9]
+Compared with upstream `65ebc7ae4acd5629794a14e98dc6f6c27514ed18` on 17 December 2026, the research pin still supplies the cited mixture and affine-measurement results, not a household saving model. The related draft diffs address finite Markov steps and stationarity (`45c4b924`) and the kernel-iteration bridge (`ed8b38fb`).[7][8]
+The least-stationary-law draft at `9472bbc3` and the kernel-power regression at `569f3482` do not add a savings policy or a joint wealth–income aggregation calculation.[9][10]
+EconSolve’s separate Markov report reproduces exogenous employment-share paths and compares stationarity with order preservation; it does not vary the coupling with an endogenous household asset state.[11]
 This result instead holds the policy and income process fixed and changes the *coupling* of assets and income. It derives an exact aggregation gap and tests a sufficient statistic for a specific prediction, without adding a transition API, claiming stationarity or welfare, or solving a market-clearing equilibrium. There is no Lean submission and no upstream edit.
 
 ## Reproduce
 
-Save the block as `check.py` and run `python check.py` with standard-library Python. It enumerates all joint laws on the four states whose masses are multiples of $1/12$, independently mixes transition rows, and checks the closed-form formulas for four future periods. It then computes saving directly on 455 joint laws for each threshold-and-gap setting, groups the results by marginal pair, and checks the full observed range, policy-at-mean value, and strict-support boundary against the formulas. For this grid, fixed marginal pairs have endpoints on the same mass lattice, so those extrema are attained in the enumeration. The derivation, not the finite grid, establishes the result for arbitrary real masses.
+Save the block as `check.py` and run `python check.py` with standard-library Python. It enumerates all joint laws on the four states whose masses are multiples of $1/12$, independently mixes transition rows, and checks the closed-form formulas for four future periods. It then computes saving directly on 455 joint laws for each threshold-and-gap setting, groups the results by marginal pair, and checks the full observed range, policy-at-mean value, and strict-support boundary against the formulas. For this grid, fixed marginal pairs have endpoints on the same mass lattice, so those extrema are attained in the enumeration. The extension independently propagates full asset–income laws for four saving dates, starting from all 35 joint laws on the quarter-mass grid, under seven policies and sixteen income matrices. It compares the moment recursion with the direct sums at every step. It also groups the direct saving paths by the original asset and income marginals and compares every range with the endpoint paths and the difference in wealth multipliers. The derivations, not the finite grids, establish the claims for arbitrary real masses.
 
 ```python
 from fractions import Fraction as F
@@ -177,9 +209,118 @@ for cash, k, mu, expected, expected_rep in (
     assert sum(w*max(0,x-k) for w,x in zip(mu,cash)) == expected
     assert max(0, sum(w*x for w,x in zip(mu,cash))-k) == expected_rep
 print(f"PASS: {settings} settings, {law_checks} joint-law checks and {range_checks} sharp range checks; three explicit endpoint and degeneracy witnesses")
+
+# Direct state enumeration versus the three-moment recursion.
+from collections import defaultdict
+
+
+def moment(law):
+    return (sum(m for (a, J), m in law.items() if J),
+            sum(m*a for (a, J), m in law.items()),
+            sum(m*a for (a, J), m in law.items() if J))
+
+
+def mixed_rule(x, lam, alpha):
+    return lam*x + alpha*max(0, x-2)
+
+
+def direct_step(law, lam, alpha, q, p):
+    out = defaultdict(F)
+    for (a, J), mass in law.items():
+        x = a+2*J
+        saving = mixed_rule(x, lam, alpha)
+        assert 0 <= saving <= min(x, 2)
+        pr = p if J else q
+        for K, probability in ((False, 1-pr), (True, pr)):
+            if probability and mass:
+                out[saving, K] += mass*probability
+    assert sum(out.values()) == 1 and min(out.values()) >= 0
+    return out
+
+
+def moment_step(state, lam, alpha, q, p):
+    z, a, w = state
+    return (q+(p-q)*z,
+            lam*a+2*lam*z+alpha*w,
+            lam*q*(a-w)+p*((lam+alpha)*w+2*lam*z))
+
+
+def supports(weights):
+    return dict(zip(product((0, 2), (False, True)), weights))
+
+
+policies = ((0, 0), (0, 1), (0, F(1, 2)), (F(1, 4), F(1, 2)),
+            (F(1, 4), 0), (F(1, 2), 0), (F(1, 8), F(1, 4)))
+probs = (0, F(1, 4), F(3, 4), 1)
+start_laws = [supports(tuple(F(u, 4) for u in (i, j, k, 4-i-j-k)))
+              for i, j, k in product(range(5), repeat=3) if i+j+k <= 4]
+steps = endpoints = 0
+for (lam, alpha), q, p in product(policies, probs, probs):
+    ranged = defaultdict(set)
+    assert 0 <= 2*lam+alpha <= 1
+    for initial in start_laws:
+        law = initial
+        state = moment(law)
+        z, a, w = state
+        r = a/2
+        h = w/2
+        direct_now = sum(m*mixed_rule(b+2*J, lam, alpha)
+                         for (b, J), m in law.items())
+        assert direct_now-mixed_rule(a+2*z, lam, alpha) == alpha*(w-max(0, a+2*z-2))
+        if alpha == 0:
+            assert direct_now == mixed_rule(a+2*z, lam, alpha)
+        for n in range(4):
+            law = direct_step(law, lam, alpha, q, p)
+            state = moment_step(state, lam, alpha, q, p)
+            assert moment(law) == state
+            _, saved, _ = state
+            if lam == 0:
+                assert saved == 2*alpha*(alpha*p)**n*h
+            ranged[r, z, n].add(saved)
+            steps += 1
+    low_coef, high_coef = lam, lam+alpha
+    gaps = []
+    for n in range(4):
+        assert high_coef >= low_coef
+        gaps.append(high_coef-low_coef)
+        low_coef, high_coef = (lam*((1-q)*low_coef+q*high_coef),
+                               (lam+alpha)*((1-p)*low_coef+p*high_coef))
+    for (r, z, n), results in ranged.items():
+        end_values = []
+        for h in (max(0, r+z-1), min(r, z)):
+            state = z, 2*r, 2*h
+            for _ in range(n+1):
+                state = moment_step(state, lam, alpha, q, p)
+            end_values.append(state[1])
+        assert (min(results), max(results)) == tuple(end_values)
+        assert max(results)-min(results) == 2*(min(r, z)-max(0, r+z-1))*gaps[n]
+        endpoints += 1
+
+half = F(1, 2)
+anti = supports((0, half, half, 0))
+aligned = supports((half, 0, 0, half))
+without_assets = supports((half, half, 0, 0))
+assert moment(anti)[::2] == moment(without_assets)[::2] == (half, 0)
+
+def saving_path(law, lam, alpha, q, p):
+    first = direct_step(law, lam, alpha, q, p)
+    second = direct_step(first, lam, alpha, q, p)
+    return moment(first)[1], moment(second)[1]
+
+
+q, p = F(1, 4), F(3, 4)
+assert saving_path(anti, q, half, q, p) == (half, half)
+assert saving_path(aligned, q, half, q, p) == (1, F(7, 8))
+assert saving_path(without_assets, q, half, q, p)[0] == q
+assert saving_path(anti, q, 0, q, p) == saving_path(aligned, q, 0, q, p) == (half, F(3, 8))
+assert saving_path(aligned, 0, 1, q, p) == (1, p)
+assert saving_path(aligned, 0, 1, p, q) == (1, q)
+assert saving_path(aligned, 0, 1, 1, 0) == (1, 0)
+assert steps == 15680 and endpoints == 11200
+print(f'PASS: {steps} state-law steps and {endpoints} sharp path-range checks across {len(policies)} policies and {len(probs)**2} income matrices')
 ```
 
-**AI-assisted contribution. Verification:** exact rational fixture, citation validation, and EconSolve task/path validation run locally. No Lean or remote review verdict is claimed for this revision.
+**AI-assisted contribution. Verification:** exact rational fixtures (including 15,680 state-law steps and 11,200 sharp path-range checks), citation validation, and EconSolve task/path validation run locally. No Lean or remote review verdict is claimed for this revision.
 
 ## Sources
 
@@ -192,3 +333,5 @@ print(f"PASS: {settings} settings, {law_checks} joint-law checks and {range_chec
 [7] https://github.com/matheconlib/matheconlib/pull/582 — MathEconLib draft #582, changed paths checked
 [8] https://github.com/matheconlib/matheconlib/pull/665 — MathEconLib draft #665, changed paths checked
 [9] https://github.com/matheconlib/matheconlib/pull/669 — MathEconLib draft #669, changed paths checked
+[10] https://github.com/matheconlib/matheconlib/pull/745 — MathEconLib draft #745: finite stationarity across kernel powers, regression-only diff
+[11] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/a6773398c22518588c1d341d14b77e8cff273758/research-work/issue-464/REPORT.md — EconSolve #71 at the audited head: finite Markov scope and order
