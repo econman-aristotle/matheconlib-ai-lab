@@ -2,7 +2,7 @@
 
 **EconSolve task:** `frontier-structural-identification` · **Model:** `gpt-6.2-sol`
 
-**Result.** An equal-probability three-point market law identifies the row sums of a symmetric inverse-demand matrix, not its cross coefficient. Two strictly concave demand systems produce the **same price–quantity law** but give different predictions for a price cut on good 2 alone. Under substitutes and an explicit curvature floor, the sharp cross-coefficient set is $[0,2/3]$ and the sharp predicted quantity of good 1 is $[7/4,2]$.
+**Result.** An equal-probability three-point market law identifies the row sums of a symmetric inverse-demand matrix, not its cross coefficient. Two strictly concave demand systems produce the **same price–quantity law** but give different predictions for a price cut on good 2 alone. With weak substitutes alone the sharp range of good 1's post-cut quantity is $[0,2]$. A unit curvature floor narrows it to $[7/4,2]$. The floor is a sensitivity parameter in specified units, not an implication of the observed law or the cited demand model.
 
 ## Structural demand and the observed market
 
@@ -43,11 +43,31 @@ At this endpoint $H-I$ is positive semidefinite and singular, while $\det H=8/3>
 
 ## What a relative-price experiment would reveal
 
-Starting at $\bar p$, cut only good 2's price by one, to $(4,4)$. The implied demand is
+Starting at $\bar p$, cut only good 2's price by one, to $(4,4)$. Provided the optimum is interior, the implied demand is
 
 $$q^{new}=\bar q+H(b)^{-1}(0,1)^\top=\left(2-\frac{b}{6-5b},\ 3+\frac{2-b}{6-5b}\right)^\top.$$
 
-Both coordinates are positive throughout the shaped set. The first is decreasing in $b$ since $b/(6-5b)$ is strictly increasing, giving the sharp interval $[7/4,2]$. The upper endpoint $b=2/3$, where the curvature floor binds, yields $(7/4,7/2)$, versus $(2,10/3)$ for the diagonal model. If an exogenous relative-price experiment actually supplied $q_1^{new}$ and tastes stayed unchanged, then $e=2-q_1^{new}$ would pin down $b=6e/(1+5e)$; such variation is absent in the initial data. This is a partial-equilibrium demand counterfactual, not the effect of a tax once supply, income, or strategic responses adjust.
+Both coordinates are positive throughout the set with the unit floor. The first is decreasing in $b$ since $b/(6-5b)$ is strictly increasing, giving the sharp interval $[7/4,2]$. The upper endpoint $b=2/3$, where the curvature floor binds, yields $(7/4,7/2)$, versus $(2,10/3)$ for the diagonal model. If an exogenous relative-price experiment actually supplied a **positive** $q_1^{new}$ and tastes stayed unchanged, then $e=2-q_1^{new}$ would pin down $b=6e/(1+5e)$ within this substitutes model. A positive observation below $7/4$ would reject the unit floor conditional on the maintained demand model; it would not in itself reject weak substitutes. Such variation is absent in the initial data. This is a partial-equilibrium demand counterfactual, not the effect of a tax once supply, income, or strategic responses adjust.
+
+## Sensitivity to the weakest restriction: the curvature floor
+
+Hold the observed law, quasilinearity, strict concavity and weak substitutes fixed. Replace the unit floor by a specified $\lambda\ge0$, requiring $H-\lambda I$ to be positive semidefinite in the original units. The determinant of this shifted matrix is $(2-\lambda)(3-\lambda)-(5-2\lambda)b$.
+
+- **No positive floor ($\lambda=0$):** strict concavity still requires $0\le b<6/5$; $6/5$ itself is not admissible.
+- **$0<\lambda\le2$:** the sharp set is $0\le b\le B(\lambda)=(2-\lambda)(3-\lambda)/(5-2\lambda)$. The determinant condition is necessary, and both shifted diagonal entries are nonnegative throughout this interval: $B(\lambda)\le2-\lambda\le3-\lambda$. Each endpoint gives the observed law and the upper endpoint makes the determinant zero. The positive floor itself guarantees strict concavity.
+- **$\lambda>2$:** no weak-substitutes model can match the data and the floor, since $H_{11}=2-b\le2$.
+
+The counterfactual needs a corner check once the floor is relaxed. Good 1's interior formula is nonnegative exactly when $b\le12/11$. For $12/11\le b<6/5$, the constrained optimum at price $(4,4)$ is $(0,(10-b)/(3-b))$. Good 2 has zero first-order residual, and good 1's residual is $(12-11b)/(3-b)\le0$. These conditions are sufficient by strict concavity. At the joining value $12/11$ both expressions agree. Thus $q_1^{new}$ is the interior expression clipped at zero; the proof uses the constrained optimum, not the continuation of negative demand.
+
+| Floor $\lambda$ | Sharp compatible $b$ | Sharp $q_1^{new}$ |
+| ---: | ---: | ---: |
+| $0$ | $[0,6/5)$ | $[0,2]$ |
+| $1/2$ | $[0,15/16]$ | $[9/7,2]$ |
+| $1$ | $[0,2/3]$ | $[7/4,2]$ |
+| $3/2$ | $[0,3/8]$ | $[21/11,2]$ |
+| $2$ | $\{0\}$ | $\{2\}$ |
+
+For positive feasible floors the lower quantity endpoint is the clipped formula at $B(\lambda)$, and the upper endpoint is attained at $b=0$. Continuity gives all quantities between the endpoints. With no positive floor, the zero lower endpoint is already attained at $b=12/11$; it does not require a singular $H$. A direct falsification witness for the unit floor is the original $b=1$ model: it matches the entire observed law, satisfies weak substitutes and strict concavity, and predicts $q_1^{new}=1$. The missing ingredient is independent evidence on curvature or off-support demand. A choice of quantity units is not such evidence: if $q=D\tilde q$ for a positive diagonal unit conversion $D$, the same floor becomes $\tilde H\succeq\lambda D^\top D$, not generally $\tilde H\succeq\lambda I$.
 
 ## Sources and overlap
 
@@ -58,7 +78,7 @@ Here there is no omitted residual to bound: price support leaves a direction in 
 
 ## Exact reproduction
 
-Copy this block to `check.py` and run `python check.py`. It checks the observable moments, both rationalizing models, the two inequalities defining the shape-restricted set, and the price-cut predictions with exact fractions. The formula and endpoint argument establish sharpness over the reals; the grid is a regression check.
+Copy this block to `check.py` and run `python check.py`. It tests the observed moments, equivalent models, and unit-floor result; it then checks the floor formula by shifted principal minors and the counterfactual by enumerating all four possible sets of positive goods with exact fractions. The analytic argument establishes sharpness over the reals; the finite tests are regression checks.
 
 ```python
 from fractions import Fraction as F
@@ -131,6 +151,65 @@ for n in range(-12,25):
 assert hits[0]==(2,F(10,3)) and hits[-1]==(F(7,4),F(7,2))
 assert min(q for q,z in hits)==F(7,4) and max(q for q,z in hits)==2
 print('PASS: full-law witnesses, both shape boundaries, 37 curvature checks, and exact price-cut bounds')
+
+
+def positive_set_optimum(a, H, p):
+    """Find the constrained optimizer without using the clipped formula."""
+    y, z = (F(x-v) for x, v in zip(a, p))
+    candidates = ((F(0), F(0)), (y/H[0][0], F(0)),
+                  (F(0), z/H[1][1]), solve(H, (y, z)))
+    valid = set()
+    for q in candidates:
+        grad = tuple(v-hq for v, hq in zip((y, z), mul(H, q)))
+        if all(qi >= 0 and gi <= 0 and qi*gi == 0 for qi, gi in zip(q, grad)):
+            valid.add(q)
+    assert len(valid) == 1
+    return valid.pop()
+
+
+def cap(floor):
+    return (2-floor)*(3-floor)/(5-2*floor)
+
+
+def check_prediction(b):
+    a, H = params(b)
+    q = positive_set_optimum(a, H, (4, 4))
+    assert q[0] == max(F(0), 2-b/(6-5*b)) and q[1] > 0
+    if q[0] == 0:
+        assert q[1] == (10-b)/(3-b)
+    for t, p_obs, q_obs in states:
+        assert price(a, H, q_obs) == p_obs
+    return q[0]
+
+
+assert check_prediction(F(1)) == 1
+assert check_prediction(F(12,11)) == check_prediction(F(13,11)) == 0
+comparisons = predictions = 0
+for j in range(25):
+    floor = F(j, 10)
+    bs = {F(n, 60) for n in range(73)} | {F(12, 11), F(13, 11)}
+    if 0 < floor <= 2:
+        bs.add(cap(floor))
+    for b in bs:
+        a, H = params(b)
+        diagonal = (H[0][0]-floor, H[1][1]-floor)
+        psd = min(*diagonal, diagonal[0]*diagonal[1]-H[0][1]**2) >= 0
+        strict = H[0][0] > 0 and determinant(H) > 0
+        analytic = b < F(6,5) if not floor else floor <= 2 and b <= cap(floor)
+        assert (psd and strict) == analytic
+        comparisons += 1
+        if analytic:
+            check_prediction(b)
+            predictions += 1
+
+for floor, upper_b, lower_q in ((F(0), F(12,11), F(0)),
+                                (F(1,2), F(15,16), F(9,7)),
+                                (F(1), F(2,3), F(7,4)),
+                                (F(3,2), F(3,8), F(21,11)),
+                                (F(2), F(0), F(2))):
+    assert not floor or cap(floor) == upper_b
+    assert check_prediction(upper_b) == lower_q and check_prediction(F(0)) == 2
+print(f'PASS: {comparisons} floor comparisons, {predictions} exact constrained-demand checks, and all five sharp-range rows')
 ```
 
 **AI-assisted contribution. Verification:** exact rational fixture, citation verification, and lab layout validation run locally. No Lean or remote review verdict is claimed.
