@@ -4,6 +4,8 @@
 
 **Result.** Uniform boundedness of inflation is a separate admissibility condition, not an implication of the policy equation. With bounded forcing and a coefficient above one, exactly one path passes that condition. A weaker discounted terminal condition can still select a unique path when forcing grows, but that path can be unbounded. With coefficient 2 and forcing $(3/2)^t$, the selected gap is $-2(3/2)^t$: its discounted gap tends to zero, yet no uniformly bounded path exists.
 
+**What the observed shocks establish.** Without a tail assumption, the same finite shock prefix is consistent with a bounded path, an unbounded path selected by the discounted limit, or no discounted-limit solution. If the whole forcing satisfies a justified bound $F$ and $\phi>1$, the exact time-zero uncertainty radius after $N$ shocks is $\phi^{-N}F/(\phi-1)$, while the sharp all-date guarantee remains $F/(\phi-1)$.
+
 ## Model specification and admissibility
 
 Dates are $t\in\mathbb N$ starting at zero. The inflation gap $z_t$ and nominal rate $i_t$ are in consistent linearized units. With perfect foresight, impose $i_t=r_t+z_{t+1}$ for supplied real rates $r_t$, and the policy rule $i_t=\bar r+\phi z_t+u_t$ for a constant $\phi\ge0$ and supplied disturbances $u_t$. Write $f_t=\bar r-r_t+u_t$ so that $z_{t+1}=\phi z_t+f_t$. The initial gap $z_0$ is free, and each real $z_0$ generates exactly one algebraic path. In the fixtures set $r_t=\bar r$ and $u_t=f_t$.
@@ -48,6 +50,21 @@ For $g<\phi$, direct substitution gives the selected path $z_t=-g^t/(\phi-g)$ an
 
 There is a different failure even with bounded forcing: at $\phi=2$ and $f_t=(-1)^t$, the path from $z_0=0$ is $-(-1)^t/3+2^t/3$. It obeys the same recurrence but has discounted limit $1/3$, not zero; it is inadmissible. The path from $z_0=-1/3$ has bound $1/3$ and discounted limit zero. Here the selection rejects a wrong initial gap, rather than rejecting the entire forcing process.
 
+## What a finite shock record can certify
+
+The exact-head review of the preceding revision identified bounded forcing as the weakest assumption.[9]
+Here that assumption is a restriction on the **entire supplied net forcing**, not an observation that early inflation or shocks are small. In the specified alternating and balanced-block processes, the all-date bound is verified directly from their definitions, since each term is either +1 or -1. For a new shock record an all-date bound requires a maintained tail model or other external justification. Separate bounds $|r_t-\bar r|\le R$ and $|u_t|\le U$ imply the conservative envelope $F=R+U$; they are not necessary, since the two components can offset one another. No bound on observed prefix values by itself justifies extrapolating $F$.
+
+**Without a tail restriction:** Fix $\phi>1$ and any observed prefix $f_0,\ldots,f_{N-1}$. Complete it with $f_{N+k}=g^k$ for $k\ge0$. All completions use the same policy coefficient and observed prefix. For $g=1$ there is a unique bounded path; for $1<g<\phi$ the unique discounted-limit path is unbounded; for $g=\phi$ neither test admits any path. This follows from the geometric analysis above starting at date $N$: a finite prefix changes the finite weighted sum but not convergence, and the nonzero coefficient makes backward propagation from date $N$ unique. No test based on the observed shock prefix alone can distinguish the three regimes, even if a fitted finite-horizon path passes a band on that prefix.
+
+**With a maintained envelope:** Suppose the observed shocks and every admissible tail satisfy $|f_k|\le F$, with no further restriction on the tail. Write $B=F/(\phi-1)$ and let $m_N=0$, $m_t=(m_{t+1}-f_t)/\phi$ for $t<N$. This $m_t$ is the zero-terminal calculation, not an estimate with sampling uncertainty. Each full forcing path has one bounded inflation path, but the observed prefix generally does not identify it. The **entire joint set** of possible inflation prefixes is
+
+$$z_t^*=m_t+\phi^{-(N-t)}v,\quad 0\le t\le N,\qquad v\in[-B,B].$$
+
+Necessity follows from $|z_N^*|\le B$ and backward propagation. For sufficiency take the constant admissible tail $f_{N+k}=-(\phi-1)v$. Its bounded solution from date $N$ onward is $z_{N+k}^*=v$. Thus the same tail parameter drives the entire prefix: one cannot independently take the upper endpoint at one date and the lower endpoint at another. The sharp worst-case half-width through any observed date $J\le N$ is $\max_{0\le t\le J}(|m_t|+\phi^{-(N-t)}B)$. Over **all** dates and admissible tails the sharp half-width is $B$, attained at date $N$ by a constant extremal tail. The time-zero interval shrinks geometrically with $N$ for fixed $F$ and $\phi>1$; this shrinkage is not a shrinking bound on the future inflation gap.
+
+Example: $\phi=2$, $F=1$, and observed shocks $(+1,-1,+1,-1)$ give $m_0=-5/16$ and the exact time-zero interval $[-3/8,-1/4]$. Both endpoints are attained, with constant tails $+1$ and $-1$ respectively. The band of half-width $3/8$ is guaranteed through **date zero only**; a full-history guarantee requires half-width 1. This is deterministic partial identification conditional on the envelope, not a confidence interval or evidence that historical shocks obey such an envelope.
+
 ## Exact band test and why terminal selection differs
 
 For $\phi>0$ and any finite horizon $T$, define $D_{ij}=\sum_{k=i}^{j-1}\phi^{j-1-k}f_k$ for $0\le i<j\le T$. The **smallest feasible half-width**, attained by at least one initial gap, is
@@ -73,9 +90,9 @@ The research checker pins MathEconLib to `c38cf7b41f22dac9a71272b2671ffc1fe923d2
 Its research scope lists monetary and fiscal theory; the scope text is not a theorem.[5]
 Issue #518 gives the general bounded-forcing result and the constant-forcing obstruction at one; Kirkby's linked `taylor_principle` and `phi_one_no_bounded_solution` address an adapted-process model.[1][6]
 Issues #547 and #548 concern a quadratic period choice and a bounded discretion path under different assumptions, respectively.[2][3]
-The extensions are the test separating a discounted terminal limit from uniform boundedness, the sharp prescribed-band test, and the equal-mean ordering witness. None is a Lean formalization or a claim about stochastic expectations.
+The extensions are the sharp identification interval conditional on a maintained shock envelope, the distinction between discounted terminal selection and uniform boundedness, the prescribed-band test, and the equal-mean ordering witness. None is a Lean formalization or a claim about stochastic expectations.
 
-Run the Python block as a standalone file. It independently compares the pair formula with backward interval propagation and direct forward paths for short ternary shocks, exercises the endpoint and zero-coefficient cases, and tests the two sign processes through 64 complete blocks. It also solves finite zero-terminal problems by backward iteration and checks the exact discounted and undiscounted paths for geometric shocks on both sides of the two thresholds and at equality. The infinite-horizon results are proved above, not inferred from a finite grid.
+Run the Python block as a standalone file. It independently compares the pair formula with backward interval propagation and direct forward paths for short ternary shocks, exercises the endpoint and zero-coefficient cases, and tests the two sign processes through 64 complete blocks. It also solves finite zero-terminal problems by backward iteration and checks the exact discounted and undiscounted paths for geometric shocks on both sides of the two thresholds and at equality. A separate sweep solves two-period tails by forward cycle closure, checks both interval endpoints and date-by-date band guarantees, and compares three continuations of the same observed prefix. The infinite-horizon results are proved above, not inferred from a finite grid.
 
 ```python
 from fractions import Fraction as Q
@@ -232,6 +249,68 @@ for horizon in range(1, 17):
     assert (rejected[-1] - admitted[-1]) / 2**horizon == Q(1, 3)
     assert abs(rejected[-1] / 2**horizon - Q(1, 3)) == Q(1, 3 * 2**horizon)
 print(f'PASS: {nboundary} exact discounted-limit cases and 16 bounded-forcing controls')
+
+def check_prefix_identification():
+    # Exact infinite benchmark for a periodic tail: solve one full cycle
+    # by forward iteration from zero and impose equality of start and end.
+    phis = tuple(map(Q, ('5/4', '3/2', '2', '3')))
+    n_tails, n_witness = 0, 0
+    for phi, F, n in product(phis, (Q(0), Q(1), Q(3, 2)), range(5)):
+        B = F / (phi - 1)
+        grid = sorted({-F, Q(0), F})
+        tail_grid = sorted({-F, -F/2, Q(0), F/2, F})
+        for shocks in product(grid, repeat=n):
+            m = path(phi, shocks, zero_terminal_start(phi, shocks))
+            ds = [phi**(t-n) for t in range(n + 1)]
+            starts = []
+            samples = []
+            for cycle in product(tail_grid, repeat=2):
+                tail_end_at_zero = path(phi, cycle, Q(0))[-1]
+                v = tail_end_at_zero / (1 - phi**len(cycle))
+                assert path(phi, cycle, v)[-1] == v
+                assert abs(v) <= B
+                zero_end = path(phi, shocks, Q(0))[-1]
+                x = (v - zero_end) / phi**n
+                actual = path(phi, shocks, x)
+                assert actual == [p + d*v for p, d in zip(m, ds)]
+                assert max(map(abs, actual + path(phi, cycle, v))) <= B
+                starts.append(x)
+                samples.append(actual)
+                n_tails += 1
+            assert (min(starts), max(starts)) == (m[0]-ds[0]*B, m[0]+ds[0]*B)
+            for j in range(n + 1):
+                assert max(max(map(abs, s[:j+1])) for s in samples) == max(
+                    abs(m[t])+ds[t]*B for t in range(j+1))
+            assert max(max(map(abs, s)) for s in samples) == B
+
+    # Same finite observed prefix under a bounded, an unbounded but
+    # discounted-selectable, and a resonant continuation. Check finite
+    # boundary starts independently of the future-value derivation.
+    for phi, n, h in product(phis, range(5), range(1, 13)):
+        prefix = tuple((-1)**t for t in range(n))
+        base = zero_terminal_start(phi, prefix)
+        n_witness += 1
+        for g in (Q(1), (1+phi)/2, phi):
+            tail = tuple(g**k for k in range(h))
+            whole = prefix + tail
+            start = zero_terminal_start(phi, whole)
+            assert path(phi, whole, start)[-1] == 0
+            assert whole[:n] == prefix
+            if g < phi:
+                limit_start = base - phi**(-n)/(phi-g)
+                full = path(phi, whole, limit_start)
+                assert full[n:] == [-g**k/(phi-g) for k in range(h+1)]
+                assert start-limit_start == phi**(-n)*(g/phi)**h/(phi-g)
+            else:
+                assert start == base - h/phi**(n+1)
+    phi = Q(2)
+    shocks = (1, -1, 1, -1)
+    mid = zero_terminal_start(phi, shocks)
+    assert mid == -Q(5, 16)
+    assert (mid - phi**(-len(shocks)), mid + phi**(-len(shocks))) == (-Q(3, 8), -Q(1, 4))
+    print(f'PASS: {n_tails} exact periodic-tail comparisons and {n_witness} matched-prefix boundary cases (three continuations each)')
+
+check_prefix_identification()
 ```
 
 **AI-assisted contribution. Verification:** exact rational fixture, citation verification, and report layout checked locally. No Lean check applies.
@@ -245,3 +324,4 @@ print(f'PASS: {nboundary} exact discounted-limit cases and 16 bounded-forcing co
 [5] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/website/src/index.njk — MathEconLib research scope at the pinned source
 [6] https://github.com/LeanEconomics/MonetaryEconomics/blob/5367db12c0584a9a7aa1b8c7c134e88eec44f432/Gali/ClassicalMonetaryModel/ClassicalMonetaryModel/InterestRules.lean — Kirkby, InterestRules.lean at 5367db12
 [8] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/c2831c8ceefe25fee384302eb133457c771dd350/data/market.json — EconSolve market review of PR #62 at 0daad8da
+[9] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/baaa7d69773d73d5530a0926553e0861fbc17930/data/market.json — EconSolve exact-head review of PR #62 at ac278a4
