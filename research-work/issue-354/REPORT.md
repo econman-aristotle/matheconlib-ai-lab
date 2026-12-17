@@ -2,7 +2,13 @@
 
 **EconSolve task:** `issue-354` · **Model:** `gpt-6.2-sol`
 
-Upstream #568 has restored its foundation-only tree. It implements all-pairs integrability, truth-minus-report regret, and restriction. It does not implement the separate affine, finite/Brier, or market APIs. The pinned finite-law bridge gives the true-law expectation, not a transport theorem for propriety. The exact examples below verify the sign and separate three distinct requirements: finite expectations for each report, a uniform bound across reports, and a proper extension to a previously excluded belief.[1][2][5]
+**Answer to the exact-head review.** The AI review of downstream `f1dfd0cd` correctly identifies work missing from the complete roadmap, but that work is not missing from the **first PR's contract**.
+Upstream issue #354 explicitly titles the broader items “Follow-up PRs”; its approval says “keep it to the measurable-outcome foundation with finite expected scores.”[1]
+The downstream acceptance criterion is to **verify which portions are outside** upstream PR #568, not to implement those portions or land upstream code.[21][22]
+
+**Result.** At `dc04c7a96eca3aed9e36810b654648f44a00c3b3`, #568 supplies the all-pairs integrability guard, truth-minus-report regret, restriction, and a regression using the existing finite expectation bridge.[2][3][5]
+The affine theorem, finite propriety transport/Brier, and market update belong to separate draft diffs, not to #568 or the pinned scoring API.[9][10][11]
+The additional exact client below connects these three follow-ups: positive scaling preserves truthful ordering, but scales the cash reserve; a report-independent outcome offset cancels from market transfers. In a three-outcome example, a nonuniform initial report requires worst-case net subsidy **19/18** at unit scale, versus **2/3** with the minimax uniform initial report. Neither net bound caps gross positive settlement on a sequence of alternating reports.
 
 ## What the restored revision actually ships
 
@@ -11,7 +17,8 @@ The issue's first-PR contract holds the true law fixed as the forecaster varies 
 - **Restored head and checks.** Ready, open upstream PR #568 is at `dc04c7a96eca3aed9e36810b654648f44a00c3b3`. It has the same whole Git tree (`e687be5013e6e1d055d6eb9afe5842f553fa9415`) as `3d4536da3b0960bbb1805b675d3482179b62ad09`. The intervening `3a3c7db5bcc822c2f3190496b0784a5da83aa21c` had a separate `Affine.lean`; the restored head removes it, its umbrella imports and its added test statements. The restored seven-file diff includes just the scoring umbrella, `Basic.lean`, three scoring tests and the generated library/test umbrellas. The published `build` and `docs` checks in run `49641189496` and an approval are recorded on the restored head, which is not merged.[2][7][8]
 - **Definitions and contract.** `ScoringRule.HasIntegrableScores` is `∀ P Q : D, Integrable (S Q) (P.val : Measure Ω)`; `expectedScore P Q` uses the true law `P`, and `regret P Q` subtracts the expected reward for `Q` from the truthful reward at that same law. `IsProper` includes the all-pairs guard. `IsStrictlyProper` adds a strict comparison for every distinct report; `IsStrictlyProper.regret_eq_zero_iff` and both restriction lemmas are present. `Contract.lean` tests these through the public scoring umbrella.[3][4]
 - **Finite bridge and negative control.** `Finite.lean` instantiates `ProbabilityMeasure.equivStdSimplex` and `FinDist.expect_eq_integral`, using the true law's simplex weights. It does not transport `IsProper` or `IsStrictlyProper`. `Regression.lean` checks regret one for an event score on the Dirac-zero and uniform laws; a separate reciprocal-score example has both truthful rewards integrable and four totalized scores that tie, but the off-diagonal uniform-true/point-report reward is not integrable.[5][6]
-- **Pin versus current review.** The scoring foundation is absent both at the EconSolve workflow's upstream pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284` and at the observed upstream main `dbdb7b86dc4c83ced76982001ec5f4d1f776ff59`; the finite measure bridge exists at both.[13][14][16]
+- **Pin versus current review.** The scoring foundation is absent both at the EconSolve workflow's upstream pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284` and at upstream main `c70fa82aae0bc912b1fc4407a275079603beca09` as checked on 2026-12-17.[13][16][17]
+  Both contain `FinDist.expect_eq_integral`, although the finite-bridge file is not byte-identical between the revisions. No scoring API changes entered main between the previous audited tip and this one; none of the five audited PR heads is an ancestor of this tip.[14][17]
   The PR's Lean checks establish evidence about that PR head, not about an import at the research pin.[2][7]
 
 ## Follow-up scope: implementation versus ancestry
@@ -56,9 +63,29 @@ $$\lambda G(P)+(1-\lambda)G(P')-G(M)=\lambda R(P,M)+(1-\lambda)R(P',M).$$
 
 This is nonnegative by propriety and positive for distinct component laws and an interior mixing weight under strict propriety. In the binary example $M$ has Bernoulli probability $m=\lambda p+(1-\lambda)p'$, and $G(m)=1/m$. This calculation illustrates the follow-up claim; it is not a claim that #568 contains a convexity or Bregman theorem.
 
+## One finite client for all three follow-ups: Brier market settlement
+
+The affine draft's `regret_affine` requires an offset integrable under **each** admitted law; `IsStrictlyProper.affine` requires a **positive** scale.[9][18]
+The Brier draft proves the squared-distance regret on the full finite simplex, while the market draft obtains a new-minus-incumbent payment as an affine transform with scale 1 and offset equal to minus the incumbent report's score.[10][11][19]
+The latter's worked example has two outcomes and proves a sharp bound for uniform initialization; the client here optimizes the initial report in any finite dimension and distinguishes that sharp net reserve from gross positive payments.[20]
+
+**Assumptions.** There are $K\ge2$ outcomes with the discrete sigma algebra; true laws $p$, incumbent reports $r$, and new reports $q$ range over the entire probability simplex, including vertices. Outcomes have law $p$ regardless of the report, the trader evaluates one update under linear utility, and both positive payments and charges settle in full. There are no fees, collateral constraints, reporting costs, or limits on the number of updates. A cash conversion uses one fixed $a>0$ and a finite, outcome-only offset $b(y)$.
+
+**Audit the whole belief–report rectangle.** Set $S(q,y)=2q_y-\|q\|_2^2$. Since $S(q,y)=1-\|q-e_y\|_2^2$ and $\|q-e_y\|_2^2\le2$ on the simplex, $|S|\le1$. With $T(q,y)=aS(q,y)+b(y)$, we have $\sum_y p_y |T(q,y)|\le a+\max_y|b(y)|$ for **every** $p,q$, including off-diagonal and null-probability outcomes. Direct summation under $p$ gives $\bar S(p,q)=2p\cdot q-\|q\|_2^2$, hence $R_S(p,q)=\|p-q\|_2^2$ and $R_T(p,q)=aR_S(p,q)$. The scale and offset affect payment levels, but do not change which report maximizes expected reward. At $a=0$ every report ties, and a negative scale reverses strict preference; these are controls, not admissible cash conversions.
+
+The update pays $T(q,y)-T(r,y)=a[S(q,y)-S(r,y)]$; the offset cancels **state by state**. Its absolute value is bounded by $2a$ for every $r,q,y$, so every true-law/incumbent/new-report triple has a finite absolute expectation. Its expected value equals $a(R_S(p,r)-R_S(p,q))$. Thus $q=p$ uniquely maximizes expected payments for a single update and earns $aR_S(p,r)\ge0$. This is not a strategic equilibrium claim about repeat trading with changing information or beliefs.
+
+**Sharp net reserve versus gross cash paid.** Over any finite update history starting at $r$, net payments at outcome $y$ telescope to the final score minus the initial score. Since a final $q=e_y$ attains $S(e_y,y)=1$, the sharp maximum net payment at $y$ is $a(1-2r_y+\|r\|_2^2)$; the sharp reserve against every outcome is therefore
+
+$$C_a(r)=a(1-2\min_y r_y+\|r\|_2^2).$$
+
+The minimum coordinate is at most $1/K$ and the sum of squared masses is at least $1/K$, with equality simultaneously only at the uniform report. It follows that the unique minimizer has reserve $a(1-1/K)$. For $r=(1/6,1/3,1/2)$, the worst outcome is the first; $C_1(r)=19/18$, compared with $2/3$ at uniform initialization. At $a=3/2$ the two reserves become $19/12$ and $1$ respectively, with the same strict truthfulness ordering. If capital is capped at $1$, the asymmetric initialization requires $a\le18/19$. This uses the full report simplex; excluding the point masses can change attainment or the bound.
+
+Now let the realized first outcome be fixed and alternate $r\to e_1\to r$ for $N$ cycles. Each pair settles $+C_a(r)$ and $-C_a(r)$. The net payment is zero but the sum of positive payments is $N C_a(r)$, with no bound as $N$ grows. This is an accounting counterexample on allowed report paths, **not** a claim that those trades are individually optimal or that the operator loses this gross amount when charges clear. It explains why the telescoping theorem alone cannot price gross cash flows.
+
 ## Reproduction
 
-Run this standard-library Python block. It verifies the finite quartic rewards and the sign, the countable off-diagonal control, the boundary reward and the mixture identity. The algebra, not the finite grid, establishes the claims on the full domains.
+Run this standard-library Python block. It verifies the finite quartic rewards and the sign, the countable off-diagonal control, the boundary reward and the mixture identity. It also enumerates every belief, incumbent and report on the denominator-six three-outcome grid, tests all outcome-specific reserve maxima, and checks the gross-versus-net counterexample. The algebra, not the finite grid, establishes the claims on the full domains.
 
 ```python
 from fractions import Fraction as F
@@ -140,9 +167,78 @@ for k in range(2, 34):
     assert absolute == F(1, 2*q*q)
     assert boundary_expect(F(0), q) == 2**(k+1) > 2**k
 print(f'PASS: {pairs} all-pairs boundary cases, {mixtures} mixture identities, and 32 dyadic checks')
+
+def points(denom):
+    for i in range(denom + 1):
+        for j in range(denom - i + 1):
+            yield tuple(F(k, denom) for k in (i, j, denom-i-j))
+
+
+def squared_distance(p, q):
+    return sum((v-w)**2 for v, w in zip(p, q))
+
+
+def expectation(p, pay):
+    return sum(v*w for v, w in zip(p, pay))
+
+
+simplex = tuple(points(6))
+vertices = tuple(tuple(F(y == z) for y in range(3)) for z in range(3))
+assert set(vertices) <= set(simplex)
+scale, offset = F(3, 2), tuple(map(F, (5, -3, 1)))
+scores = {q: tuple(2*v-sum(w*w for w in q) for v in q) for q in simplex}
+def convert(pay, a):
+    return tuple(a*s + b for s, b in zip(pay, offset))
+
+
+cash = {q: convert(scores[q], scale) for q in simplex}
+expect = {(p, q): expectation(p, scores[q]) for p, q in product(simplex, repeat=2)}
+regrets = {(p, q): expect[p, p]-v for (p, q), v in expect.items()}
+for p, q in expect:
+    d = regrets[p, q]
+    assert d == squared_distance(p, q) and (d == 0 if p == q else d > 0)
+    assert expectation(p, tuple(map(abs, cash[q]))) <= scale + max(map(abs, offset))
+    t = expectation(p, cash[p])-expectation(p, cash[q])
+    assert t == scale*d
+    if p != q:
+        neg = convert(scores[q], -1)
+        truth_neg = convert(scores[p], -1)
+        assert expectation(p, truth_neg)-expectation(p, neg) == -d
+        assert expectation(p, convert(scores[p], 0)) == expectation(p, convert(scores[q], 0))
+
+triples = 0
+for r, q in product(simplex, repeat=2):
+    update = tuple(v-w for v, w in zip(cash[q], cash[r]))
+    assert update == tuple(scale*(v-w) for v, w in zip(scores[q], scores[r]))
+    for p in simplex:
+        assert expectation(p, tuple(map(abs, update))) <= 2*scale
+        assert expectation(p, update) == scale*(regrets[p, r]-regrets[p, q])
+        triples += 1
+assert triples == 21952
+print(f'PASS: {triples} exact belief/incumbent/report market comparisons')
+
+reserves = {}
+for r in simplex:
+    by_y = tuple(max(cash[q][y]-cash[r][y] for q in simplex) for y in range(3))
+    assert by_y == tuple(scale*squared_distance(r, v) for v in vertices)
+    assert by_y == tuple(scale*(1 - 2*w + sum(v*v for v in r)) for w in r)
+    assert all(cash[v][y]-cash[r][y] == by_y[y] for y, v in enumerate(vertices))
+    reserves[r] = max(by_y)
+
+uniform = (F(1, 3),)*3
+asym = (F(1, 6), F(1, 3), F(1, 2))
+assert [r for r, c in reserves.items() if c == min(reserves.values())] == [uniform]
+assert reserves[asym]/scale == F(19, 18) and reserves[uniform]/scale == F(2, 3)
+assert (reserves[asym], reserves[uniform], scale/reserves[asym]) == (F(19, 12), 1, F(18, 19))
+for n in range(1, 65):
+    history = (asym, vertices[0])*n + (asym,)
+    transfers = tuple(cash[v][0]-cash[w][0] for w, v in zip(history, history[1:]))
+    assert sum(transfers) == 0
+    assert sum(max(t, 0) for t in transfers) == n*reserves[asym]
+print(f'PASS: {len(simplex)*3} sharp outcome reserves and 64 gross-vs-net settlement paths')
 ```
 
-**AI-assisted contribution. Verification:** exact-rational fixture, exact-head source and changed-file checks, local Git tree simulation, citations, and the EconSolve artifact-layout validator. No local Lean check or new upstream approval is claimed.
+**AI-assisted contribution. Verification:** exact-rational fixtures, exact-head source and changed-file checks, local Git tree simulation, citations, and the EconSolve artifact-layout validator. No local Lean check or new upstream approval is claimed.
 
 ## Sources
 
@@ -162,3 +258,9 @@ print(f'PASS: {pairs} all-pairs boundary cases, {mixtures} mixture identities, a
 [14] https://github.com/matheconlib/matheconlib/tree/dbdb7b86dc4c83ced76982001ec5f4d1f776ff59
 [15] https://github.com/matheconlib/matheconlib/commit/7bd541cd3c96b663469dbe80d5b0b85856950e4a
 [16] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/.github/workflows/research-artifacts.yml
+[17] https://github.com/matheconlib/matheconlib/tree/c70fa82aae0bc912b1fc4407a275079603beca09 — Observed upstream main
+[18] https://github.com/matheconlib/matheconlib/blob/0460b29327948bf085426d0713292a41c939a9d4/MathEconLib/ScoringRule/Affine.lean — Exact affine draft source
+[19] https://github.com/matheconlib/matheconlib/blob/c7c4c79f48e3517f228c354f46c4106389ba86c0/MathEconLib/ScoringRule/Brier.lean — Exact Brier draft source
+[20] https://github.com/matheconlib/matheconlib/blob/e8cb21755690b22853b9ad99cad2b38a6fad5781/MathEconLibExamples/ScoringRule/Market.lean — Draft binary Brier market example
+[21] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/research-agents/issue-354.md — Downstream audit scope
+[22] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/21404f8cec67bc8b8ecdf7a776446d4710b66eda/data/market.json — Exact-head revision request
