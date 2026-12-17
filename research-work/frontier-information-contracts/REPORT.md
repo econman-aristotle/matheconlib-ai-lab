@@ -2,11 +2,11 @@
 
 **EconSolve task:** `frontier-information-contracts` · **Model:** `gpt-6.2-sol`
 
-**Result.** For the same posted menu, pooled quality preserves truthful participation, while full pre-choice disclosure gives the low taste type a deviation worth **2/3** in expected utility conditional on that type. The exact safe posterior interval is **[1/5, 3/5]**. The binary experiment supported on its two endpoints is itself safe and can simulate every other finite safe experiment by state-independent randomization. This keeps fixed the report to be obeyed, not merely the menu. An action recommendation that changes that report is a different intervention.
+**Result.** For the same posted menu, pooled quality preserves truthful participation, while full pre-choice disclosure gives the low taste type a deviation worth **2/3** in expected utility conditional on that type. The exact safe posterior interval is **[1/5, 3/5]**. The binary experiment supported on its two endpoints is itself safe and can simulate every other finite safe experiment by state-independent randomization. This keeps fixed the report to be obeyed, not merely the menu. An action recommendation that changes that report is a different intervention. When the seller can choose the signal at zero cost, maximal receipts are **7/3** with higher-payment ties and have the same unattained supremum with lower-payment ties. A strict-response signal earns **9/4**, more than pooling at **2** under either rule.
 
 ## Primitives and timing
 
-A single buyer privately observes taste $i\in\{L,H\}$, with each taste equally likely. Quality $\omega\in\{b,g\}$ is independent of taste with common prior $p=P(g)=1/3$. The seller commits first to the menu $O\mapsto(0,0)$, $L\mapsto(1,1)$, $H\mapsto(2,3)$ in (quantity, total price) units. The seller has no further action. The buyer has risk-neutral payoff $u_i(\omega,a)=v_i(\omega)x_a-p_a$, with values $(v_L(b),v_L(g))=(1/2,3)$ and $(v_H(b),v_H(g))=(2,4)$. Opting out pays zero in both states. No resale, renegotiation, or revision of an irrevocable choice is available.
+A single buyer privately observes taste $i\in\{L,H\}$, with each taste equally likely. Quality $\omega\in\{b,g\}$ is independent of taste with common prior $p=P(g)=1/3$. The seller commits first to the menu $O\mapsto(0,0)$, $L\mapsto(1,1)$, $H\mapsto(2,3)$ in (quantity, total price) units. In the fixed-experiment comparison the seller has no further action. The buyer has risk-neutral payoff $u_i(\omega,a)=v_i(\omega)x_a-p_a$, with values $(v_L(b),v_L(g))=(1/2,3)$ and $(v_H(b),v_H(g))=(2,4)$. Opting out pays zero in both states. No resale, renegotiation, or revision of an irrevocable choice is available.
 
 The quality experiment $K(s\mid\omega)$ is type-blind, and the buyer sees $s$ before choosing. In the direct comparison **no mediator sends a recommended action**. The buyer can use any deterministic rule $d(i,s)\in\{O,L,H\}$, including a one-cell switch or opt-out; randomization cannot beat the maximum because utility is linear in the lottery over actions. The reference rule is $a(i,s)=i$, not a claim that the buyer can truthfully report the signal or the latent state. Here IC compares the two taste reports; IR compares the reference report with $O$. Only positive-probability observations have conditional expectations; zero-mass cells contribute zero to unconditional gains.
 
@@ -37,6 +37,23 @@ The probabilities are nonnegative, and each row sums to one because $\sum_s t_s 
 
 The weakest general comparison used here is that with fixed payoffs, actions and prescribed play, obedience on a finer observation implies obedience after pooling observations: average the finer-cell inequalities for the same coarse deviation and the same prescribed action. For a stochastic garbling the same argument uses the conditional distribution of the original observation, since the added randomization is state independent given it. Neither converse follows; pooling succeeds and full disclosure fails here. This does not rank redesigned mechanisms, identify seller welfare, give uniqueness at ties, or apply the pre-choice deviation to information that arrives after a binding choice.
 
+## If the seller can choose disclosure
+
+**Hold realized payoffs fixed; recompute behavior.** Now let the seller publicly commit to any finite, type-blind quality experiment before learning quality and without observing taste. The posted menu cannot change, the buyer sees the signal before choosing, and the seller cannot revise the signal after learning quality. Assume zero production and disclosure costs, so the seller maximizes expected payment from the buyer's *actual* best response. The buyer's state-by-action utility is unchanged; the posterior expected utility of each action can change, as can both the chosen action and the seller's payment. Neither seller optimality nor even an invariant payment follows from the fixed-prescription comparison above. The upstream persuasion draft describes a sender committing to a signal and explicitly notes “receiver's best response with ties broken in the sender's favour.” Its affine-majorant argument motivates the upper bound below; the numeric payoff schedule and the unfavorable-tie case are derived here.[10]
+
+Write $R_i(q)$ for the payment made by taste $i$ at posterior $q$. At each posterior the best-response utility of $L$ is $\max\{0,m_L-1,2m_L-3\}$. Averaging over labels gives $1/3$ under pooling and $1$ under full disclosure; simply evaluating the unchanged recommendation instead would give $1/3$ in both cases by total expectation. The high type always obtains the utility of $H$, including at its tie with $L$ at $q=0$. With ties resolved toward the higher payment, $R_L(q)$ is 0 below $a=1/5$, 1 on $[a,b)$, and 3 on $[b,1]$ for $b=3/5$; with lower-payment ties the thresholds instead retain the payment from below. The high type pays 3 for $q>0$ and either 1 or 3 at $q=0$.
+
+| Same menu and prior | Low type's optimized utility | Receipts (higher-payment ties) | Receipts (lower-payment ties) |
+|---|---:|---:|---:|
+| Pooling | $1/3$ | $2$ | $2$ |
+| Full disclosure | $1$ | $2$ | $4/3$ |
+| Endpoint experiment $E^*$ | $1/3$ | $7/3$ | $5/3$ |
+| Posteriors $7/30,19/30$ (masses $3/4,1/4$) | $17/48$ | $9/4$ | $9/4$ |
+
+For **any** common experiment and any buyer-optimal tie selection, $R_L(q)\le5q$ and $R_H(q)\le3$. Indeed the low type cannot pay 1 unless $q\ge1/5$ or 3 unless $q\ge3/5$. Bayes plausibility gives $E[q]=1/3$ for each taste. With equal taste masses the seller therefore receives at most $(5/3+3)/2=7/3$. The endpoint experiment attains it when the low type buys $L$ at $a$ and $H$ at $b$. The very same experiment is safe in the earlier **weak** sense because $L$ is also optimal at $b$; asking the buyer to stay at $L$ there would not realize the revenue maximum. Under lower-payment ties the inequality $R_L(q)<5q$ is strict at every $q>0$. A positive prior forces positive mass at such posteriors, so no experiment attains $7/3$. Shift both endpoints up by $0<\epsilon<1/3-a$ and give the upper label mass $(1/3-a-\epsilon)/(b-a)$. Both responses are strict and the expected receipts are $7/3-5\epsilon/2$. The family approaches the same supremum without relying on ties, and $\epsilon=1/30$ already beats pooling. Thus pooling can preserve truthful participation and still be suboptimal for a seller free to commit to disclosure; full disclosure need not improve receipts. The claim is conditional on the menu, costs and commitment technology, not an optimal-contract claim.
+
+**Negative control: change realized utility, not just beliefs.** Keep the pooled comparison and the earlier interior experiment with posteriors $1/4,5/12$. If undergoing that experiment adds a hassle cost $1/4$ to either paid action (no hassle when opting out or under pooling), the low type's utility from $L$ at $1/4$ falls from $1/8$ to $-1/8$ and they opt out. The menu, prior and signal posteriors are unchanged; the original band no longer certifies this comparison because the action payoff changed. This is a constructed diagnostic, not a claim that disclosure generally imposes such costs.
+
 ## What private recommendations do and do not show
 
 The exact convention in upstream design #391 is that a player sees their own original signal **and** own recommendation and may replace the action by $d(t_i,r_i)$; their proposed gain is probability-weighted **follow minus switch**.[3]
@@ -50,12 +67,13 @@ The published research scope includes information, contracts and mechanism desig
 Issue #300 separates conditional integrability from optimality and rejects a fixed-before-type report as a substitute for type-contingent deviations.[2]
 At the research-checker pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284`, `inducedBayesianGame` exposes quasilinear payoffs, `toBayesianGame` allows supplied utility on outcomes and transfers, and `IsBICOn` holds beliefs fixed within each report comparison and requires conditional integrability.[4][6][5]
 The report uses the common fixed-payoff comparison, not the exact signature of that pinned predicate: the posted menu offers a separate opt-out action and the buyer may see information beyond their taste. All finite payoff comparisons are integrable here. The probabilities, values, commitment timing, and what the hypothetical mediator observes are model assumptions, not assumptions imported from #391. Guarded interim work in #339 is a general API change; #395's examples already include both private responses and a fixed recommendation whose best response varies with the original signal.[7][8]
-The related persuasion draft #450 tests obedience against posteriors, and the finite decision-order draft #676 proves a generic garbling inequality.[10][11]
+The related persuasion draft #450 already treats the affine-bound method, and the finite decision-order draft #676 proves a generic garbling inequality; neither exact draft head is in the research pin or upstream main.[10][11]
+Downstream #16 changes prices, resale schedules or the type law in other models. Here none of those primitives changes and the seller chooses only the quality experiment; the revenue bound and tie result follow from those different restrictions.[12]
 The distinct result here is the exact joint IC/IR band for this unchanged menu, its greatest safe experiment via explicit channel reconstruction, and the distinction between an unchanged recommendation and a new obedient prescription. No general BCE characterization or Lean formalization is claimed.
 
 ## Exact reproduction
 
-Run the block as `python check.py` (standard library only). It computes state-payoff expectations, compares local slacks to exhaustive deterministic policy search, independently recovers the channel of each target experiment from its endpoint garbling, and tests the posterior boundaries. Grid tests are regressions for the algebra, not its proof.
+Run the block as `python check.py` (standard library only). It computes state-payoff expectations, compares local slacks to exhaustive deterministic policy search, independently recovers the channel of each target experiment from its endpoint garbling, and tests the posterior boundaries. It also maximizes actual state-weighted utility before summing payments under both tie rules, checks a family approaching the receipt bound, and changes the action payoff in a negative control. Grid tests are regressions for the algebra, not its proof.
 
 ```python
 from fractions import Fraction as F
@@ -167,9 +185,81 @@ for low, high in product(range(60,100), range(101,181)):
     n += 1
 assert n == 3200
 print(f'PASS: payoff table, recommendation slacks, 101 posterior checks and {n} binary garblings plus four named controls')
+
+# Independently solve actual best responses from state-by-action utility.
+# Compare the resulting transfers against the affine bound, not against
+# transfers imputed from the prescribed truthful rule.
+def seller_outcomes(channel, prefer_high, hassle=F(0)):
+    per_type = {}
+    for i in TASTE:
+        receipts, utility = F(0), F(0)
+        responses = {}
+        for label, likelihood in channel.items():
+            joint = {z: PRIOR[z]*likelihood[z] for z in PRIOR}
+            mass = sum(joint.values())
+            if mass == 0:
+                continue
+            scores = {r: sum(w*(u(i,z,r) - (hassle if r != 'O' else 0))
+                             for z,w in joint.items()) for r in MENU}
+            best = max(scores.values())
+            ties = [r for r in MENU if scores[r] == best]
+            selector = max if prefer_high else min
+            chosen = selector(ties, key=lambda action: MENU[action][-1])
+            payment = MENU[chosen][-1]
+            responses[label] = (mass, joint['g']/mass, chosen, scores['L']/mass)
+            receipts += mass*payment
+            utility += best
+        per_type[i] = (receipts, utility, responses)
+    return (sum(TASTE[i]*x[0] for i,x in per_type.items()), per_type)
+
+
+def shifted(e):
+    hi_mass = (PRIOR['g']-LO-e)/(HI-LO)
+    return from_split(((1-hi_mass, LO+e), (hi_mass, HI+e)))
+
+
+named = ((POOL, F(1,3), F(2), F(2)),
+         (FULL, F(1), F(2), F(4,3)),
+         (STAR, F(1,3), F(7,3), F(5,3)),
+         (shifted(F(1,30)), F(17,48), F(9,4), F(9,4)))
+for channel, low_utility, high_r, low_r in named:
+    for prefer_high, expected_r in ((True,high_r),(False,low_r)):
+        receipts, by_type = seller_outcomes(channel, prefer_high)
+        assert (receipts, by_type['L'][1], by_type['H'][1]) == (expected_r, low_utility, F(7,3))
+
+count = 0
+for a, b in product(range(36), repeat=2):
+    likelihood = {'b': F(a,35), 'g': F(b,35)}
+    channel = {'s': likelihood, 't': {z: 1-w for z,w in likelihood.items()}}
+    for prefer_high in (False, True):
+        receipts, by_type = seller_outcomes(channel, prefer_high)
+        low, high = by_type['L'], by_type['H']
+        for m,q,act,_ in low[-1].values():
+            assert MENU[act][-1] <= 5*q
+            if q > 0 and not prefer_high:
+                assert MENU[act][-1] < 5*q
+        assert (sum(m*q for m,q,_,_ in low[-1].values()), sum(m for m,_,_,_ in low[-1].values())) == (PRIOR['g'], 1)
+        assert low[0] <= F(5,3) and high[0] <= 3 and receipts <= F(7,3)
+        assert prefer_high or receipts < F(7,3)
+        count += 1
+
+shift_count = 0
+for denom, prefer_high in product(range(16,49), (False, True)):
+    e = F(1,denom)
+    receipts, by_type = seller_outcomes(shifted(e), prefer_high)
+    assert receipts == F(7,3) - F(5,2)*e
+    assert tuple(value[-2] for value in by_type['L'][-1].values()) == ('L','H')
+    shift_count += 1
+
+_, no_cost = seller_outcomes(SAFE, False)
+_, with_cost = seller_outcomes(SAFE, False, F(1,4))
+assert no_cost['L'][-1]['A'][1:] == (F(1,4), 'L', F(1,8))
+assert with_cost['L'][-1]['A'][1:] == (F(1,4), 'O', -F(1,8))
+assert (count, shift_count) == (2592, 66)
+print(f'PASS: {count} signal/tie cases, {shift_count} shifted endpoint/tie cases, four receipt controls and the payoff-change control')
 ```
 
-**AI-assisted contribution. Verification:** exact rational reproduction, source references and lab artifact layout checked locally. Report only; no Lean or AI-review verdict claimed for this revision.
+**AI-assisted contribution. Verification:** exact rational payoff and garbling reproduction, 2,592 binary signal/tie cases, 66 shifted endpoint/tie cases, and the payoff-change control; strict citations and lab report layout checked locally. Report only; no Lean or AI-review verdict claimed for this revision.
 
 ## Sources
 
@@ -184,3 +274,4 @@ print(f'PASS: payoff table, recommendation slacks, 101 posterior checks and {n} 
 [9] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/website/src/index.njk — Pinned long-term research scope
 [10] https://github.com/matheconlib/matheconlib/blob/4e22753498971e6065e36436c508269566cf3eff/MathEconLib/GameTheory/Strategic/Bayesian/Persuasion.lean — Upstream #450 exact-head persuasion draft
 [11] https://github.com/matheconlib/matheconlib/blob/2ae395f44567b564f1b53ee983bef962dd7f3d1e/MathEconLib/Decision/Information.lean — Upstream #676 exact-head finite information-order draft
+[12] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/16 — EconSolve #16: distinct all-purchase and auction revenue comparisons
