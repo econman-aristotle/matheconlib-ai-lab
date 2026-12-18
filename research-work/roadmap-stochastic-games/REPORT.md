@@ -6,10 +6,18 @@ EconSolve task: `roadmap-stochastic-games` · report-only revision · 18 Decembe
 
 ## Result and response to review
 
-The same finite discounted game has a stationary profile that pays the equilibrium value **2** but lets the minimizing player gain **1/2** by deviating for one date. That is a within-game equilibrium diagnostic, not a premise in the comparison of two different games.
+The published review of `c59d2b3` flagged “the identification of a minimax value with a cross-payoff bound for the same game.”[40]
+Here is a direct falsification test: at the old equilibrium continuation, comparing the old table to **itself** gives a signed change of zero, although the level of its minimax value is 2. The crossed inequality below is not an equation for that level and it cannot certify a strategy profile.
 
-The published review summary questioned the apparent identification of a minimax value with a cross-payoff bound for the same game.[33]
-The comparison here instead varies the payoff table while fixing the menus; it bounds **the change of the two values**, not either value itself. In the license example below, changing only two transfers takes the value of the frozen continuation game from **2 to 1**. The signed cross bound is **[−4/3, −1/2]**, which certifies the loss; the payoff change under the old saddle mix alone is **−1/3**, outside that interval. The argument does not assume an incumbent or a crossed profile is an equilibrium in both games.
+The two cash-flow regimes give three different tests:
+
+| Object | What varies | Result |
+|---|---|---|
+| Fixed-profile check within the old game | The minimizing firm deviates for one date from the incumbent, then both resume it | Firm 0's payoff drops from 2 to $3/2$: an incumbent can pay the equilibrium value and still be exploitable. |
+| One-step backup comparison | Change two cash transfers; keep the supplied continuation $(2,0)$ fixed | Value $2\to1$, a change of $-1$. |
+| Lifetime equilibrium comparison | Change the same transfers and solve the discounted game again | Value $2\to2/3$, a change of $-4/3$. |
+
+All menus and transition probabilities are held fixed across regimes. The last row has its own Bellman and deviation certificate; the crossed one-step bound does not establish it.
 
 ## 1. What is in review, and what is at the pin
 
@@ -25,8 +33,8 @@ That same thread separates the finite-history mining example from the discounted
 | Static minimax and saddle comparisons | Merged #390 supplies existence of a finite mixed saddle and equality of the two security expressions on finite nonempty menus. Its `Minimax.lean` blob is identical at the pin and checked main.[9][13][34] Open #435 gives a static zero-sum equilibrium/saddle bridge; its stacked draft #581’s `IsSaddlePointOn.value_eq` compares saddle values **of one function**.[10][11] Open #429 and draft #591 concern compact-action minimax, while draft #592 applies the static same-game comparison to examples.[12][30][31] |
 | Adjacent roadmaps | #193 separates sequential competition and timing/refinement; #223 separates dynamic mechanisms and information arrival. Neither is needed for a public-state game without private types.[18][19] The merged single-agent Bellman API is a proof pattern, not a second-player security theorem.[21] |
 
-The research workflow pins MathEconLib at `c38cf7b41f22dac9a71272b2671ffc1fe923d284`; current upstream `main` was inspected separately at `13da770af142da1cf6df6700f54a498a6872da29`. Neither tree contains the draft stochastic continuation module or the named point-mass product lemma in `FinDist/Simplex.lean`.[13][34][36]
-This is source inspection, not a local build. The smallest distinct addition is a **signed comparison of two payoff tables on the same action sets**, using the old and new security strategies; do not reimplement the fixed-profile API. In the lab, this report revises PR #18, the only same-path submission found across open, draft and closed PRs; the register contains no acceptance for it.[37][38]
+The research workflow pins MathEconLib at `c38cf7b41f22dac9a71272b2671ffc1fe923d284`; current upstream `main` was inspected separately at `13da770af142da1cf6df6700f54a498a6872da29`. Neither tree contains the draft stochastic continuation module or the named point-mass product lemma in `FinDist/Simplex.lean`.[13][34][41]
+This is source inspection, not a local build. The distinct downstream addition is a transfer perturbation on fixed action menus and transition rows. The signed one-step comparison and the recomputed lifetime saddle answer different questions; neither reimplements the fixed-profile API. In the lab, this report revises PR #18, the only same-path submission found across open, draft and closed PRs; the register contains no acceptance for it.[42][38]
 
 ## 2. Public-state model: contest over a renewable license
 
@@ -82,11 +90,32 @@ B=\begin{pmatrix}4&0\\2&1\end{pmatrix},\qquad
 D=\begin{pmatrix}0&0\\1&-2\end{pmatrix}.
 $$
 
-The pure pair (Defer, Concede) secures the new backup value 1: the Defer row guarantees at least 1, and Concede caps firm 0's payoff at 1. The signed pure-cell range $[-2,1]$ does not identify the direction. The lower crossed pair uses old $p_A=1/3$ and new $q_B=0$ to give $-4/3$; the upper uses new $p_B=0$ and old $q_A=1/2$ to give $-1/2$. The actual backup change, $-1$, is strictly inside. Using just the old saddle pair gives $D(x_A,y_A)=-1/3$, which is not the new value change and is outside the crossed interval. This compares two **one-step backup** values at a common continuation vector; it does not assert that 1 is the revised dynamic fixed point. It also does not price changes in feasible menus or private information.
+The pure pair (Defer, Concede) secures the new backup value 1: the Defer row guarantees at least 1, and Concede caps firm 0's payoff at 1. The signed pure-cell range $[-2,1]$ does not identify the direction. The lower crossed pair uses old $p_A=1/3$ and new $q_B=0$ to give $-4/3$; the upper uses new $p_B=0$ and old $q_A=1/2$ to give $-1/2$. The actual backup change, $-1$, is strictly inside. Using just the old saddle pair gives $D(x_A,y_A)=-1/3$, which is not the new value change and is outside the crossed interval. This compares two **one-step backup** values at a common continuation vector. The next section recomputes the dynamic fixed point rather than assuming it is 1. Neither comparison prices changes in feasible menus or private information.
 
-## 5. Reproduce
+## 5. Recompute the lifetime game under the new cash transfers
 
-Copy the following fixture into `check_game.py` and run `python -B check_game.py` with assertions enabled and stdlib only. It independently optimizes the lower and upper affine envelopes over their endpoints and intersections, evaluates discounted cash flows, checks both directions of the signed comparison, and tests pure optima, ties, and constant shifts. The report-only route uses the market review protocol; these local calculations do not check a Lean theorem.[39]
+Write $z$ for a trial live-state continuation, with the closed-state continuation fixed at zero. The changed cash transfers are $r'(\text{Defer},\text{Defend})=2$ and $r'(\text{Defer},\text{Concede})=1/2$. Substituting the **unchanged** transition probabilities gives the matrix
+
+$$
+Q'_z=\begin{pmatrix}
+7/2+z/4 & -1+z/2\\
+2 & 1/2+z/4
+\end{pmatrix}.
+$$
+
+Taking the security value at the old trial $z=2$ gives 1. It does not solve $z=\operatorname{val}(Q'_z)$. To find a lifetime value, try Defer and Concede: their cash stream is worth $(1/2)/(1-1/4)=2/3$ because the license survives each such date with probability $1/2$. Substituting $z=2/3$ gives
+
+$$
+Q'_{2/3}=\begin{pmatrix}11/3&-2/3\\2&2/3\end{pmatrix}.
+$$
+
+Defer guarantees **at least** $2/3$ against either column; Concede guarantees **at most** $2/3$ against either row. The large Challenge/Defend entry is consistent with both security inequalities. These bounds establish a saddle at the candidate continuation and therefore the value equation. The contraction and public-history telescoping argument in Section 3 then give the unique lifetime value and security against history-dependent deviations. No stage-game Nash assumption is used. In this example the old and new lifetime values differ by $-4/3$; the fact that this equals one endpoint of Section 4's backup interval is numerical coincidence, not the method of proof.
+
+**How far can the pure certificate be used?** Keep the other revised cash transfers fixed and write $c$ for the Defer/Concede transfer. That particular stationary pair must then have live value $z_c=4c/3$. Its row guarantees the candidate exactly when $2\ge z_c$; its column caps the candidate exactly when $-1+z_c/2\le z_c$. Thus the pair secures the lifetime value on the closed interval $c\in[-3/2,3/2]$. At the lower endpoint Challenge ties against Concede; at the upper endpoint Defend ties against Defer. Below the interval Challenge is a profitable one-date deviation; above it Defend is profitable for the minimizing firm. This is a range for this **particular** pure certificate, not an equilibrium classification outside it.
+
+## 6. Reproduce
+
+Copy the following fixture into `check_game.py` and run `python -B check_game.py` with assertions enabled and stdlib only. It solves both static security envelopes independently, then uses those envelopes at each date of finite-horizon backward induction in both cash-flow regimes. It also checks live/closed accounting, the transfer-window boundaries, and the geometric sum for the new pure pair. The local calculations do not check a Lean theorem.[43]
 
 ```python
 from fractions import Fraction as F
@@ -192,6 +221,65 @@ assert count == 6561
 print('Fixed profile value 2; one-shot deviation 3/2; persistent deviation 6/5.')
 print('Same continuation: value 2 -> 1; cross interval [-4/3, -1/2]; old-mix change -1/3.')
 print(f'PASS: independent exact security envelopes and signed cross bounds on {count:,} ordered table pairs.')
+
+# Change cash transfers only; do not insert the fixed point into the solver.
+def revised_stage(c):
+    return (r[0], (F(2), c))
+
+
+def revised_backup(v, c=F(1, 2)):
+    cash = revised_stage(c)
+    return table(lambda i, j: cash[i][j] + beta*k[i][j]*v)
+
+
+def backward(reward, terminal, steps):
+    x = terminal
+    for _ in range(steps):
+        m = table(lambda i, j: reward[i][j] + beta*k[i][j]*x)
+        x = prices(m)[2]
+    return x
+
+
+# The same table has a level of 2 and a change of 0.
+assert ap[2] == 2 and cross(a, a, ap, ap)[0] == (0, 0)
+assert revised_backup(F(2)) == b and prices(revised_backup(F(2)))[2] == 1
+v = F(2, 3)
+m = revised_backup(v)
+assert m == ((F(11, 3), F(-2, 3)), (F(2), F(2, 3)))
+assert min(m[1]) == max(m[i][1] for i in range(2)) == prices(m)[2] == v
+# Independent geometric sum for actually playing Defer and Concede.
+assert F(1, 2) / (1 - beta*k[1][1]) == v
+assert v - ap[2] == F(-4, 3) and bp[2] - ap[2] == -1
+
+# Use unrestricted finite-horizon minimax, not the candidate regime, at each date.
+prefixes = 0
+for terminal, n in product((F(0), F(1), F(2)), range(17)):
+    for x, cash in ((F(2), r), (v, revised_stage(F(1, 2)))):
+        val = backward(cash, terminal, n)
+        assert abs(val-x) <= beta**n * abs(terminal-x)
+        if cash != r and terminal <= 1:
+            assert val == v + (terminal-v)/4**n
+        prefixes += 1
+assert prefixes == 102
+
+# Verify both weak boundaries and both failures just outside the range.
+window = 0
+for step in range(-20, 21):
+    c = F(step, 10)
+    candidate = 4*c/3
+    cm = revised_backup(candidate, c)
+    pure_secure = min(cm[1]) == max(cm[i][1] for i in range(2)) == candidate
+    assert pure_secure == (F(-3, 2) <= c <= F(3, 2))
+    if pure_secure:
+        assert prices(cm)[2] == candidate
+    elif c < F(-3, 2):
+        assert cm[0][1] > candidate
+    else:
+        assert cm[1][0] < candidate
+    window += 1
+assert window == 41
+print('Lifetime equilibrium value 2 -> 2/3 (change -4/3); fixed-continuation backup change -1.')
+print(f'PASS: {prefixes} finite-horizon minimax checks and {window} transfer-window checks, including both tie endpoints.')
 ```
 
 Observed output:
@@ -200,6 +288,8 @@ Observed output:
 Fixed profile value 2; one-shot deviation 3/2; persistent deviation 6/5.
 Same continuation: value 2 -> 1; cross interval [-4/3, -1/2]; old-mix change -1/3.
 PASS: independent exact security envelopes and signed cross bounds on 6,561 ordered table pairs.
+Lifetime equilibrium value 2 -> 2/3 (change -4/3); fixed-continuation backup change -1.
+PASS: 102 finite-horizon minimax checks and 41 transfer-window checks, including both tie endpoints.
 ```
 
 ## Sources
@@ -227,10 +317,10 @@ PASS: independent exact security envelopes and signed cross bounds on 6,561 orde
 [30] https://github.com/matheconlib/matheconlib/pull/429 — Open compact minimax #429
 [31] https://github.com/matheconlib/matheconlib/pull/591 — Draft compact minimax saddle bridge refactor #591
 [32] https://doi.org/10.1073/pnas.39.10.1095 — Shapley (1953), Stochastic Games
-[33] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/3caccf180041ec8d46f0da83af78ea965b00aeca/data/market.json — Market snapshot recording the revision request
 [34] https://github.com/matheconlib/matheconlib/tree/13da770af142da1cf6df6700f54a498a6872da29 — Current upstream tree inspected 2026-12-18
 [35] https://github.com/matheconlib/matheconlib/pull/666 — Stacked pure-transition and continuation regression
-[36] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/af2f796ff0ba73793333ebf3413a71ddf1e180a8/.github/workflows/research-artifacts.yml — Current research-check workflow and source pin
-[37] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/af2f796ff0ba73793333ebf3413a71ddf1e180a8/catalog/formal-acceptances.json — Current formal acceptance register
 [38] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/18 — Existing downstream research PR and discussion
-[39] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/af2f796ff0ba73793333ebf3413a71ddf1e180a8/docs/formal-research.md — Current EconSolve research protocol
+[40] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/e2507d1b32bc532aec96005d81d52db0e5490c7e/data/market.json — Market review on the exact prior PR #18 head c59d2b3
+[41] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/d518d8a930b4fb8ce2111487b05d1731613d963c/.github/workflows/research-artifacts.yml — Current research-check workflow and pinned upstream revision
+[42] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/d518d8a930b4fb8ce2111487b05d1731613d963c/catalog/formal-acceptances.json — Current formal acceptance register
+[43] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/d518d8a930b4fb8ce2111487b05d1731613d963c/docs/formal-research.md — Current EconSolve research protocol
