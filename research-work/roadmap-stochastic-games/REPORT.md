@@ -1,179 +1,209 @@
 # A continuation value is not an equilibrium certificate
 
-EconSolve research task: `roadmap-stochastic-games` · report-only evidence · 14 December 2026 (UTC)
+EconSolve task: `roadmap-stochastic-games` · report-only revision · 18 December 2026 (UTC)
 
-**AI-assisted contribution. Verification:** local Git source inspection at two revisions; read-only GitHub status and CI lookup; exact-rational Python reproduction of the numerical example. The arguments below are mathematical prose, not locally compiled Lean. No maintainer review or acceptance is claimed.
+**AI-assisted contribution. Verification:** public source and PR-path inspection, the lab report-path validator, and the exact-rational fixture below. The derivations are mathematical prose, not a Lean proof. No independent review or acceptance is claimed for this revision.
 
-## Finding
+## Result and response to review
 
-Use a finite, public-state, discounted, two-player zero-sum game as the first Markov slice.
-**Do not reimplement the fixed-profile continuation identity:** upstream draft #578 already covers it.[7]
-The smallest distinct follow-up identified in the upstream discussion is a **cross-payoff bound for the finite minimax value**—not a second proof that saddle points of the same game have the same payoff.[3][9][11]
-This report derives the bound and supplies a separate, exactly reproducible example: a fixed profile earns the equilibrium value of 2 but is exploitable by a one-period deviation.
+The same finite discounted game has a stationary profile that pays the equilibrium value **2** but lets the minimizing player gain **1/2** by deviating for one date. That is a within-game equilibrium diagnostic, not a premise in the comparison of two different games.
 
-## 1. What is current, and what the pin contains
+The published review summary questioned the apparent identification of a minimax value with a cross-payoff bound for the same game.[33]
+The comparison here instead varies the payoff table while fixing the menus; it bounds **the change of the two values**, not either value itself. In the license example below, changing only two transfers takes the value of the frozen continuation game from **2 to 1**. The signed cross bound is **[−4/3, −1/2]**, which certifies the loss; the payoff change under the old saddle mix alone is **−1/3**, outside that interval. The argument does not assume an incumbent or a crossed profile is an equilibrium in both games.
 
-The [public task](https://main.d1y0ib0adsleqs.amplifyapp.com/#research/task/roadmap-stochastic-games) asks for a fixed-profile continuation calculation and a separation from equilibrium.[1][28]
-The December 11 coordination snapshot (`2026-12-11T20:13:25.176881Z`) is distinct from the checked-in source inventory: the task record’s `relatedPulls` is empty, but the coordination snapshot already includes #578 as an open draft.[15][29]
-Status below was checked again on December 14.
+## 1. What is in review, and what is at the pin
 
-| Item | What is actually in scope or available |
+The EconSolve brief requires an explicit finite-state game, fixed-profile evaluation, a comparison with static and Bayesian representations, and a reconciliation with current upstream work.[28]
+The dated task catalog points to priority 3 and leaves `relatedPulls` empty; the separate dated coordination snapshot already lists the fixed-profile draft #578.[2][15][29]
+Issue #254’s December 13 comment says that “#390 doesn't define the value as a function and doesn't bound how much it changes with the payoffs” and explicitly locates the estimate in the contraction follow-up, not in #491.[3]
+That same thread separates the finite-history mining example from the discounted zero-sum track; its pathwise block-count argument is a different model and theorem.[3]
+
+| Item | Status and scope checked December 18 |
 |---|---|
-| Priority index #234 and design issue #254 | Both open. The former lists design scoping at priority 3; the latter separates the finite-history mining sketch and the discounted zero-sum track. The mining sketch’s pathwise block-count bound is not a discounted Markov value theorem. The maintainer’s December 7 reply puts contraction, fixed point and verification outside the initial result, and the December 13 follow-up identifies the cross-payoff estimate below.[2][3] |
-| Issue #491; PR #578 | #491 remains open. #578 is an open draft at `c626272c72f73671f0ee3f07d199e91ecc1985b7`, with remote build and docs checks passing on its pull-request run. Its `StochasticContinuation.lean` provides the induced-row expectation and discounted one-step identities; its tests cover the issue’s absorption example and a local pure-profile reduction. It does not claim contraction, a value fixed point or equilibrium. CI is not merge or approval.[4][7][20] |
-| PRs #472, #473, and #557 | #472 and #473 are merged and already present at the source pin: `FinDist.expect_finMixture`, `FinDist.abs_expect_sub_le_of_forall`, `FinDist.finMixture_assoc` and the two point-mass mixture laws. The named `FinDist.productD_pure` remains in open draft #557; it is not needed for the cross-payoff bound.[5][6][8] |
-| Finite minimax and saddle work | #390 merged: finite minimax, attained saddle and agreement with the two security expressions. #435 is open and addresses static zero-sum Nash/saddle equivalence; its stacked draft #581 compares saddles of **one** payoff function. Draft #592 reuses that same-payoff comparison in static examples.[9][10][11] Neither #592 nor the compact-minimax work in #429/#591 supplies the distinct finite cross-payoff estimate in the reviewed scope.[12][30][31] |
-| Related roadmaps | #193 separates dynamic competition/Stackelberg with its timing and refinement; #223 separates dynamic mechanism design and the arrival of private information. Neither is a prerequisite for this public-state slice.[18][19] The merged single-agent Bellman development #463 is a precedent for the contraction API, not a two-player equilibrium theorem.[21] The finite Markov design #464 and merged PMF bridge #492 do not require changing the finite law representation used here.[25][26] |
+| #254, #491, #578 | The design and first-slice issues remain open.[3][4] PR #578 is a draft at `c626272c72f73671f0ee3f07d199e91ecc1985b7`; `mixedTransitionRow`, `expect_mixedTransitionRow`, and `finiteExpectedPayoff_eq_discountedContinuation` implement fixed-profile row/payoff identities, not Shapley contraction or history-dependent security. Build and docs checks passed at that head.[7][20] |
+| #472, #473, #557, #666 | The finite expectation and mixture identities from #472/#473 are merged and present at the research pin.[5][6][13] #557 is open and ready at `8b0af5f852d7588b8722a6961f35c8ce81cb1eb1`, not a pinned import of `FinDist.productD_pure`.[8][13][34] #666 is a stacked draft at `906c236a6c65d666132df7154c957b1908e3645b`: its own changed path is the continuation test file, where it adds a pure-profile transition-row check and uses the point-mass product law; it does not add a value-change result.[35] |
+| Static minimax and saddle comparisons | Merged #390 supplies existence of a finite mixed saddle and equality of the two security expressions on finite nonempty menus. Its `Minimax.lean` blob is identical at the pin and checked main.[9][13][34] Open #435 gives a static zero-sum equilibrium/saddle bridge; its stacked draft #581’s `IsSaddlePointOn.value_eq` compares saddle values **of one function**.[10][11] Open #429 and draft #591 concern compact-action minimax, while draft #592 applies the static same-game comparison to examples.[12][30][31] |
+| Adjacent roadmaps | #193 separates sequential competition and timing/refinement; #223 separates dynamic mechanisms and information arrival. Neither is needed for a public-state game without private types.[18][19] The merged single-agent Bellman API is a proof pattern, not a second-player security theorem.[21] |
 
-**Source boundary.** The report inspects MathEconLib `c38cf7b41f22dac9a71272b2671ffc1fe923d284`, the inventory and research Lean checker pin, and separately compares then-current `main` at `70f8df4ef8ab9c07010a126df501bd98e11137c7`.[13][14][23]
-Both have the merged finite mixture laws and finite minimax declarations; neither has the proposed `StochasticContinuation` module or the named `productD_pure` declaration from the drafts.[13][14]
-This is source inspection, not a build.
-EconSolve’s graded-proof manifest is a different pin (`b158bdd6ad71480e4aafe2709ccdf801fd4bcfc5` for MathEconLib); it does not substitute for the research checker pin.[23][24]
+The research workflow pins MathEconLib at `c38cf7b41f22dac9a71272b2671ffc1fe923d284`; current upstream `main` was inspected separately at `13da770af142da1cf6df6700f54a498a6872da29`. Neither tree contains the draft stochastic continuation module or the named point-mass product lemma in `FinDist/Simplex.lean`.[13][34][36]
+This is source inspection, not a local build. The smallest distinct addition is a **signed comparison of two payoff tables on the same action sets**, using the old and new security strategies; do not reimplement the fixed-profile API. In the lab, this report revises PR #18, the only same-path submission found across open, draft and closed PRs; the register contains no acceptance for it.[37][38]
 
-**Downstream overlap.** At lab revision `915d5e4aa146a7f4f2df6dffa237b2609a5bd2fe` no prior work was found for the exact target by issue/PR search, open PR path sweep, and commit history for `research-work/roadmap-stochastic-games`. The public ledger and checked-in register showed no acceptance for it. The report is scoped to the independent lab; no upstream action is needed.[16][17][27]
+## 2. Public-state model: contest over a renewable license
 
-## 2. Finite model: contest over a renewable license
+There are two firms. Firm 0 maximizes the net transfer and firm 1 receives its negative. This is a toy zero-sum transfer game, not an empirical model of license markets. The states are `Live` and `Closed`, initially `Live`. Both firms observe the current state and past states/actions. At a live date they simultaneously choose from **Challenge/Defer** and **Defend/Concede**, respectively; neither observes the other's current random draw. They receive the transfer, then the public next state is sampled from the action-dependent law below. `Closed` is absorbing, with one null action each and zero cash flow. No types, private signals, or correlation device enter. The objective is the expected unnormalized discounted sum with common factor $\beta=1/2$ and weight one on the current transfer.
 
-Two firms use a toy zero-sum net-transfer specification, not a claim about competition in actual license markets. Firm 0 maximizes the transfer, firm 1 minimizes it and receives its negative. The state is `Live` or `Closed`; initial state is `Live`, with values defined from either state. At each date both observe the current state and previous states and actions. When the license is live, firm 0 chooses **Challenge** or **Defer**, and firm 1 chooses **Defend** or **Concede**, simultaneously. They do not observe the other’s current choice or random draw before acting. At a live date they receive the transfers below, then the public next state is sampled from the indicated row. The conditional law depends only on the current state and joint action. At `Closed` each has a single null action; the transfer is zero forever and the state stays closed. There is no private payoff type, signal, correlation device or advance information about transition shocks. Utility is the expected unnormalized discounted sum, with common $\beta=1/2$ and weight 1 on the current transfer.
-
-| Live: (transfer to firm 0, probability of staying live) | Defend | Concede |
+| Live: (transfer to firm 0, probability of remaining live) | Defend | Concede |
 |---|---:|---:|
 | Challenge | $(7/2,\;1/2)$ | $(-1,\;1)$ |
 | Defer | $(1,\;0)$ | $(5/2,\;1/2)$ |
 
-A stationary independent mixed profile draws fresh independent actions conditional on each state, using the same state-to-distribution rule on every visit. Write $p$ for firm 0’s probability of Challenge and $q$ for firm 1’s probability of Defend. General unilateral behavioral strategies may instead use the whole observed history, but must remain nonanticipating and cannot condition on the other player’s current private randomization.
+A stationary independent strategy draws fresh random actions from its state-specific distribution each date. Let $p$ be the probability of Challenge, $q$ of Defend. Behavioral deviations may instead use the entire public history but cannot observe the other player's current randomization before acting.
 
-## 3. Fixed-profile evaluation
+## 3. Evaluate a fixed pair, then test deviations
 
-For any finite state space and fixed stationary independent profile $\sigma$, write $\mu_\sigma(a\mid s)=\prod_i\sigma_i(a_i\mid s)$ and
+For any finite state space and fixed stationary independent pair $\sigma$, write $\mu_\sigma(a\mid s)=\prod_i\sigma_i(a_i\mid s)$. Set
 
 $$
 K_\sigma(s,s')=\sum_a\mu_\sigma(a\mid s)P(s'\mid s,a),\qquad
 \bar r_\sigma(s)=\sum_a\mu_\sigma(a\mid s)r(s,a).
 $$
 
-For a candidate continuation $v$, averaging $Q_v(s,a)=r(s,a)+\beta\sum_{s'}P(s'\mid s,a)v(s')$ gives $\bar r_\sigma+\beta K_\sigma v$ by exchanging two finite sums. This identity needs no discount bound. To interpret the unique fixed point as a lifetime payoff, use bounded rewards and $0\le\beta<1$: conditioning after the first date yields $V_\sigma=\bar r_\sigma+\beta K_\sigma V_\sigma$, with $V_\sigma=\sum_{t\ge0}\beta^tK_\sigma^t\bar r_\sigma$. Absolute uniform convergence follows from $\|K_\sigma\|_\infty\le1$; uniqueness follows by applying the same norm bound to the difference of two fixed points. No stationary initial law or irreducibility is required.
+Exchanging the finite sums shows that averaging $Q_v(s,a)=r(s,a)+\beta\sum_{s'}P(s'\mid s,a)v(s')$ yields $\bar r_\sigma+\beta K_\sigma v$. This algebraic identity does not need discounting. For actual discounted evaluation, bounded rewards and $0\le\beta<1$ give the uniformly convergent series $V_\sigma=\sum_{t\ge0}\beta^t K_\sigma^t\bar r_\sigma$. It solves $V_\sigma=\bar r_\sigma+\beta K_\sigma V_\sigma$ uniquely: $K_\sigma$ is stochastic, hence nonexpansive in sup norm. Neither a stationary initial law nor irreducibility is assumed.
 
-In the license model take $p=q=1/2$. The expected live transfer is $3/2$ and the probability of remaining live is $1/2$. Thus $V_\sigma(\mathrm{Closed})=0$ and $V_\sigma(\mathrm{Live})=3/2+V_\sigma(\mathrm{Live})/4=2$. The expected next-state value is 1, whose discounted contribution is $1/2$.
+At $p=q=1/2$, the expected live transfer is $3/2$ and retention is $1/2$, so $V_\sigma(\mathrm{Live})=3/2+V_\sigma(\mathrm{Live})/4=2$ and $V_\sigma(\mathrm{Closed})=0$. The continuation payoffs at that vector give the live matrix
 
-## 4. What static and Bayesian representations preserve
+$$
+A=\begin{pmatrix}4&0\\1&3\end{pmatrix}.
+$$
 
-- **Static game.** At a fixed state and a supplied $v$, construct a `StrategicGame (Fin 2) (A s) ℝ` with payoffs $Q_v,-Q_v$. `FiniteMixedStrategy` supplies the independent action distributions and `finiteExpectedPayoff` averages the one-step payoff. `FinDist.productD`, `FinDist.finMixture` and `FinDist.expect` express the induced rows without a new probability carrier. The pinned declarations live in `GameTheory/Strategic/{Basic,Mixed/Finite,Mixed/Minimax}.lean` and `Probability/FinDist/{Basic,Expect,Simplex}.lean`. A static game contains neither the recursion selecting $v$ nor a law for subsequent states.[13][22]
-- **Policy normal form.** One can instead make complete contingent policies the actions in a `StrategicGame` and give it already-evaluated lifetime payoffs from a stated initial condition. Restricting those actions to stationary policies restricts deviations; even a finite state and action space does not make the set of arbitrary infinite-history policies finite. A Nash comparison from a single start also does not, by itself, verify optimality after every history.
-- **Bayesian game.** `BayesianGame.PureStrategy` has the shape `(i : I) → T i → A i`; `strategicGameAt` fixes a whole type profile. `Bayesian/Finite.lean` conditions on a type under a supplied finite common prior; `FiniteMeasurable.lean` relates finite ex-ante payoff to the measurable version. `Measurable/Beliefs.lean` describes opponents’ types given one’s own, not the action-conditioned next-state law. A publicly observed current state can be used as a common type to represent a one-period snapshot (with state-dependent admissible menus handled explicitly); that does not turn static types into endogenous transitions or authorize conditioning on a future state path.[13][19]
+Against $p=1/2$, Concede once and revert to the incumbent: firm 0 gets $3/2$, not 2. Always conceding lowers its value further to $6/5$. In contrast, $p_A=1/3, q_A=1/2$ equalize the two opposing pure deviations on both sides at value 2. Linearity extends the check to mixed deviations; `Closed` is trivial. Ignoring continuation and solving only the stage transfer matrix instead gives $13/8$.
 
-## 5. What makes an equilibrium theorem additional work
+**What the existing representations preserve.** A `StrategicGame` at each supplied state and continuation vector represents the matrix $Q_v$; `FiniteMixedStrategy`, `finiteExpectedPayoff`, `FinDist.productD`, `finMixture` and `expect` cover independent mixing and finite averaging, not a dynamic law or the recursion that selects $v$.[13][22]
+Putting complete policies in a static normal form requires supplying the already-evaluated lifetime payoff. Restricting that normal form to stationary policies restricts deviations, and evaluating only one start does not verify every public history. In `BayesianGame`, a pure strategy maps own type to action, and a finite common prior supplies conditioning on that type; the measurable beliefs API describes opponents’ types given one’s own.[13]
+One could use the current public state as a common type in a one-period snapshot (with explicit action menus). That would not make a privately known static type into an endogenous future state or authorize conditioning on future transitions.
 
-A fixed-profile evaluation checks only one incumbent pair, not either optimization. At $v=(2,0)$, the live continuation matrix is $Q_v=\bigl(\begin{smallmatrix}4&0\\1&3\end{smallmatrix}\bigr)$. Under the equal-mix incumbent, firm 1 can Concede once and then resume its strategy. This reduces firm 0’s value from 2 to $3/2$, increasing firm 1’s value by $1/2$. Always conceding against the same incumbent firm 0 lowers firm 0’s value further to $6/5$. In contrast, $p^*=1/3,\ q^*=1/2$ makes both pure row deviations and both pure column deviations yield 2 in this continuation matrix; mixtures follow by linearity. At `Closed` there is only one action. Ignoring continuation and solving the stage-reward matrix instead gives $13/8$.
+**What an equilibrium theorem additionally needs.** For the finite public-state class, the Shapley operator takes the mixed minimax value of each $Q_v(s,\cdot)$.[9][32]
+The next section gives the static sensitivity bound; stochastic rows imply $\|Q_v-Q_w\|_\infty\le\beta\|v-w\|_\infty$, so the corresponding value operator is a contraction on the complete finite-dimensional sup-norm space. This gives a unique value fixed point, not unique strategies. Choose an attaining mixed saddle at every state for that fixed point. For every legal public history, the one-date conditional expected transfer plus discounted continuation is bounded above by the current value against the incumbent minimizing strategy, and bounded below against the maximizing strategy. Multiply by $\beta^t$, take expectations and telescope; the bounded terminal term tends to zero. Thus the policies secure the value even against nonanticipating history-dependent deviations, after any legal history. The fixed-profile identity alone does not provide any of these optimizing inequalities. This is not sequential equilibrium for a private-history game.
 
-For a **general existence theorem** in this finite discounted public-state class, separate three obligations (classical setting: Shapley 1953).[32]
+## 4. Cross-payoff estimate for genuinely different tables
 
-1. Define $T(v)(s)=\operatorname{val}(Q_v(s,\cdot))$, using finite minimax with nonempty menus. For any $v,w$, the probabilities give $\|Q_v(s,\cdot)-Q_w(s,\cdot)\|_\infty\le\beta\|v-w\|_\infty$. The minimax sensitivity lemma below lifts this to a $\beta$-contraction of $T$ on the complete finite-dimensional sup-norm space, hence a unique fixed point $v^*$.
-2. Select a pair of attaining mixed saddle actions at each state for $Q_{v^*}$. This produces stationary strategies with the one-step inequalities at **every** state. The example has exhibited these actions directly, without using an existence algorithm. A unique value does not imply a unique strategy pair.
-3. Show security against nonanticipating history-dependent deviations, not just stationary ones. With the minimizing strategy fixed, $\mathbb E[r_t+\beta v^*(s_{t+1})\mid h_t]\le v^*(s_t)$ for every legal public history $h_t$, since the deviator faces the incumbent’s fresh statewise mix. The reverse inequality holds with the maximizing strategy fixed. Multiply by $\beta^t$, take expectations and telescope: $\mathbb E[\sum_{t<n}\beta^t r_t+\beta^n v^*(s_n)]\le v^*(s_0)$ for the first direction and $\ge$ for the second. Boundedness sends the terminal term to zero; equality holds when both use the saddle policies. The same argument can start after any legal history, including one with zero probability under the incumbent. This is a public-state security argument, not a sequential-equilibrium theorem for private histories or belief systems.
+Let $A,B$ be two real payoff tables with the **same finite nonempty menus**. Extend each bilinearly to independent mixed actions, with row maximizing and column minimizing. For $G=A,B$, let $(x_G,y_G)$ be any mixed saddle with value $v_G$; optimal strategies and supports may differ. Put $D=B-A$ on the same menus. Then
 
-## 6. Smallest distinct next question: perturb two payoff tables on the same menus
+$$
+D(x_A,y_B)\ \le\ v_B-v_A\ \le\ D(x_B,y_A).
+$$
 
-**Proposed statement.** For two finite strategic games $G,H$ on the same finite nonempty actions, and any real $\varepsilon\ge0$, assume $|G.\mathrm{payoff}(0,a)-H.\mathrm{payoff}(0,a)|\le\varepsilon$ for every pure joint action $a$. Then $|\operatorname{val}_0(G)-\operatorname{val}_0(H)|\le\varepsilon$. Here $\operatorname{val}_0$ is the max–min mixed security level of player 0’s payoff (not a new solution-concept carrier); nothing is required of player 1’s payoff for the inequality. Zero-sum gives the separate game-value interpretation.
+For the lower bound, $A(x_A,y_B)\ge v_A$ by the row security strategy of $A$, and $B(x_A,y_B)\le v_B$ by the column security strategy of $B$. Subtract at **the same crossed pair**. In the other direction $A(x_B,y_A)\le v_A$ and $B(x_B,y_A)\ge v_B$. Each crossed difference is a probability-weighted average of differences in pure cells. Thus, for $m=\min_{ij}D_{ij}$ and $M=\max_{ij}D_{ij}$, $m\le v_B-v_A\le M$, and in particular $|v_B-v_A|\le\max_{ij}|D_{ij}|$. The lower and upper bounds both equal the same signed shift when $D$ is constant. No equality between a crossed payoff and either value is assumed. Attained finite saddles justify the crossing; the coarser signed interval also follows by monotonicity and translation of max–min alone. In library terms, apply the existing finite mixed saddle theorem and `FinDist` expectations; this is not the single-table `value_eq` use case.[5][9][11]
 
-**Argument.** The expected payoff difference at any pair of mixed actions is bounded by $\varepsilon$ because the joint law has nonnegative mass summing to one. Therefore $g(x,y)-\varepsilon\le h(x,y)\le g(x,y)+\varepsilon$ everywhere. Taking first $\inf_y$ and then $\sup_x$ preserves both inequalities, and translating by a constant commutes with both operations on nonempty bounded ranges. This sandwiches the security levels. A constant shift attains the bound, in either direction.
-An alternative uses the two attaining saddles from #390.[9]
-If $(x_g,y_g)$ and $(x_h,y_h)$ are saddles of $g$ and $h$, respectively, then $\operatorname{val}(g)\le g(x_g,y_h)\le h(x_g,y_h)+\varepsilon\le\operatorname{val}(h)+\varepsilon$; swap the games for the other direction. This can be stated directly in terms of the two attained saddle payoffs if maintainers prefer not to expose a value definition.
-It is distinct from #581’s same-function uniqueness and needs neither #557 nor #578.[7][8][11]
+**Example with a support switch.** Keep the transition rows, discount, action sets, and supplied continuation $(2,0)$ fixed. Increase the Defer/Defend transfer by 1 and decrease the Defer/Concede transfer by 2 (firm 1 always receives the negative). Then
 
-**Suggested implementation boundary.** Prototype the lemma with the existing `StrategicGame (Fin 2) A ℝ`, `[∀ i, Fintype (A i)]`, `[∀ i, Nonempty (A i)]`, `finiteExpectedPayoff`, and `FinDist.abs_expect_sub_le_of_forall`. Use the existing `iSup_iInf_finiteExpectedPayoff_eq_iInf_iSup` or `exists_saddlePoint_finiteExpectedPayoff` as appropriate; keep the formulation near finite minimax pending placement review and a second consumer. Check a constant shift and the distinct payoff-table example below. Only then attach the estimate to the statewise operator; leave fixed-point and history-dependent verification as separate milestones. No general history carrier, private-information extension, stationary-distribution theorem or library implementation is proposed in this report.[5][9][22]
+$$
+B=\begin{pmatrix}4&0\\2&1\end{pmatrix},\qquad
+D=\begin{pmatrix}0&0\\1&-2\end{pmatrix}.
+$$
 
-## Reproduce the checks
+The pure pair (Defer, Concede) secures the new backup value 1: the Defer row guarantees at least 1, and Concede caps firm 0's payoff at 1. The signed pure-cell range $[-2,1]$ does not identify the direction. The lower crossed pair uses old $p_A=1/3$ and new $q_B=0$ to give $-4/3$; the upper uses new $p_B=0$ and old $q_A=1/2$ to give $-1/2$. The actual backup change, $-1$, is strictly inside. Using just the old saddle pair gives $D(x_A,y_A)=-1/3$, which is not the new value change and is outside the crossed interval. This compares two **one-step backup** values at a common continuation vector; it does not assert that 1 is the revised dynamic fixed point. It also does not price changes in feasible menus or private information.
 
-1. For source inspection use a read-only upstream clone. At both revisions in §1, run `git grep -n -e expect_finMixture -e finMixture_pure_left -e abs_expect_sub_le_of_forall -e exists_saddlePoint_finiteExpectedPayoff <revision> -- MathEconLib`, and `git ls-tree -r <revision> -- MathEconLib/GameTheory/Strategic/StochasticContinuation.lean`. For current coordination run `gh issue view 254 -R matheconlib/matheconlib --comments`, `gh pr view 578 -R matheconlib/matheconlib --json state,isDraft,headRefOid,files`, and `gh pr checks 578 -R matheconlib/matheconlib`. Refresh before relying on draft status.
-2. Save the following code as `verify_game.py` and run `python -B verify_game.py` (Python 3.8+; stdlib only; leave assertions enabled). It checks the recurrence and eight partial sums with exact tails, a one-shot and a persistent deviation, both directions of the live-state saddle against pure deviations, and the finite minimax value for changed payoff tables.
+## 5. Reproduce
+
+Copy the following fixture into `check_game.py` and run `python -B check_game.py` with assertions enabled and stdlib only. It independently optimizes the lower and upper affine envelopes over their endpoints and intersections, evaluates discounted cash flows, checks both directions of the signed comparison, and tests pure optima, ties, and constant shifts. The report-only route uses the market review protocol; these local calculations do not check a Lean theorem.[39]
 
 ```python
 from fractions import Fraction as F
 from itertools import product
 
 beta = F(1, 2)
-R = ((F(7, 2), F(-1)), (F(1), F(5, 2)))
-K = ((F(1, 2), F(1)), (F(0), F(1, 2)))
-indices = tuple(product(range(2), repeat=2))
-assert all(0 <= K[i][j] <= 1 for i, j in indices)
+r = ((F(7, 2), F(-1)), (F(1), F(5, 2)))
+k = ((F(1, 2), F(1)), (F(0), F(1, 2)))
+cells = tuple(product(range(2), repeat=2))
+pure = (F(0), F(1))
 
 
-def avg(m, p, q):
-    x, y = (p, 1 - p), (q, 1 - q)
-    return sum(x[i] * y[j] * m[i][j] for i, j in indices)
+def table(fn):
+    return tuple(tuple(fn(i, j) for j in range(2)) for i in range(2))
+
+
+def pay(m, p, q):
+    return sum((p, 1-p)[i] * (q, 1-q)[j] * m[i][j] for i, j in cells)
 
 
 def continuation(live, closed=F(0)):
-    return tuple(tuple(R[i][j] + beta * (
-        K[i][j] * live + (1 - K[i][j]) * closed
-    ) for j in range(2)) for i in range(2))
+    return table(lambda i, j: r[i][j] + beta * (
+        k[i][j] * live + (1-k[i][j]) * closed))
 
 
 def evaluate(p, q):
-    reward, stays = avg(R, p, q), avg(K, p, q)
-    value = reward / (1 - beta * stays)
-    assert avg(continuation(value), p, q) == value
-    partial = F(0)
-    for n in range(1, 9):
-        partial += (beta * stays) ** (n - 1) * reward
-        assert partial + (beta * stays) ** n * value == value
-    return reward, stays, value
+    # Propagate survival mass forward; solve the sum independently.
+    reward, retention = pay(r, p, q), pay(k, p, q)
+    exact = reward / (1 - beta * retention)
+    survival, discount, cash = F(1), F(1), F(0)
+    for _ in range(12):
+        cash += discount * survival * reward
+        survival *= retention
+        discount *= beta
+        assert cash + discount * survival * exact == exact
+    assert pay(continuation(exact), p, q) == exact
+    return exact
 
 
-def matrix_value(m):
-    # Maximize the lower envelope of the two pure-column payoff lines.
-    (a, b), (c, d) = m
-    D = a - b - c + d
-    ps = {F(0), F(1)}
-    if D and 0 <= (p := (d - c) / D) <= 1:
-        ps.add(p)
-    return max(min(avg(m, p, F(1)), avg(m, p, F(0))) for p in ps)
+def candidates(f, g):
+    h0, h1 = f(F(0))-g(F(0)), f(F(1))-g(F(1))
+    if h0 == h1:
+        return pure
+    z = h0 / (h0-h1)
+    return pure + ((z,) if 0 < z < 1 else ())
 
 
-p, q = F(1, 2), F(1, 2)
-reward, stays, value = evaluate(p, q)
-assert (reward, stays, value) == (F(3, 2), F(1, 2), F(2))
-assert beta * stays * value == F(1, 2)
-M = continuation(value)
-assert M == ((4, 0), (1, 3))
-assert avg(M, p, F(0)) == F(3, 2) < value
-assert evaluate(p, F(0))[2] == F(6, 5)
+def prices(m):
+    # Compute the two envelopes independently, including ties and pure optima.
+    ps = candidates(lambda p: pay(m, p, 0), lambda p: pay(m, p, 1))
+    qs = candidates(lambda q: pay(m, 0, q), lambda q: pay(m, 1, q))
+    lower, p = max((min(pay(m, z, j) for j in pure), z) for z in ps)
+    upper, q = min((max(pay(m, i, z) for i in pure), z) for z in qs)
+    assert lower == upper
+    return p, q, lower
 
-p_star, q_star = F(1, 3), F(1, 2)
-assert evaluate(p_star, q_star)[2] == value == matrix_value(M)
-assert all(avg(M, i, q_star) == value for i in (F(0), F(1)))
-assert all(avg(M, p_star, j) == value for j in (F(0), F(1)))
-assert matrix_value(R) == F(13, 8) != value
 
-W = continuation(F(3))
-row_error = max(abs(M[i][j] - W[i][j]) for i, j in indices)
-assert row_error == beta
-assert abs(matrix_value(M) - matrix_value(W)) <= row_error
-shifted = continuation(F(3), F(1))
-assert matrix_value(shifted) - matrix_value(M) == beta
-# Both signs of a uniform bound are attained by constant shifts.
-assert matrix_value(continuation(F(1), F(-1))) - value == -beta
-print(f"uniform profile: reward={reward}, retention={stays}, V={value}; "
-      f"one-shot concession={avg(M, p, F(0))}; persistent concession=6/5")
-print(f"saddle: p={p_star}, q={q_star}; value={value}; stage-only value={matrix_value(R)}")
-print(f"nonconstant perturbation: val={matrix_value(W)}, bound={row_error}; "
-      "constant shifts attain the bound in both directions")
+def cross(a, b, ap, bp):
+    p, q, av = ap
+    s, t, bv = bp
+    d = table(lambda i, j: b[i][j]-a[i][j])
+    lo, hi = pay(d, p, t), pay(d, s, q)
+    edges = [d[i][j] for i, j in cells]
+    assert min(edges) <= lo <= bv-av <= hi <= max(edges)
+    return (lo, hi), pay(d, p, q)
+
+
+a = continuation(F(2))
+assert a == ((4, 0), (1, 3))
+assert evaluate(F(1, 2), F(1, 2)) == 2
+assert pay(a, F(1, 2), 0) == F(3, 2)
+assert evaluate(F(1, 2), F(0)) == F(6, 5)
+assert prices(r)[2] == F(13, 8)
+assert prices(continuation(F(3)))[2] == F(71, 32)
+assert prices(continuation(F(3), F(1)))[2] == F(5, 2)
+assert prices(continuation(F(1), F(-1)))[2] == F(3, 2)
+ap = prices(a)
+assert ap == (F(1, 3), F(1, 2), F(2))
+assert evaluate(*ap[:2]) == 2
+
+b = ((F(4), F(0)), (F(2), F(1)))
+bp = prices(b)
+assert bp == (0, 0, 1)
+band, old_mix = cross(a, b, ap, bp)
+assert band == (F(-4, 3), F(-1, 2))
+assert old_mix == F(-1, 3) > band[1]
+assert cross(b, a, bp, ap)[0] == (-band[1], -band[0])
+assert max(abs(b[i][j]-a[i][j]) for i, j in cells) == 2
+
+# Constant shifts attain both signed bounds, including on tied games below.
+for shift in (F(-2), F(3)):
+    shifted = table(lambda i, j: a[i][j] + shift)
+    assert cross(a, shifted, ap, prices(shifted))[0] == (shift, shift)
+
+# Full pair sweep; excludes neither pure/degenerate nor tied cases.
+small = [((i, j), (z, w)) for i, j, z, w in product(map(F, (-1, 0, 1)), repeat=4)]
+points = {m: prices(m) for m in small}
+count = 0
+for g, h in product(small, repeat=2):
+    cross(g, h, points[g], points[h])
+    count += 1
+assert count == 6561
+print('Fixed profile value 2; one-shot deviation 3/2; persistent deviation 6/5.')
+print('Same continuation: value 2 -> 1; cross interval [-4/3, -1/2]; old-mix change -1/3.')
+print(f'PASS: independent exact security envelopes and signed cross bounds on {count:,} ordered table pairs.')
 ```
 
 Observed output:
 
 ```text
-uniform profile: reward=3/2, retention=1/2, V=2; one-shot concession=3/2; persistent concession=6/5
-saddle: p=1/3, q=1/2; value=2; stage-only value=13/8
-nonconstant perturbation: val=71/32, bound=1/2; constant shifts attain the bound in both directions
+Fixed profile value 2; one-shot deviation 3/2; persistent deviation 6/5.
+Same continuation: value 2 -> 1; cross interval [-4/3, -1/2]; old-mix change -1/3.
+PASS: independent exact security envelopes and signed cross bounds on 6,561 ordered table pairs.
 ```
-
-The numeric run checks the instance, not a general theorem or Lean API. The target is ready as report evidence only; substantive acceptance requires the independent lab’s review process.[17]
 
 ## Sources
 
-[1] https://main.d1y0ib0adsleqs.amplifyapp.com — EconSolve public task
 [2] https://github.com/matheconlib/matheconlib/issues/234 — MathEconLib priority index #234
 [3] https://github.com/matheconlib/matheconlib/issues/254 — Stochastic/sequential design issue #254 and thread
 [4] https://github.com/matheconlib/matheconlib/issues/491 — Continuation-payoff first slice #491
@@ -186,22 +216,21 @@ The numeric run checks the instance, not a general theorem or Lean API. The targ
 [11] https://github.com/matheconlib/matheconlib/pull/581 — Draft common saddle value #581
 [12] https://github.com/matheconlib/matheconlib/pull/592 — Draft static minimax examples refactor #592
 [13] https://github.com/matheconlib/matheconlib/tree/c38cf7b41f22dac9a71272b2671ffc1fe923d284 — Immutable MathEconLib source and checker pin
-[14] https://github.com/matheconlib/matheconlib/tree/70f8df4ef8ab9c07010a126df501bd98e11137c7 — MathEconLib main snapshot checked on 2026-12-14
 [15] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/915d5e4aa146a7f4f2df6dffa237b2609a5bd2fe/web/formal-tasks.json — Dated EconSolve task catalog at immutable lab revision
-[16] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/lab-ledger/data/reviews.json — EconSolve public research/review ledger
-[17] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/915d5e4aa146a7f4f2df6dffa237b2609a5bd2fe/docs/formal-research.md — EconSolve research evidence protocol
 [18] https://github.com/matheconlib/matheconlib/issues/193 — Competition roadmap #193
 [19] https://github.com/matheconlib/matheconlib/issues/223 — Mechanism-design roadmap #223
 [20] https://github.com/matheconlib/matheconlib/actions/runs/48705383090 — Remote #578 pull-request CI on head c626272c
 [21] https://github.com/matheconlib/matheconlib/pull/463 — Merged single-agent finite Bellman example #463
 [22] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/DESIGN.md — Pinned shared-library design principles
-[23] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/915d5e4aa146a7f4f2df6dffa237b2609a5bd2fe/.github/workflows/research-artifacts.yml — Pinned research checker workflow
-[24] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/915d5e4aa146a7f4f2df6dffa237b2609a5bd2fe/lean/lake-manifest.json — Separate graded-proof environment manifest
-[25] https://github.com/matheconlib/matheconlib/issues/464 — Finite Markov design issue #464
-[26] https://github.com/matheconlib/matheconlib/pull/492 — Merged PMF interoperability #492
-[27] https://github.com/econman-aristotle/matheconlib-ai-lab/pulls — EconSolve public pull-request list
 [28] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/research-agents/roadmap-stochastic-games.md — Exact EconSolve agent brief
 [29] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/915d5e4aa146a7f4f2df6dffa237b2609a5bd2fe/web/formal-coordination.json — Dated EconSolve coordination snapshot
 [30] https://github.com/matheconlib/matheconlib/pull/429 — Open compact minimax #429
 [31] https://github.com/matheconlib/matheconlib/pull/591 — Draft compact minimax saddle bridge refactor #591
 [32] https://doi.org/10.1073/pnas.39.10.1095 — Shapley (1953), Stochastic Games
+[33] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/3caccf180041ec8d46f0da83af78ea965b00aeca/data/market.json — Market snapshot recording the revision request
+[34] https://github.com/matheconlib/matheconlib/tree/13da770af142da1cf6df6700f54a498a6872da29 — Current upstream tree inspected 2026-12-18
+[35] https://github.com/matheconlib/matheconlib/pull/666 — Stacked pure-transition and continuation regression
+[36] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/af2f796ff0ba73793333ebf3413a71ddf1e180a8/.github/workflows/research-artifacts.yml — Current research-check workflow and source pin
+[37] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/af2f796ff0ba73793333ebf3413a71ddf1e180a8/catalog/formal-acceptances.json — Current formal acceptance register
+[38] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/18 — Existing downstream research PR and discussion
+[39] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/af2f796ff0ba73793333ebf3413a71ddf1e180a8/docs/formal-research.md — Current EconSolve research protocol
