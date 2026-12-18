@@ -1,184 +1,217 @@
-# Bounded-exclusion IV and difference-in-differences on the same market panel
+# Bounded-exclusion IV and DiD: the observed first stage is not the causal price response
 
-**Task:** `roadmap-econometrics` · **Status:** downstream research report, not an acceptance receipt. **AI-assisted contribution.** Verification: four exact-rational fixture and sampling tests and nine pinned upstream Python bootstrap tests passed. The new identification argument is algebraic, not a Lean theorem. A local rebuild of the pinned Lean example was not completed: the Mathlib cache restore stalled.
+**Task:** `roadmap-econometrics`. **AI-assisted contribution. Verification:** the lab artifact-layout check and the report's exact-rational Python fixture passed locally. This is an algebraic result for a synthetic panel, not a new Lean theorem, field estimate, or confidence procedure.
 
-## Question and result
+## Result
 
-The EconSolve brief asks for observationally equivalent economic specifications and a comparison that separates observables, restrictions, identified sets, and sampling.[1]
-Use a two-period market panel in which adoption raises price by one unit. Bounded-exclusion IV targets the structural price slope $\beta$; difference-in-differences (DiD) targets the total adoption effect on the treated $\tau$. The same observable population contrast is $-2$ for both, but the counterfactual restrictions are different. Parallel untreated trends point-identify $\tau=-2$ while leaving the IV slope in $[-3,-1]$ in the example. The smallest distinct question is what a bound on the **direct, non-price effect of adoption** buys when both designs use that same panel. It restricts the *joint* set, even when neither marginal interval shrinks.
+A one-unit **observed cohort price gap** does not imply that adoption raised the treated cohort's price by one unit. On the same full panel law, fixing the causal response at one yields the sharp ATT interval $[-3,-1]$; fixing it at one-half changes that interval to $[-5/2,-1]$ under the same sensitivity bounds. If the causal response is entirely unknown within $[1/2,1]$, the sharp joint set is a union over those responses, not the band at an arbitrarily chosen midpoint. The IV restriction stays tied to the observed first stage; the direct-effect restriction must use the causal price response.
 
-## 1. Checked starting point and live roadmap
+## 1. What is observed, what is assumed
 
-The research snapshot records coordination as of `2026-12-11T20:13:25.176881Z` and inventories MathEconLib at `c38cf7b41f22dac9a71272b2671ffc1fe923d284`. The issue and PR states below were read back on 2026-12-14.[14]
-The pinned `BinaryInstrumentData` imports `MathEconLib.Probability.FinDist.ConditionalExpect` and requires positive mass for both instrument arms. Its `contrast_residual` proves $\Delta U=\Delta Q-\beta\Delta P$; `mem_identifiedSlopes_iff` gives sharp membership before division. The example proves $\Delta P=1$, $\Delta Q=-2$, and sets $\{-2\}$, $[-3,-1]$, and $[-4,0]$ at bounds $0,1,2$, respectively. The empirical-law result concerns sample group means; the numerical bootstrap is not a coverage result.[2][3]
+The brief asks for observational equivalence, a restriction separating identified sets, and separation of identification from sampling.[1]
+The published market reason for revision at `1854c87f` starts, “The weakest assumption is the unit price response.”[19]
+We retain the original unit-response model as a special case and relax that restriction while holding all observed data fixed.
 
-| Upstream item | What is present versus pending |
-|---|---|
-| [4] #234, priority 3 | Still open; econometrics remains a scoping entry, not a mandate to build a core interface. |
-| [5][6] #311 and PR #380 | Issue open, but the bounded-exclusion implementation merged on 2026-12-03 (merge `d1703fbf7eac2995057e2b3a6f5de156849e5376`, an ancestor of the pin). The open issue should not be read as a missing example. |
-| [7][8] #400 and PR #419 | Open; non-draft PR implements the arbitrary-violation-set preimage and one-sided, disconnected, and zero-first-stage examples. A general population-law extension was discussed but is outside that PR. |
-| [9] PR #418 | Open, non-draft finite LATE proof. Its complier estimand requires full-profile independence, exclusion and no defiers, not just a bound on a residual contrast. The maintainer says it is held for review by the incoming econometrics lead. |
-| [10][11] #445 and #446 | Open designs for finite shift-share moment decomposition and Oaxaca–Blinder reference sensitivity. Their stated scopes are algebraic, not joint IV/DiD identification or sampling. The title/body PR searches and issue timelines returned no implementation links for those two designs. |
-| [12][13] #597 and PR #598 | Postdate the snapshot. Open issue and open, non-draft PR covering cohort eligibility, staggered DiD identification and adjustment, aggregation, and finite-sample inference for stated panel sampling laws. Its one-comparison and shared-control results are not a bridge from a demand slope to an adoption effect. |
+Consider two periods and a market cohort $G\in\{0,1\}$, with adoption $A=G$ in the second period. Let $G$ be fair and let $W,V,E$ be independent fair signs, independent of $G$. The unaffected baselines are $P_0=4+W$ and $Q_0=10+V$. Write $s$ for the observed first stage, $h$ for the policy-induced price change (constant across markets in this family), and $d=s-h$ for the untreated cohort price drift; the potential price and quantity schedules are
 
-The checked inventory and live `main` readback (`70f8df4ef8ab9c07010a126df501bd98e11137c7`) contain the bounded-exclusion example; neither contains the open IV extensions or the staggered DiD example in its Econometrics example directory.[2][15]
-A public lab issue/PR search, open-PR file review, repository tree, and public research index showed no prior task-specific report or acceptance. The separate lab tasks on the benchmark and arbitrary violation sets are not reproduced here.[16]
+$$P_1(a)=P_0+dG+ha,\qquad Q_1(p,a)=Q_0+E+\beta(p-P_0-dG)+\gamma a+\eta G.$$
 
-## 2. Two structural specifications, the same full observable law
+Here $\beta$ is the change in quantity per unit price holding adoption fixed; $\gamma$ is the effect of adoption holding price fixed. Centering price at the market's untreated post-period price means that $\eta$ is the gap in **untreated quantity trends**, not the gap at an imposed common price. For example, an untreated cohort price drift can reflect a cohort-specific cost or markup shift accompanied by a demand-level change that is absorbed in the centering. This is a maintained demand family, not an estimated supply model. We impose consistency, no anticipation and no interference. Cohort need not be independent of the potential paths. The treated total adoption effect is $\tau=\beta h+\gamma$; the observed quantity trend gap is $r=\tau+\eta$.
 
-Let $G\in\{0,1\}$ label the adopting cohort and serve as the candidate instrument; actual post-period adoption is $A=G$. Draw $G$ fairly and draw $W,V,E$ independently and uniformly from $\{-1,1\}$, independently of $G$. Baseline price and quantity are $P_0=4+W$ and $Q_0=10+V$. For a given market, under adoption status $a$ and a price set to $p$, specify
+At adoption status $a=G$, every structure with $d+h=s$ and $\beta h+\gamma+\eta=r$ yields $P_1=P_0+sG$ and $Q_1=Q_0+E+rG$. With $(s,r)=(1,-2)$ the following structures generate exactly the same ordered rows, hence the same full law of $(G,P_0,P_1,Q_0,Q_1)$:
 
-$$P_1(a)=P_0+a,\qquad Q_1(p,a)=Q_0+E+\beta(p-P_0)+\gamma a+\eta G.$$
+| Structure | $h$ | $d$ | $\beta$ | $\gamma$ | $\eta$ | $\tau$ |
+|---|---:|---:|---:|---:|---:|---:|
+| A: only the price channel | $1$ | $0$ | $-2$ | $0$ | $0$ | $-2$ |
+| B: direct channel and differential trends | $1/2$ | $1/2$ | $-1$ | $-1$ | $-1/2$ | $-3/2$ |
 
-The baseline is invariant to future adoption (no anticipation), markets do not interfere, and observed outcomes equal the corresponding potential quantities at $a=G$, $p=P_1(G)$. The constant $\beta$ is the price effect holding adoption fixed, $\gamma$ is the direct policy effect at a fixed price, and $\eta$ is the difference in mean untreated quantity growth by cohort. For example, $\gamma$ could represent a policy-induced change in shopping convenience and $\eta$ a pre-existing sectoral shift that would have occurred without adoption. The cohort is not assumed independent of potential quantity paths.
+All observed and natural potential prices and quantities for these two witnesses are positive. B violates both quantity parallel trends ($\eta=0$) and price parallel trends ($d=0$), while A satisfies both. These are different restrictions: $d=0$ is not imposed by $\eta=0$. In particular, observing $P_1-P_0=G$ state by state in the actual panel cannot identify $h$. An observation with $G=1,A=0$ is missing. An independent randomized adoption intervention in comparable treated-cohort markets could identify their mean causal price response if it reproduces the original policy and market conditions, observes prices under both assigned arms, and has consistency and no interference. Alternatively one can assume parallel **untreated price** trends, then identify the mean response from the price DiD. Since the baseline cohort means agree here, that contrast equals the post-level price gap. Neither route follows from parallel **quantity** trends or from measuring the original gap more precisely.
 
-Take $r=-2$. Every triple with $\beta+\gamma+\eta=r$ produces $P_1=P_0+G$ and $Q_1=Q_0+E+rG$ **at every state**. Thus these two specifications produce the same full law of $(G,P_0,P_1,Q_0,Q_1)$, not just the same means:
+## 2. Sharp joint and marginal sets
 
-| Specification | $\beta$ | $\gamma$ | $\eta$ | Total ATT $\tau=\beta+\gamma$ |
-|---|---:|---:|---:|---:|
-| A: only the price channel | $-2$ | $0$ | $0$ | $-2$ |
-| B: weaker price response, direct policy effect and differential untreated drift | $-1$ | $-1/2$ | $-1/2$ | $-3/2$ |
+Write $\Delta_G X=\mathbb E[X\mid G=1]-\mathbb E[X\mid G=0]$. The pinned bounded-exclusion example proves the undivided membership identity $\Delta_G U=\Delta_G Q_1-\beta\Delta_G P_1$ for the residual in the post-period levels model; its sample example uses $s=1$ and reduced form $-2$.[2]
+Here $\Delta_G Q_1=r$ also equals $\Delta_G(Q_1-Q_0)$ because baseline quantity means agree. In the stated potential-outcome model, $\Delta_G U=\gamma+\eta-\beta d$, so an exclusion bound does not itself bound the causal direct effect.
 
-Both keep quantities and prices positive on the displayed panel. Both satisfy the sensitivity bounds of one used below, including the direct-effect bridge. B violates exact parallel trends, while A satisfies it. No test of the common observable law can tell these specifications apart.
-
-## 3. Population restrictions and sharp identified sets
-
-Write $\Delta_G X=\mathbb E[X\mid G=1]-\mathbb E[X\mid G=0]$. In this law the first stage is $\Delta_G P_1=1$, the reduced form is $\Delta_G Q_1=r$, and the DiD statistic is $\Delta_G(Q_1-Q_0)=r$. The reduced form equals DiD here because the baseline quantity means agree; that equality is not a general identity or a sampling assumption.
-
-| Design | Unobserved restriction | Compatible parameters at $r=-2$ |
+| Source of restriction | Bound | What it constrains |
 |---|---|---|
-| Bounded mean exclusion | In the post-period equation $Q_1=\alpha+\beta P_1+U$, assume $|\Delta_G U|\le\delta$. Here $\Delta_G U=\gamma+\eta=r-\beta$. This allows one channel to offset the other. | $\beta\in[-2-\delta,-2+\delta]$. Exact mean exclusion ($\delta=0$) pins down $\beta$, not the ATT. |
-| Two-period DiD | Assume the cohort gap in **untreated** growth is bounded by $b$, that is $|\eta|\le b$. With no anticipation and an untreated control, $r=\tau+\eta$. | $\tau\in[-2-b,-2+b]$. Exact parallel trends ($b=0$) pins down $\tau$, not $\beta$. |
+| Bounded mean exclusion in the levels IV equation | $|\Delta_G U|\le\delta$ | $|r-s\beta|\le\delta$ |
+| Bounded violations of parallel untreated **quantity** trends | $|\eta|\le b$ | $|r-\tau|\le b$ |
+| External bound on the direct policy effect | $|\gamma|\le\kappa$ | $|\tau-h\beta|\le\kappa$ |
 
-For $\delta=b=1$, both marginal sets are $[-3,-1]$. Tighten only parallel trends to $\eta=0$: the DiD set becomes $\{-2\}$, while any IV slope in $[-3,-1]$ remains feasible by setting $\gamma=-2-\beta$. This is the restriction that distinguishes the identified sets. Conversely, zero mean exclusion can result from $\gamma=-\eta$, so it need not imply parallel trends or eliminate adoption's direct effect.
+For any fixed $h$ these three inequalities give the sharp joint set in this family. Necessity follows from the identities above. For sufficiency, choose $d=s-h$, $\gamma=\tau-h\beta$, and $\eta=r-\tau$, keeping the baseline and disturbance law unchanged. The observed rows are identical, including prices, and each bound holds. The proof holds over real parameters, not just a grid. In the numerical sensitivity window $\delta=b=\kappa=1$, $0\le h\le1$ and $s=1,r=-2$, the allowed $\beta$ and $\tau$ lie in $[-3,-1]$; natural potential prices are at least 3 and natural potential quantities at least 5 throughout the compatible family in that window. Thus positivity there is not an extra selection restriction.
 
-**Smallest remaining question — a joint restriction, not another IV or DiD carrier.** Under the maintained one-unit price response and an external bound $|\gamma|\le\kappa$, with $\delta,b,\kappa\ge0$, the sharp joint set on this panel is
+If $h\in[\ell,u]$ and no further restriction links it to $(\beta,\tau)$, replace the third inequality by
 
-$$\mathcal I_{\delta,b,\kappa}=\{(\beta,\tau): |r-\beta|\le\delta,\quad |r-\tau|\le b,\quad |\tau-\beta|\le\kappa\}.$$
+$$\min(\ell\beta,u\beta)-\kappa\;\le\;\tau\;\le\;\max(\ell\beta,u\beta)+\kappa.$$
 
-Necessity follows from the identities in the table and $\tau-\beta=\gamma$. For sufficiency take any pair in the set, set $\gamma=\tau-\beta$ and $\eta=r-\tau$, and retain the same joint law of $(G,W,V,E)$. This reproduces every observed row and satisfies all three bounds. The algebra works for real parameters; the checks below exercise exact rational instances. At $(\delta,b,\kappa)=(1,1,1)$ each marginal remains $[-3,-1]$, since every diagonal pair in that square is feasible. But $(-3,-1)$ and $(-1,-3)$ are excluded. At $\kappa=0$ the feasible pairs lie on the diagonal; imposing parallel trends as well then identifies both at $-2$. The unit price response is what makes $\tau-\beta$ a direct effect in this example; it must not be copied to a heterogeneous price response or LATE model without a new argument.
+Indeed $h\beta$ fills the interval between its endpoint values, and adding any $\gamma\in[-\kappa,\kappa]$ fills exactly the stated interval. The same constructive sufficiency applies at endpoints, including $\beta=0$. This describes the union pointwise: different compatible pairs may use different counterfactual responses, not different responses for markets within one structure.
 
-This leaf result needs only finite conditional means and the two economic identities. It neither generalizes #419's arbitrary exclusion sets nor reimplements #598's timing or inference. A reusable interface should wait for a second client beyond this example, consistent with the pinned design guidance.[8][13][17]
+At $\delta=b=\kappa=1$ and $h=1$, the marginal intervals are both $[-3,-1]$ but the off-diagonal corners are infeasible. At $h=1/2$, taking the union of $[h\beta-1,h\beta+1]$ over $\beta\in[-3,-1]$ and intersecting the DiD interval gives the sharp ATT range $[-5/2,-1]$; the slope range is still $[-3,-1]$. With exact quantity parallel trends the ATT is $-2$ in both cases, but the compatible slopes are $[-3,-1]$ at $h=1$ and $[-3,-2]$ at $h=1/2$. Both witnesses above satisfy the common bounds of one. The extra restriction $\eta=0$ eliminates B without changing the observable data; the price restriction $d=0$ is a separate way to exclude B. When $h\in[1/2,1]$, $(-1,-2)$ is compatible at $h=1$ but not at the midpoint $h=3/4$; $(-1,-3)$ is infeasible throughout. Allowing an unknown response neither reduces to a midpoint plug-in nor restores every corner of the IV–DiD rectangle.
 
-## 4. Sampling is a separate layer
+## 3. Sampling and limits
 
-Neither the existence of a compatible structure nor the bounds $\delta,b,\kappa$ supplies a sampling law. With fixed positive arm counts, suppose whole market panels are independently sampled with replacement within each cohort, with independence across cohorts. The sample DiD is the gap of mean unit changes. Its change variance is $1$ in each arm because $Q_1-Q_0=E+rG$. Thus the sampling variance of the contrast is $1/n_1+1/n_0$. If each cohort-period cell is instead sampled independently from its corresponding marginal with the same $n_g$ at each date, the same population contrast has sampling variance $3(1/n_1+1/n_0)$: baseline variance $1$ plus follow-up variance $2$. In the panel, the covariance of the pre/post outcomes is $1$ and must not be dropped. The repeated-cross-section variance here assumes unchanged cohort marginals and independent samples across dates; it does not follow from the four population cell means.
+With fixed positive arm sample sizes, independently sampling whole markets with replacement in each cohort gives a DiD sampling variance of $1/n_1+1/n_0$ because each within-market change has variance one. Independent draws from each cohort-date marginal, with the same $n_g$ per date, instead give $3(1/n_1+1/n_0)$ because pre and post variances are one and two and their panel covariance is one. Post-level sample price gaps can be zero even though the population first stage is one. Using within-market price changes makes the sample gap equal to one in this fixture, but still does not recover the missing $h$. No confidence set for the joint region follows from either sampling scheme, or from the upstream bootstrap illustration or staggered-DiD results under their own assumptions.[3][13]
 
-For post-period levels IV, plug in the two sample group contrasts. In this fixture the population first stage is one, while finite group samples can have unequal mean baseline prices, so the **post-level** sample first stage need not be one and can even be zero. Differencing price within a panel restores a sample first stage of one here because $P_1-P_0=G$ observation by observation. In the general IV example a zero population first stage gives all slopes if the exclusion bound covers the reduced form and no slopes otherwise. Use the undivided membership restriction when discussing such cases; a finite plug-in interval is not a confidence set.[2]
+The result is local to the maintained linear controlled price effect and the specified dependence of potential paths on the cohort. Heterogeneous responses with a common slope admit the ATT decomposition using the treated mean response, provided the exclusion moment and restrictions are re-derived for the new law; with heterogeneous slopes, the mediated term is a mean of products, not generally the product of means. No result here justifies a LATE interpretation or taking the causal price response from the fitted cohort gap.
 
-The exercise supplies no confidence procedure for the joint set. It assumes known fixed sensitivity bounds, stable sample composition, no interference, and complete panels for the paired calculation. Clustered assignment, repeated observations of shared shocks, attrition, estimable sensitivity bounds, or weak first stages in real data would each require additional work. In particular the pinned bootstrap's endpoint standard deviations and PR #598's coverage statements under its own sampling and identification assumptions do not confer coverage on this joint region.[3][13]
+## 4. Source and overlap audit (2026-12-18)
 
-## 5. Reproduction
+- The map's dated coordination snapshot and upstream issue #234 describe a priority-3 scoping task, not a mandate for a new common interface.[1][4][14]
+- #311 remains open, but PR #380 merged at `d1703fbf`, which is in the research pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284`.[2][5][6]
+- #400's open PR #419 at `b999918b` generalizes the admissible exclusion set; its `meanExclusionWithin_iff_exists_directEffect` decomposes the residual using an indicator coefficient equal to the residual contrast. That coefficient is not the controlled causal effect $\gamma$ in this panel.[7][8]
+- The open finite LATE PR #418 at `c1f751e2` has a different estimand and requires full-profile independence, exclusion and no defiers.[9]
+- Open designs #445 and #446 cover shift-share moments and Oaxaca–Blinder reference sensitivity, respectively; their issue timelines showed no linked implementation at readback.[10][11]
+- #597 and open PR #598 at `e7afd3f8` address staggered DiD, including parallel-trend transport and shared-control inference. The open mixed-logit price-cut draft tests whether a stipulated price intervention and stable utility distribution fit market shares. Neither supplies the missing untreated price path for this IV–DiD panel.[12][13][24]
+- The pinned and live upstream Econometrics example directory have the same Git tree at this readback. The open changes inspected above are not imports from the pinned source.[2][20]
+- On the independent lab side, this is a revision on the existing PR, not another submission. Its linked campaign-scoped evidence is the PR itself; the public acceptance register contains no dated acceptance for the task at the audited base.[21][22]
 
-- Upstream baseline: check out `c38cf7b41f22dac9a71272b2671ffc1fe923d284`. `lake build MathEconLibTest.Econometrics.BoundedExclusion` targets the example and its API pins under Lean `v4.36.0`. `python -B -m unittest discover -s docs -p 'test_bounded_exclusion_bootstrap.py'` tests the separate numerical illustration.[2][3]
-- Downstream: save the single Python block below as `verify_fixture.py` and run `python -B verify_fixture.py`. It uses only the standard library and exact fractions. The code checks the complete observable PMF, the algebraic moment mapping, the feasible grid plus sharp witnesses, and the sampling variance distinction. The landing path for a report-only submission is `research-work/roadmap-econometrics/REPORT.md`; substantive review and acceptance are separate from these checks.[18]
+The smallest remaining client is a joint finite-moment check with an external price-response input and an explicit distinction between observed moments and potential paths. A library-level interface would need another distinct client first, consistent with the pinned design guidance.[17] This report adds only the downstream client argument and executable evidence, within the research brief's artifact protocol.[18]
+
+## 5. Exact reproduction
+
+Save the single Python block as `verify_fixture.py` and run `python -B verify_fixture.py`. The tests recompute the cohort moments and natural counterfactuals, compare the joint bands with a sweep over independently parameterized structures, check pointwise recovery of an admissible response, and enumerate the sampling variances. The finite checks exercise the real-domain construction above; they do not replace it.
 
 ```python
-from collections import Counter
 from fractions import Fraction as F
 from itertools import product
 import unittest
 
-R = F(-2)
+S, R = F(1), F(-2)
 STATES = tuple(product((0, 1), (-1, 1), (-1, 1), (-1, 1)))
+A = (F(1), F(-2), F(0), F(0))  # h, beta, gamma, eta
+B = (F(1, 2), F(-1), F(-1), F(-1, 2))
 
 
-def potential_row(beta, gamma, eta, state, a):
+def row(spec, state, adoption):
+    h, beta, gamma, eta = spec
     g, w, v, e = state
     p0, q0 = 4 + w, 10 + v
-    p1 = p0 + a
-    q1 = q0 + e + beta * (p1 - p0) + gamma * a + eta * g
+    untreated_price = p0 + (S - h) * g
+    p1 = untreated_price + h * adoption
+    q1 = q0 + e + beta * (p1 - untreated_price) + gamma * adoption + eta * g
     return g, p0, p1, q0, q1
 
 
-def observed(spec):
-    return [potential_row(*spec, s, s[0]) for s in STATES]
+def panel(spec, intervention=None):
+    return tuple(row(spec, state, state[0] if intervention is None else intervention)
+                 for state in STATES)
 
 
-def mean(values):
-    values = tuple(values)
-    return sum(values, F(0)) / len(values)
+def mean(xs):
+    xs = tuple(xs)
+    return sum(xs, F(0)) / len(xs)
 
 
-def variance(values):
-    values = tuple(values)
-    mu = mean(values)
-    return mean((v - mu) ** 2 for v in values)
+def gap(rows, stat):
+    return mean(stat(t) for t in rows if t[0] == 1) - mean(stat(t) for t in rows if t[0] == 0)
 
 
-def gap(pairs):
-    pairs = tuple(pairs)
-    return mean(v for g, v in pairs if g == 1) - mean(v for g, v in pairs if g == 0)
+def variance(xs):
+    xs = tuple(xs)
+    m = mean(xs)
+    return mean((x - m) ** 2 for x in xs)
 
 
-def eligible(beta, tau, delta, b, kappa):
-    return abs(R - beta) <= delta and abs(R - tau) <= b and abs(tau - beta) <= kappa
+def mean_treatment_change(spec, index):
+    # Counterfactual contrast *within the target cohort*, not across cohorts.
+    return mean(a[index] - u[index] for a, u in zip(panel(spec, 1), panel(spec, 0)) if a[0] == 1)
 
 
 class Fixture(unittest.TestCase):
-    a = (F(-2), F(0), F(0))
-    b = (F(-1), F(-1, 2), F(-1, 2))
-    grid = tuple(F(k, 2) for k in range(-8, 1))
+    def test_same_law_different_counterfactuals(self):
+        self.assertEqual(panel(A), panel(B))
+        self.assertEqual(len(set(panel(A))), 16)
+        for spec, target in ((A, F(-2)), (B, F(-3, 2))):
+            h, beta, gamma, eta = spec
+            p, u = panel(spec), panel(spec, 0)
+            self.assertTrue(all(min(t[1:]) > 0 for t in p + u + panel(spec, 1)))
+            self.assertEqual(gap(p, lambda t: t[2]), S)
+            self.assertEqual(gap(p, lambda t: t[4]), R)
+            self.assertEqual(gap(p, lambda t: t[4] - t[3]), R)
+            self.assertEqual(gap(u, lambda t: t[2] - t[1]), S - h)
+            self.assertEqual(gap(u, lambda t: t[4] - t[3]), eta)
+            self.assertEqual(gap(p, lambda t: t[4] - beta * t[2]), gamma + eta - beta * (S - h))
+            self.assertEqual(mean_treatment_change(spec, 2), h)
+            self.assertEqual(mean_treatment_change(spec, 4), target)
+        # Exact quantity parallel trends do not imply price parallel trends.
+        parallel = (F(1, 2), F(-2), F(-1), F(0))
+        self.assertEqual(panel(parallel), panel(A))
+        self.assertEqual(gap(panel(parallel, 0), lambda t: t[4] - t[3]), 0)
+        self.assertEqual(gap(panel(parallel, 0), lambda t: t[2] - t[1]), F(1, 2))
 
-    def test_same_full_observable_law(self):
-        a, b = observed(self.a), observed(self.b)
-        self.assertEqual(a, b)  # Stronger than equality of equiprobable pushforwards.
-        self.assertEqual(Counter(a), Counter(b))
-        self.assertEqual(len(a), 16)
-        self.assertTrue(all(min(p0, p1, y0, y1) > 0 for _, p0, p1, y0, y1 in a))
+    def test_fixed_response_regions(self):
+        bets = tuple(F(k, 4) for k in range(-16, 1))
+        shifts = tuple(F(k, 8) for k in range(-12, 13))
+        taus = tuple(F(k, 8) for k in range(-24, -7))
+        base = panel(A)
+        count = 0
+        for h, low, parallel_beta_max in ((F(0), F(-1), -4), (F(1, 2), F(-5, 2), -2), (F(1), F(-3), -1)):
+            # Enumerate underlying structures without using the joint-set formula.
+            recovered = set()
+            for beta, gamma, eta in product(bets, shifts, shifts):
+                count += 1
+                spec = (h, beta, gamma, eta)
+                rows = panel(spec)
+                if rows != base or abs(gamma) > 1:
+                    continue
+                untreated = panel(spec, 0)
+                if abs(gap(untreated, lambda t: t[4] - t[3])) > 1:
+                    continue
+                if abs(gap(rows, lambda t: t[4] - beta * t[2])) > 1:
+                    continue
+                self.assertTrue(all(min(t[1:]) > 0 for t in rows + untreated + panel(spec, 1)))
+                recovered.add((beta, mean_treatment_change(spec, 4)))
+            expected = {(beta, tau) for beta, tau in product(bets, taus)
+                        if abs(R - S * beta) <= 1 and abs(R - tau) <= 1 and abs(tau - h * beta) <= 1}
+            # The bands are continuous; compare on the induced finite lattice.
+            lattice = {(beta, h * beta + gamma) for beta, gamma in product(bets, shifts)
+                       if (R - h * beta - gamma) in shifts}
+            self.assertEqual(recovered, expected & lattice)
+            self.assertEqual((min(t for _, t in recovered), max(t for _, t in recovered)), (low, -1))
+            self.assertEqual({b for b, _ in recovered}, {F(k, 4) for k in range(-12, -3)})
+            self.assertEqual({b for b, t in recovered if t == R},
+                             {F(k, 4) for k in range(-12, 4 * parallel_beta_max + 1)})
+        print(f"{count:,} structural candidates checked against the full observed panel")
 
-    def test_population_moments_and_counterfactuals(self):
-        for spec in (self.a, self.b):
-            beta, gamma, eta = spec
-            rows = observed(spec)
-            self.assertEqual(gap((g, p1) for g, p0, p1, y0, y1 in rows), 1)
-            self.assertEqual(gap((g, y1) for g, p0, p1, y0, y1 in rows), R)
-            self.assertEqual(gap((g, y1 - y0) for g, p0, p1, y0, y1 in rows), R)
-            self.assertEqual(gap((g, y1 - beta * p1) for g, p0, p1, y0, y1 in rows), R - beta)
-            untreated = [potential_row(*spec, s, 0) for s in STATES]
-            self.assertEqual(gap((g, y1 - y0) for g, p0, p1, y0, y1 in untreated), eta)
-            tau = mean(y[4] - u[4] for y, u in zip(rows, untreated) if y[0] == 1)
-            self.assertEqual(tau, beta + gamma)
-        self.assertNotEqual(self.a[2], self.b[2])
+    def test_continuous_response_projection(self):
+        l, u = F(1, 2), F(1)
+        count = 0
+        for beta, tau, k in product((F(i, 4) for i in range(-16, 17)),
+                                     (F(i, 8) for i in range(-32, 33)), (F(0), F(1, 2), F(1))):
+            # Independent inversion: solve the strip for h, then intersect with
+            # the external h interval; handle the zero-slope fiber without division.
+            if beta:
+                a, b = sorted(((tau - k) / beta, (tau + k) / beta))
+                h = max(l, a)
+                ok = h <= min(u, b)
+            else:
+                h, ok = l, abs(tau) <= k
+            endpoints = l * beta, u * beta
+            self.assertEqual(ok, min(endpoints) - k <= tau <= max(endpoints) + k)
+            if ok:
+                self.assertTrue(l <= h <= u and abs(tau - h * beta) <= k)
+            count += 1
+        self.assertEqual(panel((F(1), F(-1), F(-1), F(0))), panel(A))
+        self.assertGreater(abs(F(-2) - F(3, 4) * F(-1)), 1)
+        self.assertLess(F(-3), -1 - 1)  # tau=-3 cannot fit at beta=-1.
+        print(f"{count:,} continuous-response interval comparisons")
 
-    def test_joint_shape_and_sharp_witnesses(self):
-        for beta, tau in product(self.grid, repeat=2):
-            spec = (beta, tau - beta, R - tau)
-            self.assertEqual(observed(spec), observed(self.a))
-            if eligible(beta, tau, 1, 1, 1):
-                self.assertLessEqual(abs(spec[1] + spec[2]), 1)
-                self.assertLessEqual(abs(spec[2]), 1)
-                self.assertLessEqual(abs(spec[1]), 1)
-        interior_grid = {F(k, 2) for k in range(-6, -1)}
-        common = {(x, y) for x, y in product(self.grid, repeat=2) if eligible(x, y, 1, 1, 1)}
-        self.assertEqual({x for x, y in common}, interior_grid)
-        self.assertEqual({y for x, y in common}, interior_grid)
-        self.assertNotIn((-3, -1), common)
-        self.assertNotIn((-1, -3), common)
-        self.assertEqual({pair for pair in common if eligible(*pair, 1, 0, 1)},
-                         {(x, R) for x in interior_grid})
-        self.assertEqual({pair for pair in common if eligible(*pair, 1, 0, 0)}, {(R, R)})
-
-    def test_sampling_variances(self):
-        rows = observed(self.a)
-        paired, independent = {}, {}
+    def test_panel_versus_independent_sampling(self):
+        rows = panel(A)
+        paired, independent, post_price = {}, {}, {}
         for arm in (0, 1):
-            pairs = [(y0, y1) for g, p0, p1, y0, y1 in rows if g == arm]
-            pre, post = zip(*pairs)
-            self.assertEqual(variance(pre), 1)
-            self.assertEqual(variance(post), 2)
-            self.assertEqual(mean(x * y for x, y in pairs) - mean(pre) * mean(post), 1)
-            paired[arm] = [y1 - y0 for y0, y1 in pairs]
-            independent[arm] = [y1 - y0 for y0, y1 in product(pre, post)]
-        # All equally weighted possibilities at one independent draw per arm.
-        for changes, expected in ((paired, 2), (independent, 6)):
-            draws = [a - b for a, b in product(changes[1], changes[0])]
-            self.assertEqual(mean(draws), R)
-            self.assertEqual(variance(draws), expected)
-        prices = {a: [p1 for g, p0, p1, y0, y1 in rows if g == a] for a in (0, 1)}
-        arm_means = {a: {mean(pair) for pair in product(prices[a], repeat=2)} for a in (0, 1)}
-        self.assertIn(0, {m1 - m0 for m1, m0 in product(arm_means[1], arm_means[0])})
-        self.assertTrue(all(p1 - p0 == g for g, p0, p1, y0, y1 in rows))
+            pre, post = zip(*((t[3], t[4]) for t in rows if t[0] == arm))
+            self.assertEqual((variance(pre), variance(post)), (1, 2))
+            self.assertEqual(mean(x * y for x, y in zip(pre, post)) - mean(pre) * mean(post), 1)
+            paired[arm] = tuple(y - x for x, y in zip(pre, post))
+            independent[arm] = tuple(y - x for x, y in product(pre, post))
+            p = tuple(t[2] for t in rows if t[0] == arm)
+            post_price[arm] = {mean(xs) for xs in product(p, repeat=2)}
+        for distribution, expected in ((paired, 2), (independent, 6)):
+            draws = tuple(t - c for t, c in product(distribution[1], distribution[0]))
+            self.assertEqual((mean(draws), variance(draws)), (R, expected))
+        self.assertTrue(post_price[0] & post_price[1])
+        self.assertTrue(all(t[2] - t[1] == t[0] for t in rows))
 
 
 if __name__ == "__main__":
@@ -201,7 +234,10 @@ if __name__ == "__main__":
 [12] https://github.com/matheconlib/matheconlib/issues/597
 [13] https://github.com/matheconlib/matheconlib/pull/598
 [14] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/915d5e4aa146a7f4f2df6dffa237b2609a5bd2fe/web/formal-coordination.json — EconSolve dated public coordination snapshot
-[15] https://github.com/matheconlib/matheconlib/tree/70f8df4ef8ab9c07010a126df501bd98e11137c7/MathEconLibExamples/Econometrics — Econometrics examples on upstream main at readback
-[16] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/lab-ledger/data/reviews.json — Public EconSolve research evidence index
 [17] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/DESIGN.md — Pinned MathEconLib design principles
 [18] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/main/docs/formal-research.md — EconSolve research evidence and acceptance protocol
+[19] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/0a75ce458a40ea163df1697519c89203404aa407/data/market.json — Market record with exact-head revision request
+[20] https://github.com/matheconlib/matheconlib/tree/57fc65def5762a78b5ffb27eb81093167740a659/MathEconLibExamples/Econometrics — Econometrics examples on upstream main at this readback
+[21] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/15 — Existing PR-only submission and discussion
+[22] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/catalog/formal-acceptances.json — Acceptance register at the audited lab base
+[24] https://github.com/matheconlib/matheconlib/pull/603 — Open demand-inversion draft at observed head 1808b713
