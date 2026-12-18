@@ -6,6 +6,8 @@
 
 **What can verify exclusion?** The original mixed-menu data cannot. Equality of mean employment at each fixed positive dose across menus is an extra restriction, not a consequence of randomized assignment. A randomized validation subsample that records the *original* delivered dose can recover those separate means without imposing exclusion or changing the intervention. In the synthetic example it identifies the reference-menu contrast as −75 percentage points. If the analyst has the same half-validated file but cannot justify random recovery, the sharp interval is [−75, 0] points; with the specified three-quarter file it is [−75, −37.5]. No field validation data are used.
 
+**Average versus individual exclusion.** The mean dose inversion requires a zero weighted mean direct menu effect, not individual menu exclusion. In the original randomized population, even perfect dose recording can leave the worker-level exclusion violation rate anywhere from **0 to 1/2**, with no change in any observable cell. Both endpoint laws give a mean dose effect of −75 percentage points in the reference menu and a +25-point effect from repeating the original training lottery. The result concerns population identification in a synthetic design; there is no field verification of exclusion.
+
 ## Finite model and single reporting change
 
 The target is the worker population eligible for the original programme. For a worker, let the potential binary employment outcomes at one year be $T=(Y(0),Y(1),Y(2))\in\{0,1\}^3$, for no training, basic training, and intensive training, respectively. Let $p_d=E[Y(d)]$. The law of $T$ is unrestricted on the eight worker types: the outcomes may be arbitrarily dependent, and the type probabilities need not have a fixed denominator. The randomization assumption concerns **assignment versus the whole worker type**, not one potential outcome versus another.
@@ -79,6 +81,24 @@ If this interval is empty, the reported cells and known margins are incompatible
 
 In world A, validate half of the original dose records in *each* cell. If that sampling protocol is known to be random, the validated law identifies $\Delta_0=-3/4$ and both menu gaps are zero. If only the same observed file and the overall half-validation rate are known, menu 0 instead gives the sharp interval $[-3/4,0]$. There is a second law with zero dose effect in menu 0, the **same validated and missing-dose cells in both menus**, and the same $+1/4$ pooled policy effect. The exact fixture rebuilds that law from synthetic worker types. Increasing random validation in world A to three quarters, then discarding the knowledge of how records were selected, leaves the sharp interval $[-3/4,-3/8]$ for that observed file: enough to recover the negative sign, not the point estimate. These are population identification statements at the specified files, not a general sample-size rule or evidence from an actual audit.
 
+## Why even a complete dose audit cannot verify individual menu exclusion
+
+A parallel-arm audit can compare **mean** employment at a fixed dose; it cannot observe the same worker under both menus. Lu, Ding and Dasgupta make the corresponding distinction for treatment and control: probabilities of benefiting depend on the association between potential outcomes, even when their marginal distributions are identified.[8]
+
+Hold the original assignment and all six menu-by-dose outcome means fixed. Let `s_d` be the share of workers whose employment would change if the menu alone were switched at dose `d`. At each positive dose write `a = p_{0d}`, `b = p_{1d}` and `c = P(Y(0,d)=Y(1,d)=1)`. Nonnegativity of the four joint cells requires `max(0,a+b−1) ≤ c ≤ min(a,b)`. Both ends are feasible because the joint table in order `(00,01,10,11)` is `(1−a−b+c,b−c,a−c,c)`. Since `s_d = a+b−2c`, its sharp interval is
+
+$$L_d=|a-b|\ \le s_d\le\ U_d=\min(a+b,\,2-a-b).$$
+
+To audit individual exclusion **across both positive doses**, let `S` be the probability of at least one switch. There are no cross-dose restrictions on the worker type. Its sharp range is
+
+$$\max(L_1,L_2)\ \le S\le\ \min(1,U_1+U_2).$$
+
+For the lower endpoint, choose each dose's joint table at its minimum disagreement and nest the smaller disagreement event inside the larger. For the upper endpoint, choose both maximum-disagreement tables and make the events overlap only by `max(0,U_1+U_2−1)`. More explicitly, start from a joint table for the two disagreement indicators with the specified overlap. In each cell of that table, draw each dose's outcome pair from its own selected table conditional on its disagreement indicator; a zero-mass indicator is never drawn. Add an independent, common control outcome with mean `1/4`, so no worker's control depends on menu. This gives a finite six-coordinate worker law, independent of the same lotteries. Mixing the two resulting worker laws spans the closed interval without changing a single observable cell. The same bounds apply to individual exclusion at **all three doses in this witness** because the control pair is fixed equal by construction; equal *mean* control outcomes alone would not justify omitting dose zero in a different model.
+
+**Matched worlds, even with perfect dose recording.** In world A both menus have the positive-dose means `(1, 1/4)`. Basic employment is always one; at the intensive dose the complete potential pair can either agree for every worker or assign one menu's successes to a different quarter of the population from the other menu's. The original `(Z,W,Y)` law, the fully recorded `(Z,W,D,Y)` law, and the randomly validated file are identical, as is a parallel crossed audit's `(Z,D,Y)` law. Yet `S` is zero versus one half: one quarter gain and one quarter lose under the menu switch at the intensive dose. The mean direct gaps are zero in both worlds, so the inversion still yields −75 percentage points for the mean intensive-minus-basic contrast in menu 0, and repeating the programme's lottery still yields +25 points. These means do not verify a worker-level no-effect statement. As a separate two-dose check, setting both menus' means to `(3/4, 3/8)` makes the per-dose maxima `1/2` and `3/4`; the overlap can be exactly `1/4`, so every worker can switch at one or both doses while **both** mean gaps remain zero.
+
+**What additional evidence would be needed?** For binary employment, a substantively justified one-sided menu response at each dose, such as `Y(1,d) ≥ Y(0,d)` for every worker at that dose, gives `s_d = p_{1d}−p_{0d}`. The direction can differ across doses if each is known. With exact mean equality it then implies individual exclusion at both doses; a negative mean gap rules out the indicated direction but a zero gap does not establish monotonicity. This is a restriction on how the *menu*, not the dose, affects a worker. Neither randomization, perfect dose recording nor the synthetic audit justifies it. Without such additional structure, use the sharp bounds rather than treating absence of a mean gap as evidence that nobody's employment changes. All conclusions concern the stated population and intervention; no field validation or repeated observation of individual counterfactuals was conducted.
+
 ## How much direct menu effect overturns the conclusion?
 
 VanderWeele and Hernán distinguish interventions on versions from effects of the coarse label: “use of the coarsened variable in the analysis yields effect estimates that can be interpreted as the effect of interventions in which the underlying version of treatment is randomly selected from certain distributions naturally arising in the population”.[1]
@@ -106,7 +126,7 @@ This report instead removes and restores dose information with the original inte
 
 ## Reproduction
 
-Copy the single Python block to `check.py` and run `python check.py` (standard library only). It verifies the pooled witnesses and their mixtures, moment recovery and its failures, the three-menu compatibility counterexample, and the exact cell means of both crossed audits. It also compares the sharp sensitivity interval to a separate feasibility calculation and reconstructs the full richer law at the upper endpoint. The validation checks recover dose means under unequal stratum-specific sampling probabilities, rebuild all observed cells under selective recovery, and check the bounds against exhaustive integer-table enumeration.
+Copy the single Python block to `check.py` and run `python check.py` (standard library only). It verifies the pooled witnesses and their mixtures, moment recovery and its failures, the three-menu compatibility counterexample, and the exact cell means of both crossed audits. It also compares the sharp sensitivity interval to a separate feasibility calculation and reconstructs the full richer law at the upper endpoint. The validation checks recover dose means under unequal stratum-specific sampling probabilities, rebuild all observed cells under selective recovery, and check the bounds against exhaustive integer-table enumeration. The final checks hold the full dose and validation files fixed across different worker-level exclusion rates, then enumerate populations on the 16 treated worker types independently of the proposed sharp bounds.
 
 ```python
 from collections import defaultdict
@@ -417,6 +437,126 @@ invalid = x_interval(F(1,2), F(1,2), (F(0), F(3,8), F(0), F(3,8)))
 assert invalid[0] > invalid[1]
 print(f'PASS: {splits} validation splits in {len(hidden)} observed files; four full-file endpoint witnesses; '
       'random-validation contrast -3/4; unidentified selection: [-3/4, 0] at half and [-3/4, -3/8] at three quarters')
+
+# Couplings across menu counterfactuals, holding all observed cells fixed.
+PAIRS = tuple(product((0, 1), repeat=2))
+PAIR_TYPES = tuple(product(PAIRS, repeat=2))
+
+
+def switch_bounds(a, b):
+    return abs(a-b), min(a+b, 2-a-b)
+
+
+def pair_with_switch_mass(a, b, s):
+    overlap = (a+b-s)/2
+    pair = dict(zip(PAIRS, (1-a-b+overlap, b-overlap, a-overlap, overlap)))
+    assert min(pair.values()) >= 0 and sum(pair.values()) == 1
+    return pair
+
+
+def couple_endpoints(margins, maximize):
+    s, t = [switch_bounds(*ab)[int(maximize)] for ab in margins]
+    both = max(F(0), s+t-1) if maximize else min(s,t)
+    disagreements = {(0,0): 1-s-t+both, (0,1): t-both,
+                     (1,0): s-both, (1,1): both}
+    assert sum(disagreements.values()) == 1 and min(disagreements.values()) >= 0
+    u, v = (pair_with_switch_mass(*ab, sw) for ab, sw in zip(margins, (s,t)))
+    result = {}
+    for i,j in PAIR_TYPES:
+        a,b2 = int(i[0] != i[1]), int(j[0] != j[1])
+        pu,pv = (s if a else 1-s), (t if b2 else 1-t)
+        result[i,j] = disagreements[a,b2]*u[i]*v[j]/(pu*pv) if pu*pv else F(0)
+    assert sum(result.values()) == 1 and min(result.values()) >= 0
+    return result
+
+
+def union_mass(workers):
+    return sum(mass for (i,j), mass in workers.items() if i[0]!=i[1] or j[0]!=j[1])
+
+
+def read_margins(workers):
+    return tuple(tuple(sum(mass*t[d][z] for t,mass in workers.items()) for z in (0,1))
+                 for d in (0,1))
+
+
+def complete_lottery(workers):
+    # Sum over actual 5-bit worker atoms: one common control and four treated outcomes.
+    file = defaultdict(F)
+    for (basic,intensive), mass in workers.items():
+        for control, frequency in ((0,F(3,4)), (1,F(1,4))):
+            for z,q in enumerate(Q):
+                for d,share in enumerate((F(1,2),(1-q)/2,q/2)):
+                    y=(control,basic[z],intensive[z])[d]
+                    file[z,int(d>0),d,y] += mass*frequency*F(1,2)*share
+    assert sum(file.values()) == 1 and len(file)==12
+    return file
+
+
+def validated_from_complete(file):
+    audit = defaultdict(F)
+    for (z,w,d,y), mass in file.items():
+        v = planned(z,y) if w else F(1)
+        audit[z,w,d,y] += v*mass
+        if w:
+            audit[z,w,-1,y] += (1-v)*mass
+    return dict(audit)
+
+
+for margins, goal in ((((F(1),F(1)),(F(1,4),F(1,4))), F(1,2)),
+                      (((F(3,4),F(3,4)),(F(3,8),F(3,8))), F(1))):
+    low,high = (couple_endpoints(margins,x) for x in (False,True))
+    assert read_margins(low) == read_margins(high) == margins
+    assert union_mass(low)==0 and union_mass(high)==goal
+    complete = complete_lottery(low)
+    assert complete == complete_lottery(high)
+    audit = validated_from_complete(complete)
+    assert audit == validated_from_complete(complete_lottery(high))
+    if goal == F(1,2):
+        assert tuple(sum(mass for (i,j),mass in high.items() if j==k)
+                     for k in ((0,1),(1,0))) == (F(1,4),F(1,4))
+        assert strip_validation(audit) == ra and collapse(ra) == pooled
+        assert means_from_validation(audit,planned) == p_excluded
+        assert recover(ra,Q)==A and A[-1]-A[1]==-F(3,4) and m-b==F(1,4)
+
+
+def count_profiles(total, types):
+    if types == 1:
+        yield (total,)
+        return
+    for k in range(total+1):
+        for rest in count_profiles(total-k,types-1):
+            yield (k,*rest)
+
+
+# Independently enumerate worker populations on the 16 types first, then group
+# by the four means a fully recorded randomized experiment identifies.
+seen_union = defaultdict(set)
+number = 0
+N = 6
+for counts in count_profiles(N,len(PAIR_TYPES)):
+    w = dict(zip(PAIR_TYPES, counts))
+    seen_union[read_margins(w)].add(union_mass(w))
+    number += 1
+for totals, values in seen_union.items():
+    margins = tuple(tuple(F(c,N) for c in ab) for ab in totals)
+    limits = tuple(switch_bounds(*ab) for ab in margins)
+    lower = max(x for x,_ in limits)
+    upper = min(1,sum(y for _,y in limits))
+    assert min(values)==lower*N and max(values)==upper*N
+    # A fixed equal-weight grid can have parity gaps; unrestricted population
+    # masses fill the interval by mixing endpoint laws, not rounding counts.
+    assert all(lower*N <= k <= upper*N for k in values)
+    low,high = (couple_endpoints(margins,end) for end in (False,True))
+    assert read_margins(low)==read_margins(high)==margins
+    assert union_mass(low)==lower and union_mass(high)==upper
+    for weight in (F(1,3), F(2,3)):
+        mixed = {i:(1-weight)*low[i]+weight*high[i] for i in low}
+        assert read_margins(mixed)==margins
+        assert union_mass(mixed)==(1-weight)*lower+weight*upper
+print(f'PASS: {number} full worker populations grouped into {len(seen_union)} '
+      'four-margin laws; sharp union bounds and exact endpoints; '
+      'matching full and validated files with 0 vs 1/2, and 0 vs 1, switching')
+
 ```
 
 **AI-assisted contribution. Verification:** the embedded exact rational fixture and the lab submission-path validator passed locally. No Lean check applies; no remote approval is claimed.
@@ -424,9 +564,10 @@ print(f'PASS: {splits} validation splits in {len(hidden)} observed files; four f
 ## Sources
 
 [1] https://pmc.ncbi.nlm.nih.gov/articles/PMC4219328 — VanderWeele and Hernán (2013), Causal Inference Under Multiple Versions of Treatment, §§3–4, 6
-[2] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Probability/FinDist/AffineObservation.lean — MathEconLib, AffineObservation.lean, at the research-checker pin
-[3] https://github.com/matheconlib/matheconlib/issues/445 — MathEconLib issue #445: finite shift-share IV moments
-[4] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/15 — EconSolve PR #15: bounded-exclusion IV and DiD
-[5] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/27 — EconSolve PR #27: bounded exclusion with weak first stage
-[6] https://pmc.ncbi.nlm.nih.gov/articles/PMC8715909 — Amorim et al. (2021), Two-Phase Sampling Designs for Data Validation
-[7] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/47 — EconSolve PR #47: coverage in weak paired encouragement designs
+[2] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Probability/FinDist/AffineObservation.lean
+[3] https://github.com/matheconlib/matheconlib/issues/445
+[4] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/15
+[5] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/27
+[6] https://pmc.ncbi.nlm.nih.gov/articles/PMC8715909
+[7] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/47
+[8] https://arxiv.org/abs/1507.01542 — Lu, Ding and Dasgupta, Treatment Effects on Ordinal Outcomes: Causal Estimands and Sharp Bounds
