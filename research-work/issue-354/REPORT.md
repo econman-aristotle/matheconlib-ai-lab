@@ -1,12 +1,26 @@
-# Scoring-rule foundation: what #568 restores and what pairwise finiteness buys
+# Scoring-rule foundation: integrability before incentive comparisons
 
 **EconSolve task:** `issue-354` · **Model:** `gpt-6.2-sol`
 
-**Answer to the exact-head review.** The AI review of downstream `f1dfd0cd` correctly identifies work missing from the complete roadmap, but that work is not missing from the **first PR's contract**.
+**Result on the exact-head objection.** The review of `244c0e4` flags a numerical tie when a nonintegrable reward is passed to a totalized integral.[23]
+That tie appears only in a deliberately invalid calculation: #568 rejects the score before any expected reward comparison.[1][3][6]
+Under that all-pairs contract, a common nonintegrable component cannot be left in gross payments. Subtracting it **before** expectation can yield a different, integrable score with strict truthful incentives. The new witness gives an exact truth advantage of **1/4** after this normalization; with report-specific divergent tails no common normalization works. The existing finite and countable checks and the scope audit follow.
+
+## All-pairs test: reject failed level integrals before comparing incentives
+
+A zero from `integral_undef` below is a **diagnostic of an unguarded computation**, never an expected reward, a report tie on the admissible domain, or an acceptance by #568. Issue #354 states that “Mathlib’s real integral returns zero for nonintegrable functions”; #568 stores a separate guard, `∀ P Q : D, Integrable (S Q) (P.val : Measure Ω)`, as part of `IsProper`. Its regression explicitly refutes propriety for a score whose totalized values all equal zero.[1][3][6]
+
+**What if only incentives, rather than gross score levels, are needed?** Suppose the outcome law is fixed at each feasible true law regardless of the report, all score sections are measurable and pointwise finite, and a risk-neutral decision maker compares payments without any cash or participation constraint. Fix an admissible reference report $Q_*$ before observing the outcome. The transformed payment is $S^*(Q,y)=S(Q,y)-S(Q_*,y)$, calculated **outcome by outcome before integrating**. There exists a common measurable outcome offset $b(y)$ making $S(Q,y)-b(y)$ integrable under every admissible true-law/report pair **if and only if** every difference $S(Q,\cdot)-S(Q_*,\cdot)$ is integrable under every admitted true law. Sufficiency takes $b=S(Q_*,\cdot)$; necessity subtracts two integrable transformed sections under each true law. Equivalently one may test all pairs of report differences, since two integrable differences to the same anchor have an integrable difference. In any such normalization, truthful regret is the integral of the realized truth-minus-report payment, independent of which successful normalization was used. This certifies **the transformed score**; it says nothing about existence of the original gross expected payoff. It is not #678's result that adding an already integrable offset to an all-pairs integrable score preserves propriety.[9][18]
+
+**Exact witness on the same laws.** On positive integers use $P_\theta=(1-\theta)\delta_1+\theta P$, $P(n)=2^{-n}$, for $0\le\theta\le1$. Write $z=1\{n\ge2\}$, $p=\theta/2$, and $q=\eta/2$ for report $P_\eta$. The bounded reward $B(q,z)=2qz-q^2$ has expected value $2pq-q^2$, so regret is $(p-q)^2$ and is strict off the diagonal. Now pay $S(P_\eta,n)=B(q,z)+H(n)$ with $H(n)=2^n-2$. For every positive $\theta$ and **every** report, the absolute level integral fails: $\mathbb E_{P_\theta}[H]=+\infty$ (the sum through $N$ is $\theta(N-2+2^{1-N})$), while $B$ is bounded. At $P_0$ the gross scores are finite. Subtracting the gross score for report $P_0$ gives exactly $B$, so all normalized pairs are valid and at true $P_1$ the truthful report beats $P_0$ by **1/4**. Subtracting two totalized gross integrals instead yields $0-0=0$ there, an invalid numerical tie. The fact that the tail is common does not make the gross score proper under #568.
+
+**Negative control.** With the same laws and bounded reward, replace the common tail by $\eta H(n)$. The payment difference of any two distinct reports now has an unbounded absolute integral under each $\theta>0$: the reverse triangle inequality bounds its absolute partial sum below by $|\eta-\eta'|\theta(N-2+2^{1-N})$ minus the bounded part. No report-independent normalization can restore the all-pairs guard for these scores, though the point-mass true law alone gives finite comparisons. Thus absolute integrability of levels, integrability of differences after a deliberate change in the transfer contract, and subtracting totalized expectations are three different tests. The exact fixture below checks the finite prefixes and named controls; divergence and the all-domain result follow from the displayed sums and bounds.
+
+**Separate scope question.** The AI review of downstream `f1dfd0cd` correctly identifies work missing from the complete roadmap, but that work is not missing from the **first PR's contract**.
 Upstream issue #354 explicitly titles the broader items “Follow-up PRs”; its approval says “keep it to the measurable-outcome foundation with finite expected scores.”[1]
 The downstream acceptance criterion is to **verify which portions are outside** upstream PR #568, not to implement those portions or land upstream code.[21][22]
 
-**Result.** At `dc04c7a96eca3aed9e36810b654648f44a00c3b3`, #568 supplies the all-pairs integrability guard, truth-minus-report regret, restriction, and a regression using the existing finite expectation bridge.[2][3][5]
+At `dc04c7a96eca3aed9e36810b654648f44a00c3b3`, #568 supplies the all-pairs integrability guard, truth-minus-report regret, restriction, and a regression using the existing finite expectation bridge.[2][3][5]
 The affine theorem, finite propriety transport/Brier, and market update belong to separate draft diffs, not to #568 or the pinned scoring API.[9][10][11]
 The additional exact client below connects these three follow-ups: positive scaling preserves truthful ordering, but scales the cash reserve; a report-independent outcome offset cancels from market transfers. In a three-outcome example, a nonuniform initial report requires worst-case net subsidy **19/18** at unit scale, versus **2/3** with the minimax uniform initial report. Neither net bound caps gross positive settlement on a sequence of alternating reports.
 
@@ -17,8 +31,8 @@ The issue's first-PR contract holds the true law fixed as the forecaster varies 
 - **Restored head and checks.** Ready, open upstream PR #568 is at `dc04c7a96eca3aed9e36810b654648f44a00c3b3`. It has the same whole Git tree (`e687be5013e6e1d055d6eb9afe5842f553fa9415`) as `3d4536da3b0960bbb1805b675d3482179b62ad09`. The intervening `3a3c7db5bcc822c2f3190496b0784a5da83aa21c` had a separate `Affine.lean`; the restored head removes it, its umbrella imports and its added test statements. The restored seven-file diff includes just the scoring umbrella, `Basic.lean`, three scoring tests and the generated library/test umbrellas. The published `build` and `docs` checks in run `49641189496` and an approval are recorded on the restored head, which is not merged.[2][7][8]
 - **Definitions and contract.** `ScoringRule.HasIntegrableScores` is `∀ P Q : D, Integrable (S Q) (P.val : Measure Ω)`; `expectedScore P Q` uses the true law `P`, and `regret P Q` subtracts the expected reward for `Q` from the truthful reward at that same law. `IsProper` includes the all-pairs guard. `IsStrictlyProper` adds a strict comparison for every distinct report; `IsStrictlyProper.regret_eq_zero_iff` and both restriction lemmas are present. `Contract.lean` tests these through the public scoring umbrella.[3][4]
 - **Finite bridge and negative control.** `Finite.lean` instantiates `ProbabilityMeasure.equivStdSimplex` and `FinDist.expect_eq_integral`, using the true law's simplex weights. It does not transport `IsProper` or `IsStrictlyProper`. `Regression.lean` checks regret one for an event score on the Dirac-zero and uniform laws; a separate reciprocal-score example has both truthful rewards integrable and four totalized scores that tie, but the off-diagonal uniform-true/point-report reward is not integrable.[5][6]
-- **Pin versus current review.** The scoring foundation is absent both at the EconSolve workflow's upstream pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284` and at upstream main `c70fa82aae0bc912b1fc4407a275079603beca09` as checked on 2026-12-17.[13][16][17]
-  Both contain `FinDist.expect_eq_integral`, although the finite-bridge file is not byte-identical between the revisions. No scoring API changes entered main between the previous audited tip and this one; none of the five audited PR heads is an ancestor of this tip.[14][17]
+- **Pin versus current review.** The scoring foundation is absent both at the EconSolve workflow's upstream pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284` and at refreshed upstream main `51f76b999be77e34ab709c01b8533526584b65c9` as checked on 2026-12-17.[13][16][24]
+  Both contain `FinDist.expect_eq_integral`, although the finite-bridge file is not byte-identical between the revisions. The scoring paths remained absent across the two prior audited main revisions and this one; none of the five audited PR heads is an ancestor of the current tip.[14][17][24]
   The PR's Lean checks establish evidence about that PR head, not about an import at the research pin.[2][7]
 
 ## Follow-up scope: implementation versus ancestry
@@ -47,7 +61,7 @@ The second factor is positive for distinct nonnegative probabilities, so the rew
 
 ### Independent failure of a diagonal-only check
 
-On the positive integers let $P(n)=2^{-n}$ and $Q=\delta_1$. Define the report-$P$ reward to be zero at every outcome, and report-$Q$ reward to be $2^n-2$. This gives a finite reward on each realized outcome. The entries $(P,P),(Q,P),(Q,Q)$ have finite absolute expectation zero; only $(P,Q)$ fails. The partial absolute expectation there is $\sum_{n=1}^N(1-2^{1-n})=N-2+2^{1-N}$, which diverges. Under the totalized-integral convention of #354 even that entry is zero, so a diagonal-only guard plus numerical comparisons would accept a misleading tie. The all-pairs guard rejects it. This discrete example is independent of the PR's reciprocal integral on a continuous space.[1][6]
+On the positive integers let $P(n)=2^{-n}$ and $Q=\delta_1$. Define the report-$P$ reward to be zero at every outcome, and report-$Q$ reward to be $2^n-2$. This gives a finite reward on each realized outcome. The entries $(P,P),(Q,P),(Q,Q)$ have finite absolute expectation zero; only $(P,Q)$ fails. The partial absolute expectation there is $\sum_{n=1}^N(1-2^{1-n})=N-2+2^{1-N}$, which diverges. The unguarded totalized integral returns zero even for that entry. A numerical comparator would show 0 = 0, not an economic expectation or an admissible tie. An acceptance rule that tests only diagonal integrability could miss the failure. The actual all-pairs guard rejects this input. This discrete example is independent of the PR's reciprocal integral on a continuous space.[1][6]
 
 ## A finite outcome space does not give a uniform bound over reports
 
@@ -85,11 +99,68 @@ Now let the realized first outcome be fixed and alternate $r\to e_1\to r$ for $N
 
 ## Reproduction
 
-Run this standard-library Python block. It verifies the finite quartic rewards and the sign, the countable off-diagonal control, the boundary reward and the mixture identity. It also enumerates every belief, incumbent and report on the denominator-six three-outcome grid, tests all outcome-specific reserve maxima, and checks the gross-versus-net counterexample. The algebra, not the finite grid, establishes the claims on the full domains.
+Run this standard-library Python block. It verifies the common-tail and report-specific-tail controls, the finite quartic reward and its sign, the countable off-diagonal control, the boundary reward and the mixture identity. It also enumerates every belief, incumbent and report on the denominator-six three-outcome grid, tests all outcome-specific reserve maxima, and checks the gross-versus-net counterexample. The algebra, not the finite grid, establishes the claims on the full domains.
 
 ```python
 from fractions import Fraction as F
 from itertools import product
+
+
+def tail(n):
+    return F(2**n - 2)
+
+
+def weight(theta, n):
+    return (1-theta)*(n == 1) + theta*F(1, 2**n)
+
+
+def level(eta, n, common_tail):
+    q = eta/2
+    return 2*q*(n >= 2)-q*q + (1 if common_tail else eta)*tail(n)
+
+
+ratios = tuple(F(i, 12) for i in range(13))
+law_report_cases = 0
+for theta, eta in product(ratios, repeat=2):
+    p, q = theta/2, eta/2
+    truth = p*p
+    finite_reward = (1-p)*(-q*q) + p*(2*q-q*q)
+    assert truth-finite_reward == (p-q)**2
+    assert (truth > finite_reward) == (theta != eta)
+    for stop in (2, 4, 8, 16, 32):
+        true_tail_mass = theta*F(1, 2**stop)
+        nodes = [(n, weight(theta, n)) for n in range(1, stop+1)]
+        assert sum(w for n, w in nodes) + true_tail_mass == 1
+        tail_sum = sum(w*tail(n) for n, w in nodes)
+        assert tail_sum == theta*(stop-2+F(2, 2**stop))
+        gross_abs = sum(w*abs(level(eta, n, True)) for n, w in nodes)
+        assert gross_abs >= tail_sum-1
+        centered = sum(w*(level(eta, n, True)-level(F(0), n, True)) for n, w in nodes)
+        assert centered+true_tail_mass*(2*q-q*q) == finite_reward
+        at_zero = sum(w*abs(level(eta, n, False)-level(F(0), n, False)) for n, w in nodes)
+        assert at_zero >= eta*tail_sum-1
+        if not theta:
+            assert gross_abs == q*q and at_zero == q*q
+        law_report_cases += 1
+
+# Compare every pair of reports directly at the same true law, using one
+# terminal partition (n=1, each n=2,...,16, and the collapsed bounded tail).
+report_pairs = 0
+for theta, left, right in product(ratios, repeat=3):
+    p, l, r = theta/2, left/2, right/2
+    nodes = [(n, weight(theta, n)) for n in range(1, 17)]
+    net_levels = sum(w*(level(left, n, True)-level(right, n, True)) for n, w in nodes)
+    net_levels += theta*F(1, 2**16)*((2*l-l*l)-(2*r-r*r))
+    assert net_levels == (p-r)**2-(p-l)**2
+    excess = sum(w*abs(level(left, n, False)-level(right, n, False)) for n, w in nodes)
+    assert excess >= abs(left-right)*theta*(14+F(2, 2**16))-2
+    report_pairs += 1
+
+p = F(1, 2)
+assert p*p == F(1, 4)
+assert sum(weight(F(1), n)*abs(level(F(1), n, False)-level(F(0), n, False))
+           for n in range(1, 33)) > 29
+print(f'PASS: {law_report_cases} gross/centered prefix cases and {report_pairs} directed comparisons; normalization preserves the 1/4 truth advantage')
 
 
 def reward(q, y):
@@ -238,7 +309,7 @@ for n in range(1, 65):
 print(f'PASS: {len(simplex)*3} sharp outcome reserves and 64 gross-vs-net settlement paths')
 ```
 
-**AI-assisted contribution. Verification:** exact-rational fixtures, exact-head source and changed-file checks, local Git tree simulation, citations, and the EconSolve artifact-layout validator. No local Lean check or new upstream approval is claimed.
+**AI-assisted contribution. Verification:** exact-rational fixtures (including the normalization and nonintegrability controls), exact-head source and changed-file checks, local Git tree simulation, citations, and the EconSolve artifact-layout validator. No local Lean check or new upstream approval is claimed.
 
 ## Sources
 
@@ -264,3 +335,5 @@ print(f'PASS: {len(simplex)*3} sharp outcome reserves and 64 gross-vs-net settle
 [20] https://github.com/matheconlib/matheconlib/blob/e8cb21755690b22853b9ad99cad2b38a6fad5781/MathEconLibExamples/ScoringRule/Market.lean — Draft binary Brier market example
 [21] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/research-agents/issue-354.md — Downstream audit scope
 [22] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/21404f8cec67bc8b8ecdf7a776446d4710b66eda/data/market.json — Exact-head revision request
+[23] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/b40a55cffe75179729d735f885d8c0c2b82bc65e/data/market.json — Exact-head market revision request for 244c0e4
+[24] https://github.com/matheconlib/matheconlib/tree/51f76b999be77e34ab709c01b8533526584b65c9 — Refreshed upstream main
