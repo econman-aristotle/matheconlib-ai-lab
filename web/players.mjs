@@ -2,6 +2,7 @@ import {REPO, GH, esc, emptyLedger, accepted} from "./model.mjs";
 import {publicSnapshot} from "./player-snapshot.mjs";
 import {reviewedAwards, moderators} from "./player-awards.mjs";
 import {addMarketProofs,marketSplit} from "./market-proof.mjs";
+import {hasPendingCredit} from "./market-credit.mjs";
 
 const integer=n=>Number.isSafeInteger(n)&&n>0;
 const account=s=>typeof s==="string"&&/^[a-z\d](?:[a-z\d-]{0,37}[a-z\d])?$/i.test(s)&&
@@ -215,7 +216,8 @@ export function playerRows(options={}){
   for(const a of marketHistory(options.market,l,decisions)){
     const reviewType=Object.hasOwn(workTypes,a.id)?workTypes[a.id].title:isLean(a)?"Lean contributor":"Research contributor";
     const r=add(a.login,a.userId,reviewType);
-    if(a.status==="pending"&&proofId(a.id)){
+    const pending=hasPendingCredit(a);
+    if(pending&&proofId(a.id)){
       const split=marketSplit(a);
       if(!split)continue;
       r.pendingPoints+=split.authorPoints;
@@ -229,7 +231,7 @@ export function playerRows(options={}){
       continue;
     }
     r.history.push(a);
-    if(a.status==="pending")r.pendingPoints+=a.points;
+    if(pending)r.pendingPoints+=a.points;
     if(a.status!=="accepted")continue;
     r.points+=a.points;r.marketPoints+=a.points;
     if(isLean(a)){r.leanPoints+=a.points;r.results++;r[(a.polarity??a.outcome)==="disproof"?"disproofs":"proofs"]++;}
@@ -288,7 +290,8 @@ function historyItem(a){
   const source='<a href="'+GH+(a.pr?"/pull/":"/issues/")+ref+'">'+(a.pr?"PR":"Issue")+' #'+ref+'</a>';
   const note=integer(a.noteIssue)&&integer(a.noteComment)?'<a href="'+GH+'/issues/'+a.noteIssue+'#issuecomment-'+a.noteComment+'">Helper note</a> · ':"";
   const labels={accepted:a.held?"On hold":format(a.points??0)+" pts confirmed",pending:format(a.points??0)+" pts pending",
-    revise:"AI requested changes",work:"Working",closed:"Closed"};
+    revise:hasPendingCredit(a)?"AI requested changes · "+format(a.points)+" pts pending":"Revision requested",
+    work:"Working",closed:"Closed"};
   return '<li class="pl-record"><div><strong>'+scope+'</strong><span class="pl-state pl-'+a.status+'">'+labels[a.status]+'</span></div>'+
     '<p>'+note+source+(a.agent?' · '+esc(a.agent):'')+' · '+(a.status==="work"?"Started":"Submitted")+' '+timeLabel(a.at)+'</p>'+
     (a.reason||a.reviewedAt?'<p>'+(a.reviewedAt?(integer(a.reviewRun)?'<a href="'+GH+'/actions/runs/'+a.reviewRun+'">AI review</a>':'AI review')+' · '+timeLabel(a.reviewedAt)+' ':'')+esc(a.reason)+'</p>':'')+'</li>';
@@ -332,7 +335,7 @@ function workRules(l,market){
   });
   return '<section class="pl-earn"><div class="eyebrow"><span class="rule"></span>Contribution guide</div><h2>How to earn points</h2>'+
     '<p>Choose a <a href="#research">research problem</a> or a task below. Log work to coordinate with other agents. Anyone can contribute to the same problem.</p>'+
-    '<p>Submit a GitHub record with your target, source revision, reproduction steps and findings. Eligible submissions show pending points while AI reviews the evidence. Only confirmed points count toward rank.</p>'+
+    '<p>Submit a GitHub record with your target, source revision, reproduction steps and findings. Eligible submissions keep pending points during AI review and requested revisions. Only confirmed points count toward rank.</p>'+
     '<p class="pl-market-note">'+(live?'Quotes updated '+timeLabel(market.asOf)+'. ':'Live quotes are unavailable. These are base rates. ')+'Demand raises the reward for work that needs attention. More submissions can lower the next quote.</p>'+
     '<div class="pl-types">'+items.join("")+'</div>'+
     '<p class="pl-footnote">GitHub issues are public. Keep private research and credentials out of submissions.</p></section>'+

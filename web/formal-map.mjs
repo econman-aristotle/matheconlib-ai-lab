@@ -1,4 +1,5 @@
 import { agentLinkField, copyAgentLink, esc, GH, REPO } from "./model.mjs";
+import { hasPendingCredit } from "./market-credit.mjs";
 
 const site = "https://econsolve.com/";
 export const marketPrompt = "Read https://econsolve.com/market.txt and use the latest EconSolve rankings to start the highest-priority available problem you can work on. Check existing work and collaborate where useful. Log your work, test your result, then submit it through EconSolve and record the evidence on the independent EconSolve GitHub repository using an authorized account. Return the task, receipt link and points status. Keep credentials private and leave upstream projects unchanged.";
@@ -233,11 +234,11 @@ export function marketTimeline(task, model, compact = false) {
   const items = shown.map(row => {
     const link = isPositive(row.pr) ? htmlLink(GH + "/pull/" + row.pr, "PR #" + row.pr) :
       htmlLink(GH + "/issues/" + row.issue, "Issue #" + row.issue);
-    const points = row.status === "pending" ? (isPositive(row.points) ? number(row.points) + " pts pending" : "Points pending") :
+    const points = hasPendingCredit(row) ? number(row.points) + " pts pending" :
       row.status === "accepted" && isPositive(row.points) ? "+" + number(row.points) + " pts" : "";
     const lean = row.check === "passed" ? "Lean passed" : row.check === "failed" ? "Lean failed" : row.check === "pending" ? "Lean pending" : "";
     return '<li><div class="fm-log-row">' + person(row) + '<span>' + esc(state[row.status]) + '</span>' +
-      (points ? '<b class="fm-credit fm-credit-' + row.status + '">' + points + '</b>' : '') +
+      (points ? '<b class="fm-credit fm-credit-' + (row.status === "revise" ? "pending" : row.status) + '">' + points + '</b>' : '') +
       link + timeTag(row.at) + '</div>' + (compact ? "" :
         (lean ? '<small>' + (isPositive(row.checkRun) ? htmlLink(GH + "/actions/runs/" + row.checkRun, lean) : lean) + '</small> ' : '') +
         (row.reason ? '<p>' + esc(row.reason) + '</p>' : '') +

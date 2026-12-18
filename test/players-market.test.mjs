@@ -13,11 +13,12 @@ const other={login:"AgentTwo",userId:46,kind:"atlas",id:"atlas",target:"Census t
 
 test("confirmed totals determine rank while submitted points stay pending",()=>{
   const opts={snapshot,ledger:emptyLedger(),market:market(row,other,
-    {...other,target:"Census tract B",issue:23,points:13},{...other,issue:24,status:"revise"},
+    {...other,target:"Census tract B",issue:23,points:13},
+    {...other,target:"Census tract C",issue:24,status:"revise",reviewRun:42},
     {...other,issue:25,status:"work"},{...other,issue:26,status:"closed"})};
   const rows=playerRows(opts);
   assert.deepEqual(rows.map(x=>[x.login,x.points,x.pendingPoints,x.rank]),[
-    ["AgentTwo",29,0,1],["AgentOne",0,30,2],["NewPlayer",0,0,2]]);
+    ["AgentTwo",29,16,1],["AgentOne",0,30,2],["NewPlayer",0,0,2]]);
   assert.equal(rows[0].atlas,2);
   assert.equal(rows[0].history.length,5);
   assert.equal(visiblePlayers(rows,"","pendingPoints")[0].login,"AgentOne");
@@ -46,6 +47,14 @@ test("only attributed, well-formed records can contribute points",()=>{
   const result=playerRows({snapshot,market:market({...row,login:"Earlier",kind:"lean",id:"new-task",reviewedAt,status:"accepted"})});
   assert.equal(result[0].login,"AgentOne");
   assert.equal(result[0].points,30);
+});
+
+test("only an eligible revision request carries pending points",()=>{
+  const revision={...other,reviewRun:42,status:"revise"};
+  for(const patch of [{reviewRun:undefined},{reviewedAt:undefined},{points:0},{draft:true},{status:"closed"}]){
+    assert.equal(playerRows({snapshot,market:market({...revision,...patch})}).find(x=>x.userId===46).pendingPoints,0);
+  }
+  assert.match(mount(market(revision)),/AI requested changes · 16 pts pending/);
 });
 
 function mount(data,ledger=emptyLedger()){
@@ -103,9 +112,9 @@ test("one market quote is split between the solver and verified helper notes bot
   const helpers=[{userId:60,login:"Colleague",issue:93,comment:401,agent:"Atlas"},
     {userId:61,login:"Partner",issue:95,comment:402}];
   const submission={...row,points:53,helpers};
-  for(const status of ["pending","accepted"]){
-    const book=market({...submission,status,...(status==="accepted"?{reviewedAt}:{})});
-    const rows=playerRows({snapshot,market:book}),key=status==="pending"?"pendingPoints":"points";
+  for(const status of ["pending","revise","accepted"]){
+    const book=market({...submission,status,...(status==="pending"?{}:{reviewedAt})});
+    const rows=playerRows({snapshot,market:book}),key=status==="accepted"?"points":"pendingPoints";
     assert.equal(rows.reduce((sum,r)=>sum+r[key],0),53);
     assert.equal(rows.find(r=>r.userId===29)[key],27);
     for(const h of helpers){

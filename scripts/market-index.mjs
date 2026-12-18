@@ -99,6 +99,9 @@ async function main(){
  const note=(e,body,ready=true)=>{
    const prior=old.get(identity(e)),row=byId.get(e.id);
    if(prior?.status==="accepted")return;
+   if(e.status==="pending"&&ready&&body.length>65000&&[...body].length>65000){
+    e.status="revise";e.reason="Provide a focused artifact of at most 65,000 characters for full-context AI review.";
+   }
    if(e.status==="pending"&&ready&&!(prior?.digest===e.digest&&prior.reviewedAt&&prior.status==="revise")){
     const key=e.digest+":"+identity(e),decision=decisions[key];
     if(decision&&["accepted","revise"].includes(decision.status)&&typeof decision.reason==="string"&&decision.reason.trim()&&decision.reason.length<=500){

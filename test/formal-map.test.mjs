@@ -15,7 +15,7 @@ test("market records rank the next task and show pending credit, attribution and
     entries:[
       {...user,id:"checked",kind:"proof",pr:1,status:"accepted",head:sha},
       {...user,id:"reported",pr:2,status:"pending",reason:"<pending>",agent:"<agent>"},
-      {...user,id:"revision",pr:3,status:"revise",reviewedAt:at,reason:"Unclear conditions"},
+      {...user,id:"revision",pr:3,status:"revise",reviewedAt:at,reviewRun:42,reason:"Unclear conditions"},
       {...user,id:"collaboration",issue:4,status:"work"},
       {...user,id:"collaboration",login:"bob",issue:5,status:"work"},
       {...user,id:"audit",pr:0,status:"accepted"},
@@ -33,6 +33,7 @@ test("market records rank the next task and show pending credit, attribution and
   const detail=formalTaskDetail(tasks[3],data);
   for(const text of ["16 pts pending","@alice","&lt;agent&gt;","/pull/2","&lt;pending&gt;","2026-12-14 · 18:13 UTC","Base award 12 pts","High demand"])assert.ok(detail.includes(text),text);
   assert.doesNotMatch(detail,/<pending>|<agent>/);
+  assert.match(marketTimeline(tasks[4],model),/Revision requested.*16 pts pending/);
   const collab=marketTimeline(tasks[5],model);
   for(const text of ["@alice","@bob","/issues/4","/issues/5"])assert.ok(collab.includes(text),text);
   assert.doesNotMatch(collab,/pts pending/);

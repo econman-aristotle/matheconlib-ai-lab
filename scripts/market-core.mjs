@@ -1,3 +1,5 @@
+import {hasPendingCredit} from "../web/market-credit.mjs";
+
 // Quotes are computed solely from the public catalogue, GitHub identities and the
 // independent review history. A posted price is never read from a contributor.
 const day=86400000, clamp=(a,b,x)=>Math.min(b,Math.max(a,x));
@@ -76,7 +78,7 @@ export function settle(items,previous,rows,now,epoch){
    else if(e.status==="pending"&&same&&prev.digest===e.digest&&prev.status==="revise"&&prev.reviewedAt)Object.assign(e,{status:"revise",reason:prev.reason,reviewedAt:prev.reviewedAt,review:prev.review,reviewRun:prev.reviewRun});
    entries.push(e);
  }
- for(const e of entries)if(e.status==="pending"&&(existing.has(scope(e))||hashes.has(e.contentHash||e.digest))){
+ for(const e of entries)if(hasPendingCredit(e)&&(existing.has(scope(e))||hashes.has(e.contentHash||e.digest))){
    e.status="closed";e.points=0;e.reason="The submitted scope or evidence already earned credit.";
  }
  const asOf=new Date(now).toISOString();
