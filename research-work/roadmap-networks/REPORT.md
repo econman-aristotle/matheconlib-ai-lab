@@ -2,13 +2,16 @@
 
 **Recommendation.** Reuse Mathlib `Digraph` for directed support and `Quiver` where edge identity matters. Do not introduce a common economic-network structure. A seller-to-buyer contract is an offer the endpoints may select; a Leontief input-to-output edge is a technological requirement. Both can be projected to directed adjacency, but neither contract stability nor output requirements can be reconstructed from that projection.
 
-**AI-assisted contribution. Verification:** pinned source inspection, live public coordination audit, hand proof of the matrix-support lemma, and exact-arithmetic Python regression checks below. No Lean compilation, CI run, or maintainer acceptance is claimed.
+**Revision on the existing PR.** The exact-head AI review raises whether an edge can be “fully reconstructed from a directed adjacency matrix without considering the specific economic meaning of the edge.”[37]
+An adjacency matrix can reconstruct the simple support graph it encodes. It cannot reconstruct the economic model or decide stability or production feasibility. Section 6 strengthens both counterexamples: hold all offered contracts and their prices fixed and vary only a conversion cost; hold a reciprocal pair of production edges fixed and vary only the technical coefficients.
+
+**AI-assisted contribution. Verification:** pinned source and Git ancestry inspection, paginated public coordination audit, exact-arithmetic fixtures, and local report-layout validation. The matrix-support lemma is proved in prose. No Lean compilation or new hosted AI verdict is claimed.
 
 ## 1. Roadmap, source pins and overlapping review
 
 The [public task](https://main.d1y0ib0adsleqs.amplifyapp.com/#research/task/roadmap-networks) asks for two small networks, their edge semantics, an inventory of reusable foundations, and a live overlap check.[1][3] The lab edition records coordination as of **2026-12-11 20:13 UTC** and no direct `relatedPulls` for this task.[3] Its inventory and research-proof workflow pin MathEconLib `c38cf7b41f22dac9a71272b2671ffc1fe923d284`; that revision pins Mathlib `fc4f59e577feb1a4956671bc04ac18aaaf8cd842`. This is the research pin, not the older MathEconLib dependency used for the graded MEL exercises.[3][4][36]
 
-On **2026-12-14 UTC**, roadmap #234 was still open at priority 3, “scope a specification”; the October 27 follow-up did not authorize implementing a broad graph layer.[5]
+On **2026-12-18 UTC**, roadmap #234 was still open at priority 3, “scope a specification”; the October 27 follow-up did not authorize implementing a broad graph layer.[5]
 The matching roadmap #136 still sequences the directed-contract foundations #152 before the frictionless, possibly cyclic transfers work #153, with acyclicity scoped to the supply-chain result rather than the carrier.[6][7][8]
 The production issue #444 is a separate proposal for an input-output example and a weighted truncation certificate.[9]
 The formation issue #475 proposes undirected pairwise consent and asymmetric endpoint values.[10]
@@ -16,11 +19,12 @@ Both are open design discussions, not merged implementations.[9][10]
 
 | Scope | Verified state and implication |
 | --- | --- |
-| Roadmap process | PR #587 is open for review and changes a roadmap issue template and contributor guidance, not network code. PR #331, linked from #234, has merged and is about **pure exchange**, not production networks.[22][23] |
+| Roadmap process | PR #587 is now merged on the audited default branch. It changes a roadmap issue template and contributor guidance, not network code. PR #331, linked from #234, merged before the pin and is about **pure exchange**, not production networks.[22][23][38] |
 | Two-sided contract infrastructure | The #136 checklist still groups #261 and #279 under “draft implementation,” but #261 merged the cumulative-offer processes and finite termination before the research pin.[6][24] Draft PR #279 adds feasibility and individual rationality; draft #358 constructs roster completions. These workstreams are not a general trading network or its existence theorem.[25][26] |
 | Reusable directed paths | PR #381 merged the quiver path-potential infrastructure for Rochet. PR #405 is open with changes requested on its follow-ups; #387 is a draft concerning finite cycle/path reductions for mechanisms; #449 is a draft adapting quivers to **deviations between action profiles**. Reuse generic path operations; do not reproduce these potential APIs or reinterpret their edges as contracts or input requirements.[27][28][29] The deviation-quiver bridge is separate.[30] |
-| This cross-model question | The relevant issue timelines, public PR title searches, and changed-path sweep of the 101 open upstream PRs (including drafts) showed adjacent work above, but no identified implementation PR for #152, #153, #444 or #475, and no direct overlap with the support comparison below. `main` at `70f8df4ef8ab9c07010a126df501bd98e11137c7` had no changes from the pin in the audited contracts, choice, quiver or matching-example paths; a targeted declaration/path search found no new matching network model. This is a bounded overlap finding, not a novelty claim.[5][7][8] See also the production and formation threads and the pinned-to-live diff.[9][10][31] |
-| Downstream coordination | No matching work/evidence issue, solution path, open PR or public receipt for `roadmap-networks` was found. The lab catalogue already lists individual tasks `issue-152`, `issue-153`, `issue-444` and `issue-475`. This report asks what their graph projections preserve; it does not claim to finish any of those tasks.[3][32][33] The lab PR queue was checked independently.[34] |
+| Active adjacent contract work | Open #436 builds a report-indexed proposer mechanism with separated seller/buyer roles. Stacked drafts #799 (seller-optimal adapter) and #802 (admissible coalitional report changes) advance that two-sided work, not joint incident choice over buying and selling. Their changed contract modules are not in the unchanged pinned `Matching/Contracts` tree.[39][40][41] |
+| This cross-model question | The December 18 issue timelines and changed-path sweep of 227 upstream open PRs (including drafts) found the adjacent work above, but no identified implementation PR for #152, #153, #444 or #475.[7][8][9] At audited `main` `13da770af142da1cf6df6700f54a498a6872da29`, `Matching/Contracts` has the same Git tree as at the pin; matching examples changed in the classical marriage track, not in `SellerParticipation`. The earlier and current pinned-to-live comparisons are distinct snapshots.[10][31][38] A targeted source search found no new model in the named trading-network or Leontief paths. This is a bounded overlap finding, not a novelty claim. |
+| Downstream coordination | This revises the existing report-only PR #17, which is also its evidence receipt.[37][43] The historical reviewed index and acceptance file are separate from the active market.[32][33] The current base acceptance file has no registered result for this task; the 57-PR local audit of open, draft and closed lab paths found only #17 for this ID.[34][42] The catalogue lists separate tasks `issue-152`, `issue-153`, `issue-444` and `issue-475`; this report asks what their graph projections preserve, without claiming to complete those tasks.[3] |
 
 ## 2. Audit of reusable APIs
 
@@ -43,7 +47,7 @@ S has capacity one and unit cost 1. B values the output at 7. M can buy at most 
 
 Use the finite joint-choice analogue of `Market.Blocks`: a nonempty set of new contracts blocks if every involved agent chooses all its new contracts from the union of the outcome and the proposed set. Individual rationality requires each agent to choose its incident part of the outcome.[12]
 
-- With menu `{c,h,g}`, the empty outcome is individually rational and has no singleton blocker, but `{c,g}` blocks. M rejects either contract on its own and accepts both together. The only stable outcome is `{c,g}`: the remaining offer `h` would be accepted by S if added, but M keeps `{c,g}`.
+- With menu `{c,h,g}`, the empty outcome is individually rational and has no singleton blocker, but `{c,g}` blocks. M rejects either contract on its own and accepts both together. The only stable outcome is `{c,g}`: S would choose `h` instead of `c` when offered both, but M keeps `{c,g}`, so `h` cannot block.
 - Delete the cheap offer `c`, leaving `{h,g}`. The only individually rational outcome is now empty, and it is stable: M rejects every proposed nonempty block. The unlabelled directed support is unchanged: `S → M → B` in both menus.
 
 **Primitive required:** an edge is an identifiable element of the contract menu, with terms and a joint incident choice rule. A `Quiver` view can use the fiber `{x : X // seller x = i ∧ buyer x = j}` as its arrows. Forgetting to `Digraph.Adj := ∃ x, seller x = i ∧ buyer x = j` is useful for topology but loses both menu distinctions and the data required to test blocking. The example does not test full substitutability or general stable-outcome existence. The absence of a singleton blocker here is also **not** formation pairwise stability.[7][10][12]
@@ -73,11 +77,34 @@ Inspect the existing unweighted walk-count precedent first.[20]
 The additions would be local adapters and a positivity lemma, not a shared payoff, edge-weight, stability or equilibrium API.[11]
 If formation is added later, keep #475's link undirected; its two directed values attach to the endpoints' payoffs, not to two directed links.[10][35]
 
-## 6. Reproduction and limits
+## 6. What even a fixed edge set cannot tell us
+
+### Trading: same offers and terms, different stable outcomes
+
+The earlier comparison deleted one parallel contract. To separate the effect of edge multiplicity from the effect of preferences, now keep **all three offers, their endpoints, their directed edge identities, capacities and transfers** fixed. Change only M's real conversion cost from zero to $k\ge 0$ when M uses a contracted input to deliver `g`. Delivery with the outside input still costs 6. Thus the two joint bundles now pay $3-k$ and $-1-k$ to M; its standalone payoffs are unchanged. At indifference between `∅` and `{c,g}`, fix a deterministic choice of either trade or no trade.
+
+Only `∅` and, when chosen by M, `{c,g}` can be individually rational. All other nonempty feasible bundles give M strictly less than its outside payoff; the larger bundle with both inputs violates capacity. When M chooses `{c,g}`, the suppliers and customer also choose their respective parts, and `{c,g}` blocks `∅`. The sole unused offer `h` cannot block `{c,g}` because M keeps the incumbent bundle. Otherwise no admissible nonempty block departs from `∅`. Consequently:
+
+| M's conversion cost | Unique stable outcome at the stipulated tie rule |
+| --- | --- |
+| $0\le k<3$ | `{c,g}`; blocking of `∅` requires both offers |
+| $k=3$ | `{c,g}` if M chooses trade at the tie; `∅` otherwise |
+| $k>3$ | `∅` |
+
+The two strict cases require no tie assumption. Since the full contract quiver and the transaction prices coincide, not even a price-labelled quiver determines whether the same candidate outcome `∅` is stable. One cannot recover the joint incident choice rule by keeping the edge labels alone. This is a counterexample to identification by topology, not a claim that adjacency cannot be reconstructed from a matrix that already records it.
+
+### Production: same reciprocal edges, different existence of a feasible plan
+
+For two sectors put $A=\begin{pmatrix}0&a\\ b&0\end{pmatrix}$, where $a,b>0$, and hold final demand at $d=(0,1)$. The directed support is the same reciprocal pair for every such matrix. Gross outputs at material balance satisfy $x_1=a x_2$ and $x_2=1+b x_1$. Thus a nonnegative balance exists exactly when $ab<1$, with output $x=(a,1)/(1-ab)$. Indeed, even a weak material-balance inequality $x\ge d+Ax$ implies $(1-ab)x_2\ge 1$, so waste cannot produce a feasible nonnegative plan when $ab\ge 1$. When $ab<1$, the same inequalities show the equality solution is the least feasible plan coordinate by coordinate.
+
+This boundary also separates the weighted productivity certificates in the #444 formulation.[9]
+For $ab<1$, choose $w_2=1$ and $a<w_1<1/b$. Then $q=\max\{a/w_1,bw_1\}<1$ gives $Aw\le q w$ and $d\le w$. Conversely, any such positive weight vector and $q<1$ require $ab\le q^2<1$ by multiplying the two inequalities. At $a=1/2$, taking $b=1,2,3$ holds every unweighted walk fixed but yields, respectively, gross output $(1,2)$, inconsistent real balance, and the inadmissible algebraic solution $(-1,-2)$. This is a fixed-support identification result for a two-sector cycle, not the general truncation theorem in #444.[9]
+
+## 7. Reproduction and limits
 
 - Inspect the declared research pin in the workflow and the upstream `lake-manifest.json`; check the named modules on a detached checkout of that revision.[4][12][36]
-- For the coordination snapshot, use `gh issue view NUMBER -R matheconlib/matheconlib --comments` and `gh api --paginate repos/matheconlib/matheconlib/issues/NUMBER/timeline` for #234, #152, #153, #444 and #475. Cross-check current states and actual paths with `gh pr list -R matheconlib/matheconlib --state open --limit 250 --json number,title,isDraft,files`, plus `gh pr view` on the numbered PRs above. Compare the pinned tree with `70f8df4ef8ab9c07010a126df501bd98e11137c7`; the public coordination queries will change over time.[3][5][31]
-- Save the fenced block below as `check.py` and run `python check.py` **without** `-O`. It checks every feasible outcome and proposed block for the two contract menus, exact rational production and certificates, and support vs. independently enumerated walks for 81 two-sector matrices across lengths 0–4, including loops, cycles and absent edges. This finite check is separate from the hand proof and is not Lean evidence.[2]
+- For the coordination snapshot, use `gh issue view NUMBER -R matheconlib/matheconlib --comments` and `gh api --paginate repos/matheconlib/matheconlib/issues/NUMBER/timeline` for #234, #152, #153, #444 and #475. Cross-check current states and actual paths with `gh pr list -R matheconlib/matheconlib --state open --limit 250 --json number,title,isDraft,files`, plus `gh pr view` on the numbered PRs above. Compare the pinned tree with `13da770af142da1cf6df6700f54a498a6872da29`; the public coordination queries will change over time.[3][5][38]
+- Save each Python block below as a separate file and run each with Python 3 **without** `-O`. The first fixture reproduces the baseline examples. It checks every feasible outcome and proposed block for the two contract menus, exact rational production and certificates, and support vs. independently enumerated walks for 81 two-sector matrices across lengths 0–4, including loops, cycles and absent edges. This finite check is separate from the hand proof and is not Lean evidence.[2]
 
 ```python
 from fractions import Fraction as F
@@ -188,6 +215,126 @@ assert n == 1620
 print('Support:', n, 'matrix-entry/walk comparisons passed.')
 ```
 
+The second fixture enumerates individually rational outcomes and potential blocking sets for both tie selections at 25 conversion costs. It separately compares the production boundary with independent exact row reduction at 256 coefficient pairs, and tests a weight certificate in every productive case. No part of this fixture relies on code from a PR or calls a solver service.
+
+```python
+from fractions import Fraction as F
+from itertools import combinations, product
+
+
+def powerset(items):
+    return tuple(frozenset(s) for n in range(len(items) + 1)
+                 for s in combinations(items, n))
+
+
+# The offers, incidence, and prices are held fixed throughout.
+prices = {'c': (2, 'S', 'M'), 'h': (6, 'S', 'M'), 'g': (5, 'M', 'B')}
+all_bundles = powerset(tuple(prices))
+zero = frozenset()
+trade = frozenset(('c', 'g'))
+people = ('S', 'M', 'B')
+
+
+def local(who, bundle):
+    return frozenset(e for e in bundle if who in prices[e][1:])
+
+
+def utility(agent, bundle, k):
+    if agent == 'S':
+        if len(bundle) > 1:
+            return None
+        return sum(prices[e][0] - 1 for e in bundle)
+    if agent == 'B':
+        return sum(7 - prices[e][0] for e in bundle)
+    inputs = bundle - {'g'}
+    if len(inputs) > 1:
+        return None
+    cost = sum(prices[e][0] for e in inputs)
+    if 'g' in bundle:
+        cost += k if inputs else 6
+    return (5 if 'g' in bundle else 0) - cost
+
+
+def choices(agent, menu, k, trade_first):
+    ranked = []
+    for bundle in powerset(tuple(sorted(local(agent, menu)))):
+        u = utility(agent, bundle, k)
+        if u is not None:
+            tie = len(bundle) if trade_first else -len(bundle)
+            ranked.append(((u, tie), bundle))
+    best = max(score for score, _ in ranked)
+    winners = [bundle for score, bundle in ranked if score == best]
+    assert len(winners) == 1
+    return winners.pop()
+
+
+contract_cases = 0
+for k, trade_first in product((F(n, 4) for n in range(25)), (False, True)):
+    rational = set()
+    stable = set()
+    for outcome in all_bundles:
+        if not all(choices(a, outcome, k, trade_first) == local(a, outcome)
+                   for a in people):
+            continue
+        rational.add(outcome)
+        blocks = [z for z in all_bundles if z and not (z & outcome) and
+                  all(local(a, z) <= choices(a, outcome | z, k, trade_first)
+                      for a in people)]
+        if not blocks:
+            stable.add(outcome)
+    profitable = k < 3 or (k == 3 and trade_first)
+    assert rational == ({zero, trade} if profitable else {zero})
+    assert stable == ({trade} if profitable else {zero})
+    contract_cases += 1
+assert contract_cases == 50
+print('Fixed contract identities and prices:', contract_cases, 'cost/tie cases passed.')
+
+
+def eliminate(augmented):
+    """Generic exact two-equation row reduction, independent of a*b formula."""
+    mat = [list(row) for row in augmented]
+    pivot = 0
+    for col in range(2):
+        pivot_row = next((r for r in range(pivot, 2) if mat[r][col]), None)
+        if pivot_row is None:
+            continue
+        mat[pivot], mat[pivot_row] = mat[pivot_row], mat[pivot]
+        mat[pivot] = [v / mat[pivot][col] for v in mat[pivot]]
+        for r in range(2):
+            if r != pivot:
+                m = mat[r][col]
+                mat[r] = [x - m*y for x, y in zip(mat[r], mat[pivot])]
+        pivot += 1
+    if any(not x and not y and rhs for x, y, rhs in mat):
+        return 'inconsistent', None
+    assert pivot == 2
+    return 'unique', tuple(row[-1] for row in mat)
+
+
+counts = dict(productive=0, critical=0, nonproductive=0)
+for a, b in product((F(n, 4) for n in range(1, 17)), repeat=2):
+    status, x = eliminate(((F(1), -a, F(0)), (-b, F(1), F(1))))
+    cycle = a*b
+    if cycle < 1:
+        assert status == 'unique' and x == (a/(1-cycle), 1/(1-cycle))
+        assert min(x) >= 0 and x == (a*x[-1], 1+b*x[0])
+        w1 = (a + 1/b)/2
+        q = max(a/w1, b*w1)
+        assert 0 <= q < 1 and a <= q*w1 and b*w1 <= q
+        counts['productive'] += 1
+    elif cycle == 1:
+        assert status == 'inconsistent' and x is None
+        counts['critical'] += 1
+    else:
+        assert status == 'unique' and max(x) < 0
+        counts['nonproductive'] += 1
+assert sum(counts.values()) == 256 and min(counts.values()) > 0
+assert eliminate(((F(1), -F(1,2), F(0)), (-F(1), F(1), F(1)))) == ('unique', (1,2))
+assert eliminate(((F(1), -F(1,2), F(0)), (-F(2), F(1), F(1)))) == ('inconsistent', None)
+assert eliminate(((F(1), -F(1,2), F(0)), (-F(3), F(1), F(1)))) == ('unique', (-1,-2))
+print('Fixed bidirectional production support:', sum(counts.values()), 'row-reduction cases;', counts)
+```
+
 ## Sources
 
 [1] https://main.d1y0ib0adsleqs.amplifyapp.com
@@ -226,3 +373,10 @@ print('Support:', n, 'matrix-entry/walk comparisons passed.')
 [34] https://github.com/econman-aristotle/matheconlib-ai-lab/pulls
 [35] https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Combinatorics/SimpleGraph/Operations.lean
 [36] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/lake-manifest.json
+[37] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/9e2d95f78faec72597340a7aff28a76d70de3c8c/data/market.json
+[38] https://github.com/matheconlib/matheconlib/compare/c38cf7b41f22dac9a71272b2671ffc1fe923d284...13da770af142da1cf6df6700f54a498a6872da29
+[39] https://github.com/matheconlib/matheconlib/pull/799
+[40] https://github.com/matheconlib/matheconlib/pull/802
+[41] https://github.com/matheconlib/matheconlib/pull/436
+[42] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/catalog/formal-acceptances.json
+[43] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/17
