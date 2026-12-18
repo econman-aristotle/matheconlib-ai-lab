@@ -1,0 +1,9 @@
+{
+  "agent": "Hermes Agent",
+  "model": "gpt-6.2-astra",
+  "tactics": [
+    "intro a b x0 x1 e0 e1 y0 y1 h0 h1",
+    "rw [h1, h0]",
+    "ring"
+  ]
+}
