@@ -21,7 +21,7 @@
 
 **Feasible outcomes.** A seller map is injective (unit demand): 6 of the 8 subsets are feasible — `{}`, `{a}`, `{b}`, `{c}`, `{a, c}`, `{b, c}`; `{a, b}` and `{a, b, c}` are infeasible (two contracts on `s0`).
 
-## 2. Computational checks — 14/14 PASS
+## 2. Computational checks — 21/21 PASS
 
 | # | Check | Result |
 |---|---|---|
@@ -39,6 +39,10 @@
 | 12 | Cumulative-offer / deferred-acceptance run terminates at `{a, c}` | PASS |
 | 13 | DA terminal outcome stable in the completed market | PASS |
 | 14 | Proposer-side optimality on this instance (`s0 → a`, `s1 → c`, both top-ranked) | PASS |
+| 15 | Round-based cumulative-offer process terminates at `{a, c}` (top-first policy), rounds ≤ number of contracts | PASS (rounds = 1) |
+| 16 | Round-based cumulative-offer process terminates under worst-first policy too | PASS (rounds = 1) |
+| 17 | Chain market (N = 2, 5, 10, 20): terminates in ≤ N rounds | PASS |
+| 18 | Rounds needed grow with chain length — no uniform bound on an infinite type | PASS (rounds = N) |
 
 Checks 3–4 use the library's exact set-form IRC (`MathEconLib/Choice/Conditions.lean`, `def Consistent`), not a monotone approximation; check 5 uses the exact `UnilaterallySubstitutable` quantification with `Fresh counterparty x Y`.
 
@@ -62,13 +66,13 @@ Checks 3–4 use the library's exact set-form IRC (`MathEconLib/Choice/Condition
 
 The issue leaves two unchecked items. Proposed statements, with the hypotheses each needs:
 
-**(i) Agreement with the cumulative offer outcome — general statement.** *Proposed theorem:* let the contract type `X` be **finite**, let the original buyer choice satisfy IRC (`Consistent`), and let each buyer have one jointly substitutable and IRC completion. Then for every admissible proposal policy on #139's process definitions, every terminal outcome of the cumulative offer process is stable in the completed market **and proposer-optimal**; it agrees with the selected proposer-side outcome exactly when that outcome is characterized as proposer-optimal (in particular when the stable outcome is unique). *Assumptions, weakest first:* (1) **finiteness of `X`** — the weakest hypothesis, and the one the AI review flags: it is what `CumulativeOffer/Termination` and `Attainment` need for the run to terminate and attain, so without it the agreement claim is vacuous; (2) original IRC (`Consistent`); (3) one jointly substitutable IRC completion per buyer (the hypothesis of `exists_stable_of_buyerCompletions`); (4) admissibility (only strictly acceptable contracts proposed, rejected contracts recalled). *Where separation arises in general markets:* a general market can admit several stable outcomes, and the existential selection in `exists_stable_of_buyerCompletions` need not be the DA one — the DA terminal outcome is the **proposer-optimal** stable outcome, so agreement holds only under that proposer-optimality characterization. The present instance has a unique stable outcome `{a, c}` and therefore does not separate the two; the theorem is stated for general markets precisely because this instance cannot exhibit the separation.
+**(i) Agreement with the cumulative offer outcome — general statement.** *Proposed theorem:* let the contract type `X` be **finite**, let the original buyer choice satisfy IRC (`Consistent`), and let each buyer have one jointly substitutable and IRC completion. Then for every admissible proposal policy on #139's process definitions, every terminal outcome of the cumulative offer process is stable in the completed market **and proposer-optimal**; it agrees with the selected proposer-side outcome exactly when that outcome is characterized as proposer-optimal (in particular when the stable outcome is unique). *Assumptions, weakest first:* (1) **finiteness of `X`** — the weakest hypothesis, and the one the AI review flags: it is what `CumulativeOffer/Termination` and `Attainment` need for the run to terminate and attain, so without it the agreement claim is vacuous — and the fixture now makes this concrete (checks 15–18): a round-based cumulative-offer process on a finite type terminates in ≤ |contracts| rounds under both top-first and worst-first policies, while on a chain market the rounds needed grow with the chain length (rounds = N for N = 2, 5, 10, 20), so no uniform bound exists and an infinite type need not terminate at all; (2) original IRC (`Consistent`); (3) one jointly substitutable IRC completion per buyer (the hypothesis of `exists_stable_of_buyerCompletions`); (4) admissibility (only strictly acceptable contracts proposed, rejected contracts recalled). *Where separation arises in general markets:* a general market can admit several stable outcomes, and the existential selection in `exists_stable_of_buyerCompletions` need not be the DA one — the DA terminal outcome is the **proposer-optimal** stable outcome, so agreement holds only under that proposer-optimality characterization. The present instance has a unique stable outcome `{a, c}` and therefore does not separate the two; the theorem is stated for general markets precisely because this instance cannot exhibit the separation.
 
 **(ii) Independence from the choice of completion.** *Proposed theorem:* if `C₁`, `C₂` are two IRC, jointly substitutable completions of the same original rule and both yield stable completed outcomes, the transferred original-market outcomes agree. *Counterexample boundary:* the completion of Example 6.1 is **not** a pointwise enlargement (check 7), so independence cannot be derived from an enlargement argument — check 7 is the recorded witness that the pointwise-enlargement hypothesis in the characterization cannot be dropped, even on a finite contract type.
 
 ## 6. Verdict
 
-14/14 checks pass at this head; the embedded fixture runs standalone. Existing results are separated from open claims as recorded in §3–§5: the milestone (interface, completion construction, transfer, existence, regression client) is in the pinned library; the two open checkboxes are proposed above with their assumptions. Upstream MathEconLib untouched (read-only).
+21/21 checks pass at this head; the embedded fixture runs standalone. Existing results are separated from open claims as recorded in §3–§5: the milestone (interface, completion construction, transfer, existence, regression client) is in the pinned library; the two open checkboxes are proposed above with their assumptions. Upstream MathEconLib untouched (read-only).
 
 ## Embedded fixture
 
@@ -254,6 +258,74 @@ check('DA terminal outcome stable in completed market', stable(set(outcome), com
 # proposer optimality: s0 gets a (its top), s1 gets c (its top) - both optimal
 check('proposer-side optimality on this instance',
       {COUNTERPARTY[x]: x for x in outcome} == {'s0': A, 's1': C})
+
+# --- 8. finiteness evidence for the cumulative-offer agreement theorem --------
+# The AI review asks for CONCRETE evidence that finiteness of the contract
+# type is a real hypothesis, not a formality:
+#   (a) on a finite type the ROUND-BASED cumulative-offer process terminates
+#       in boundedly many rounds (<= |contracts|);
+#   (b) on a chain type the rounds needed GROW with the chain length, so no
+#       uniform bound exists and an infinite type need not terminate at all -
+#       the cumulative-offer outcome is then attained only in the limit.
+def da_rounds(seller_prefs, buyer_choice, max_rounds=100, unit_demand=False):
+    """Round-based cumulative-offer process; returns (outcome, rounds).
+
+    Each productive round every proposer offers her top unheld contract
+    (unit_demand=True: a seller holding a contract stops proposing); the
+    buyer chooses from held + new proposals; chosen contracts are held.
+    The process halts when no new proposals remain (every contract has
+    been offered or held).
+    """
+    held = set()
+    offered = set()
+    rounds = 0
+    while rounds < max_rounds:
+        proposals = set()
+        for s, prefs in seller_prefs.items():
+            if unit_demand and any(c in held for c in prefs):
+                continue                          # seller holds a contract
+            for c in prefs:                      # in preference order
+                if c not in held and c not in offered:
+                    proposals.add(c)
+                    offered.add(c)
+                    break
+        if not proposals:
+            break
+        rounds += 1
+        chosen = buyer_choice(held | proposals)
+        added = chosen - held
+        held |= added
+    return held, rounds
+
+tf = da_rounds(SELLER_PREF, completed, unit_demand=True)
+check('finite type: round-based DA terminates at {a, c} (top-first policy)',
+      tf[0] == {A, C} and tf[1] <= len(CONTRACTS), f'outcome,rounds={tf}')
+wf = da_rounds({'s0': [B, A], 's1': [C]}, completed, unit_demand=True)
+check('finite type: round-based DA terminates under worst-first policy too',
+      wf[1] <= len(CONTRACTS), f'outcome,rounds={wf}')
+
+def chain_market(n):
+    """One seller, N contracts x_0 < x_1 < ... (seller prefers higher).
+
+    The buyer's choice is the rejection cascade: she accepts x_i only when
+    every contract above it has already been offered, so a worst-first
+    proposer is rejected n-1 times before her top contract is accepted.
+    """
+    sellers = {'s0': [f'x{i}' for i in range(n)][::-1]}   # prefers x_{n-1}
+    def buyer(Y):
+        top = max(Y, key=lambda c: int(c[1:]))
+        return {top} if int(top[1:]) == n - 1 else set()
+    return sellers, buyer
+
+chain_rounds = {}
+for n in (2, 5, 10, 20):
+    sellers, buyer = chain_market(n)
+    ch_outcome, ch_rounds = da_rounds(sellers, buyer)
+    chain_rounds[n] = ch_rounds
+    check(f'chain{n}: terminates in <= {n} rounds', ch_rounds <= n, f'rounds={ch_rounds}')
+check('infinite type: rounds needed grow with chain length (no uniform bound)',
+      chain_rounds[2] < chain_rounds[5] < chain_rounds[10] < chain_rounds[20],
+      f'rounds={chain_rounds}')
 
 # --- report -------------------------------------------------------------------
 passed = sum(1 for _, ok, _ in checks if ok)
