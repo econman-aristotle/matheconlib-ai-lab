@@ -4,6 +4,8 @@
 
 **Result.** For the same posted menu, pooled quality preserves truthful participation, while full pre-choice disclosure gives the low taste type a deviation worth **2/3** in expected utility conditional on that type. The exact safe posterior interval is **[1/5, 3/5]**. The binary experiment supported on its two endpoints is itself safe and can simulate every other finite safe experiment by state-independent randomization. This keeps fixed the report to be obeyed, not merely the menu. An action recommendation that changes that report is a different intervention. When the seller can choose the signal at zero cost, maximal receipts are **7/3** with higher-payment ties and have the same unattained supremum with lower-payment ties. A strict-response signal earns **9/4**, more than pooling at **2** under either rule. With a seller-paid charge per unit of mean absolute posterior movement, the exact cost threshold at which pooling becomes optimal is **15/8**; neither the fee nor the seller’s objective enters buyer utility.
 
+**Commitment is distinct from cost.** Without an enforceable disclosure rule, a seller who can relabel messages after privately learning quality cannot earn more than **2** in any equilibrium of the costless cheap-talk variant. The same menu and buyer payoffs yield **9/4** under a binding experiment with strict buyer responses, or **21/10** with the specified positive fee at rate 1. With or without seller choice, the ranking of the externally supplied full and pooled experiments is unchanged.
+
 ## Primitives and timing
 
 A single buyer privately observes taste $i\in\{L,H\}$, with each taste equally likely. Quality $\omega\in\{b,g\}$ is independent of taste with common prior $p=P(g)=1/3$. The seller commits first to the menu $O\mapsto(0,0)$, $L\mapsto(1,1)$, $H\mapsto(2,3)$ in (quantity, total price) units. In the fixed-experiment comparison the seller has no further action. The buyer has risk-neutral payoff $u_i(\omega,a)=v_i(\omega)x_a-p_a$, with values $(v_L(b),v_L(g))=(1/2,3)$ and $(v_H(b),v_H(g))=(2,4)$. Opting out pays zero in both states. No resale, renegotiation, or revision of an irrevocable choice is available.
@@ -52,6 +54,19 @@ Write $R_i(q)$ for the payment made by taste $i$ at posterior $q$. At each poste
 
 For **any** common experiment and any buyer-optimal tie selection, $R_L(q)\le5q$ and $R_H(q)\le3$. Indeed the low type cannot pay 1 unless $q\ge1/5$ or 3 unless $q\ge3/5$. Bayes plausibility gives $E[q]=1/3$ for each taste. With equal taste masses the seller therefore receives at most $(5/3+3)/2=7/3$. The endpoint experiment attains it when the low type buys $L$ at $a$ and $H$ at $b$. The very same experiment is safe in the earlier **weak** sense because $L$ is also optimal at $b$; asking the buyer to stay at $L$ there would not realize the revenue maximum. Under lower-payment ties the inequality $R_L(q)<5q$ is strict at every $q>0$. A positive prior forces positive mass at such posteriors, so no experiment attains $7/3$. Shift both endpoints up by $0<\epsilon<1/3-a$ and give the upper label mass $(1/3-a-\epsilon)/(b-a)$. Both responses are strict and the expected receipts are $7/3-5\epsilon/2$. The family approaches the same supremum without relying on ties, and $\epsilon=1/30$ already beats pooling. Thus pooling can preserve truthful participation and still be suboptimal for a seller free to commit to disclosure; full disclosure need not improve receipts. The claim is conditional on the menu, costs and commitment technology, not an optimal-contract claim.
 
+## Remove commitment, not just the subsidy
+
+**What the seller needs to enforce.** In Kamenica and Gentzkow's persuasion model, the sender chooses the signal first and “the realization of the signal is truthfully communicated to Receiver” (§I.C).[15]
+The posted-menu example uses this timing but supplies its own private tastes, utility and prices. The fact that *exogenously imposed* full disclosure does not beat pooling needs no seller choice or commitment at all: it compares two supplied experiments and the buyer's actual responses. The stronger claim that the seller can improve on pooling needs a feasible, credible experiment. It needs neither access to **every** finite experiment nor zero disclosure cost. Providing an enforceable choice between pooling and just the strict-response experiment in the table suffices. That experiment has gross receipts $9/4$ and $D=3/20$, so it beats pooling for $0\le\lambda<5/3$ (including $21/10$ net at $\lambda=1$). The higher $15/8$ cutoff below is for the larger class, not this two-option menu of experiments.
+
+**One change at zero cost.** Instead of an enforceable experiment, let the seller learn true quality privately and then choose any costless, nonverifiable message from a common finite alphabet; the buyer knows this timing. Only the message is observed before purchase: no independent test, evidence, contract, or reputation constrains it. Keep the same prior, taste independence, menu, payoffs, tie conventions and zero production/disclosure costs. The seller does not know taste. After a message $s$, each taste best responds to its Bayesian posterior wherever $s$ occurs with positive probability. A seller deviation changes the message while holding those receiver responses fixed, not while recomputing their beliefs from the deviating strategy.
+
+Try announcing the strict-response experiment from the table. Both labels arise in both quality states. The lower posterior $7/30$ yields payments $(1,3)$ across tastes, and the higher $19/30$ yields $(3,3)$. Conditional on either quality, sending the high label instead of the low raises the seller's expected payment from **2 to 3**. This on-path deviation invalidates the proposed policy as a cheap-talk equilibrium under either tie rule. It does not change the buyer's earlier deviation calculation for an externally supplied experiment.
+
+**Sharp no-commitment bound.** Given the buyer's response at each message, the seller's expected receipt at that message is the same in both true quality states: taste is independent of true quality, the seller sees no taste, payments depend only on the selected menu action, and there is no state-dependent cost. Every on-path message must therefore yield the same maximal payoff; otherwise a state using a lower-paying message can send a higher-paying one. The on-path posteriors still average to $1/3$, so some on-path posterior is at most $1/3$. Its low type pays at most 1 and its high type at most 3, even with arbitrary buyer-optimal mixtures over tied actions. All on-path receipts are thus at most **2**. Pooling attains 2: let every message, including unused labels, carry the prior and trigger the same best responses. This proves the bound for any finite common alphabet, not only the binary example. Informative talk is not ruled out: the interior safe signal (posteriors $1/4$ and $5/12$) is an equilibrium with both labels paying 2. What disappears is the revenue gain, not necessarily the information.
+
+The two models differ in whether the high label can be substituted after quality is learned. A public randomizing device with binding disclosure can supply the needed channel; a verbal announcement by a seller free to change the label cannot. The no-commitment bound is not a claim about verifiable evidence, state-dependent margins, sellers who observe taste, or repeated relationships.
+
 ## When disclosure is costly for the seller
 
 **Specify the cost and who pays it.** The previous gross-receipts calculation allows commitment before quality is known and sets the seller's disclosure cost to zero. Now keep that commitment technology and zero production cost, but bill the seller $\lambda D(K)$ for the chosen experiment $K$, where $\lambda\ge0$, $Q=P(g\mid S)$, and $D(K)=E|Q-p|$. For a binary state this is the expected total-variation distance from the prior, with total variation defined as half the sum of absolute differences. The bill is not charged to the buyer and is not contingent on the buyer's action. The buyer's utilities and tie rules, the state prior, and the posted menu stay fixed; the seller now maximizes $E[R(Q)]-\lambda D(K)$, where $R(q)=(R_L(q)+R_H(q))/2$ is gross payment. An uninformative experiment pays nothing. This particular bill is a sensitivity assumption, not a measured disclosure technology.
@@ -84,12 +99,13 @@ The report uses the common fixed-payoff comparison, not the exact signature of t
 The related persuasion draft #450 already treats the affine-bound method, and the finite decision-order draft #676 proves a generic garbling inequality; neither exact draft head is in the research pin or upstream main.[10][11]
 The related paid-inspection example #677 finds a private decision maker’s reservation fee for a supplied diagnostic test; here the seller chooses the buyer’s information and pays for its posterior movement.[13]
 The stacked expanded-equilibrium example #612 proves an obedience characterization with extra signals, not a seller net-profit frontier.[14]
+The exact open #812 head derives a game-level pointwise interim bridge, not a seller message-commitment condition; it is not a dependency of the calculation.[16]
 Downstream #16 changes prices, resale schedules or the type law in other models. Here none of those primitives changes and the seller chooses only the quality experiment; the revenue bound and tie result follow from those different restrictions.[12]
 The distinct result here is the exact joint IC/IR band for this unchanged menu, its greatest safe experiment via explicit channel reconstruction, and the distinction between an unchanged recommendation and a new obedient prescription. No general BCE characterization or Lean formalization is claimed.
 
 ## Exact reproduction
 
-Run the block as `python check.py` (standard library only). It computes state-payoff expectations, compares local slacks to exhaustive deterministic policy search, independently recovers the channel of each target experiment from its endpoint garbling, and tests the posterior boundaries. It also maximizes actual state-weighted utility before summing payments under both tie rules, checks a family approaching the receipt bound, and changes the action payoff in a negative control. The cost extension enumerates exact posterior-grid vertices, computes disclosure distance from joint masses, and checks an informative three-label signal at the boundary. Grid tests are regressions for the algebra, not its proof.
+Run the block as `python check.py` (standard library only). It computes state-payoff expectations, compares local slacks to exhaustive deterministic policy search, independently recovers the channel of each target experiment from its endpoint garbling, and tests the posterior boundaries. It also maximizes actual state-weighted utility before summing payments under both tie rules, checks a family approaching the receipt bound, and changes the action payoff in a negative control. The cost extension enumerates exact posterior-grid vertices, computes disclosure distance from joint masses, and checks an informative three-label signal at the boundary. The commitment check then solves actual responses under each announced channel and enumerates every pure message deviation as a map from private quality to a label. Grid tests are regressions for the algebra, not its proof.
 
 ```python
 from fractions import Fraction as F
@@ -341,9 +357,59 @@ assert profit(diluted(F(1,2)),True,cut) == 2
 assert profit(diluted(F(1,2)),False,cut) < 2
 assert cost_cases == 28800
 print(f'PASS: {cost_cases} costly-disclosure cases, sharp threshold, and strict-response limits')
+# Cheap talk: infer each message's on-path receipts from actual purchases.
+# For unused labels prescribe prior beliefs, as in the pooling witness.
+def post_message_check(channel, higher_ties):
+    gross, by_type = seller_outcomes(channel, higher_ties)
+    prior_pay = seller_outcomes(POOL, higher_ties)[0]
+    receipts = {
+        msg: (sum(TASTE[i]*MENU[by_type[i][-1][msg][-2]][-1] for i in TASTE)
+              if msg in by_type['L'][-1] else prior_pay)
+        for msg in channel
+    }
+    incumbent = {z: sum(channel[msg][z]*receipts[msg] for msg in channel)
+                 for z in PRIOR}
+    assert gross == sum(PRIOR[z]*incumbent[z] for z in PRIOR)
+    # Exhaust pure deviations as maps from the private quality to a label.
+    best = max(sum(PRIOR[z]*receipts[msg] for z,msg in zip(PRIOR,rule))
+               for rule in product(channel,repeat=len(PRIOR)))
+    gain = {z: max(receipts.values())-incumbent[z] for z in PRIOR}
+    assert best-gross == sum(PRIOR[z]*gain[z] for z in PRIOR)
+    return gross, receipts, gain
+
+for higher_ties in (False, True):
+    strict_channel = shifted(F(1,30))
+    assert all(w > 0 for row in strict_channel.values() for w in row.values())
+    gross, prices_by_label, state_gain = post_message_check(strict_channel, higher_ties)
+    assert tuple(prices_by_label.values()) == (2,3) and gross == F(9,4)
+    assert state_gain == {'b': F(69,80), 'g': F(21,40)}
+    assert profit(strict_channel, higher_ties, F(1)) == F(21,10)
+    assert profit(strict_channel, higher_ties, F(5,3)) == 2
+    for channel in (SAFE, {**POOL, 'unused':dict.fromkeys(PRIOR,F(0))}):
+        r, payments, move = post_message_check(channel, higher_ties)
+        assert r == 2 and set(payments.values()) == {2} and not any(move.values())
+
+max_talk = dict.fromkeys((False, True),F(0))
+talk_cases = 0
+for x,y in product(range(51),repeat=2):
+    channel = {'first': {'b': F(x,50), 'g': F(y,50)},
+               'second': {'b': F(50-x,50), 'g': F(50-y,50)}}
+    for h in max_talk:
+        gross, payments, gain = post_message_check(channel,h)
+        if not any(gain.values()):
+            assert gross <= 2
+            max_talk[h] = max(max_talk[h],gross)
+        if gross > 2:
+            # Both labels are on path here; an unused label cannot explain failure.
+            assert all(sum(row.values()) > 0 for row in channel.values())
+            assert all(move > 0 or channel[max(payments,key=payments.get)][z] == 1
+                       for z,move in gain.items()) and any(gain.values())
+        talk_cases += 1
+assert set(max_talk.values()) == {2} and talk_cases == 5202
+print(f'PASS: {talk_cases} exact binary message/tie cases; sharp no-commitment bound, strict profitable relabeling and informative equilibrium controls')
 ```
 
-**AI-assisted contribution. Verification:** exact rational payoff and garbling reproduction, 2,592 binary signal/tie cases, 66 shifted endpoint/tie cases, the payoff-change control and 28,800 costly-disclosure comparisons; strict citations and lab report layout checked locally. Report only; no Lean or AI-review verdict claimed for this revision.
+**AI-assisted contribution. Verification:** exact rational payoff and garbling reproduction, 2,592 binary signal/tie cases, 66 shifted endpoint/tie cases, the payoff-change control and 28,800 costly-disclosure comparisons and 5,202 binary message/tie cases; strict citations and lab report layout checked locally. Report only; no Lean or AI-review verdict claimed for this revision.
 
 ## Sources
 
@@ -361,3 +427,5 @@ print(f'PASS: {cost_cases} costly-disclosure cases, sharp threshold, and strict-
 [12] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/16 — EconSolve #16: distinct all-purchase and auction revenue comparisons
 [13] https://github.com/matheconlib/matheconlib/blob/7a9b92f095bade73c9a84558c38b33dc7dc98581/MathEconLibExamples/DynamicProgramming/PaidInspection.lean — Upstream #677 exact-head paid inspection: buyer decision at supplied accuracy
 [14] https://github.com/matheconlib/matheconlib/blob/2093e18e0cebeaa987d950c3a12450d3e9fc4bdc/MathEconLib/GameTheory/Strategic/Bayesian/CorrelatedExpansion.lean — Upstream #612 exact-head expanded equilibrium and obedience
+[15] https://web.stanford.edu/~gentzkow/research/BayesianPersuasion.pdf — Kamenica and Gentzkow (2011), Bayesian Persuasion, AER 101(6), §I.C
+[16] https://github.com/matheconlib/matheconlib/blob/3dda0e39f2c6493c5d2e2fd21b57087523416f6e/MathEconLib/Mechanism/Core/BayesianIC.lean — Upstream #812 exact-head proposed guarded game/IC bridge
