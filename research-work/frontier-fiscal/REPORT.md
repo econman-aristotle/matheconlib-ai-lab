@@ -4,11 +4,15 @@
 
 ## Result and model
 
-**Baseline result (nonnegative consumption maintained).** Issue #539 specifies its two-date budget “with nonnegative consumption and unrestricted borrowing/lending at R.”[5]
-In that model, with $c_0,c_1\ge0$ under both tax schedules, equal present-value taxes give the same feasible consumption set and the same set of maximizers for any fixed utility. With a common borrowing floor and the *same nonnegative consumption restriction*, deferral can instead enlarge the set: the checked example holds tax PV at $13/3$ and raises the date-0 cap from $3$ to $5$. The proof below derives these baseline results first.
+**Baseline: consumption is nonnegative at both dates under both tax schedules.** The benchmark in issue #539 explicitly uses a budget “with nonnegative consumption and unrestricted borrowing/lending at R.”[5]
+With the same purchases, incomes and positive interest factor, early taxes $(3,2)$ and deferred taxes $(1,5)$ both have present value $13/3$. The government issues respectively $0$ and $2$ of debt and repays it at date 1. Without a borrowing floor, the two **entire** feasible sets are identical, not just one chosen allocation. With no borrowing in either regime, the date-0 consumption cap rises from $3$ to $5$. Both tests keep $c_0,c_1\ge0$.
 
-**What the assumption does.** The latest recorded AI disposition on the prior head concerns nonnegative consumption.[31]
-Nonnegativity defines the baseline domain; it is not removed from either baseline comparison. In the constrained calculation it also has an economic role: $c_1\ge0$ implies the first-date ceiling $c_0\le W$, which can make a borrowing cap redundant, while $c_0\ge0$ can make the feasible set empty. The appendix-style domain comparisons below are a separate sensitivity analysis. A relaxation of the sign restriction is not the baseline model and is not needed for either required witness.
+| Test | Nonnegative bundle | Asset purchase under early taxes | Asset purchase under deferred taxes |
+|---|---:|---:|---:|
+| Unrestricted equality witness | $(4,11/2)$ | $-1$, settles exactly | $1$, settles exactly |
+| Binding no-borrowing witness | $(5,4)$ | $-2$ required, prohibited | $0$, settles exactly |
+
+**What depends on nonnegativity.** At the same positive interest factor, $c_1\ge0$ clips the first-date ceiling at present-value resources, and $c_0\ge0$ rules out financing plans that can only afford negative first-date consumption. Neither sign restriction is removed in testing neutrality or its failure. Both witnesses even clear the dated budgets with no free disposal: changing only whether resources may be discarded leaves both comparisons intact. The signed bundles below appear only in a separate diagnostic about redundancy of a credit floor. This addresses the sign-domain concern recorded for the previous revision.[34]
 
 This answers the two-period consumption comparison in the published `frontier-fiscal` brief and catalogue; it is an ungraded, report-only task under the research evidence protocol.[1][2][20]
 
@@ -28,6 +32,16 @@ The argument proves both directions: adding discounted inequalities and using th
 For $W<0$ or $K<0$ the set is empty. Otherwise the first-date intercept is $M=\min(W,K)$ and is attained at $(M,0)$; the second-date intercept is $RW$ at $(0,RW)$. Hence, at a common $R$, two **nonempty** feasible sets are equal iff they have the same $W$ and the same $M$: necessity follows from the intercepts and sufficiency from the displayed constraints. Two empty sets are also equal; an empty and a nonempty set are not.
 
 In particular, for debt-financed deferral with the **same** finite floor, $K_D=K_E+h$, so $F_E\subseteq F_D$. When the earlier-tax set is nonempty, this inclusion is strict iff $K_E<W$. Indeed, if $K_E<W$ then $\min(W,K_E+h)>K_E$ and the deferred first-date intercept witnesses strictness. If $K_E\ge W$ then neither floor removes any bundle. If the early set is empty, deferral strictly expands it precisely when the deferred set becomes nonempty. Without a floor both sets coincide. Even a binding floor can preserve equality if it shifts with the tax: $A_D=A_E+h$ leaves $K$ unchanged. Thus a constraint that is exactly binding at a single intercept ($K_E=W$) is not enough to violate neutrality.
+
+### A stricter settlement test: no disposal, still nonnegative consumption
+
+Now require equality in both household flow budgets while leaving taxes, endowments, the rate, each borrowing floor and both nonnegativity restrictions unchanged. The date-0 equation determines $a=m_0-c_0$ uniquely. Substituting into the date-1 equation gives $c_1=R(W-c_0)$. The entire set is therefore the segment
+
+$$\{(x,R(W-x)):0\le x\le \min(W,K)\},$$
+
+with $K=+\infty$ under unrestricted credit and the segment empty when the right endpoint is negative. Equivalently, the feasible asset interval is $[\max(A,-m_1/R),m_0]$, omitting $A$ when unrestricted: the two nonnegative consumption requirements supply **different** bounds on private assets. Under a deferral both nonnegativity bounds shift by $h$; a common fixed credit floor does not move. Hence unrestricted equality, the criterion for a redundant common floor, and strict expansion when $K_E<W$ and the early set is nonempty all survive exact settlement. In the example, the attainable date-1 **minimum along this segment** falls from $7$ to $4$ with no borrowing; the attainable maximum stays $23/2$. These are not lower bounds on date-1 consumption in the free-disposal set.
+
+More generally, if $0\le K_E<W$ and $h>0$, the deferred segment's right endpoint $(M_D,R(W-M_D))$ is a nonnegative separating bundle: $M_D=\min(W,K_E+h)>K_E$, and financing it requires $a_E<A$ at the early taxes. No negative consumption or discarded resources are needed to establish strict inclusion.
 
 ### Sensitivity analysis outside the baseline: the role of each dated minimum
 
@@ -94,9 +108,14 @@ The no-borrowing caps are $3$ and $5$, so the early set is a strict subset, not 
   For the earlier dated-minima revision, the sweep of 49 lab PRs found only this PR's exact artifact path.[19][30]
   On December 17 UTC, the paginated changed-path sweep of all 50 lab PRs (including drafts and closed PRs) again found only this PR's exact artifact path. The acceptance register was empty; the market linked the current revision request to this same PR at `f8395a3230cba810c85bb7b2b83748c8c02aebb0`.[17][19][31]
 
+- **Refresh for this revision (December 18 UTC).** The exact-head path sweep found this PR as the only lab submission touching `research-work/frontier-fiscal/`; the historical acceptance register was empty and the market published the sign-domain revision request for `996d2dbcf2c406f61be9d8e22b30b4346ca32b2b`.[17][19][34]
+  The cited fiscal issues remain open, and the two starting modules are unchanged from the research pin at the refreshed official default-branch snapshot.[4][5][6]
+  The refreshed upstream main retains the #463 Bellman merge, not a fiscal theorem from that PR.[14][35]
+  A recorded-base sweep of 216 upstream open PRs, including 140 drafts, found the same relevant Bellman/example paths at #614, #649 and #768 and no fiscal, Ricardian or tax-smoothing implementation path.[15][28][33]
+
 ## Reproduce the exact checks
 
-Run the block with Python 3 (standard library only). It reconstructs both period budgets from primitives and independently compares the existence of a financing position with the projected feasible set. It checks the non-grid optimum, shifted-floor equality, redundant floors, and empty-set boundary cases. The second grid allows signed bundles and checks the translation of financing intervals. A third test varies each dated minimum separately and checks the predicted maxima and emptiness against a calculation using the least asset position that funds the second-date minimum. The last test enumerates cash-flow polygon vertices across different dated minima and tests set equality by mutual vertex containment. The grids are regression tests; the algebra above is the proof for real consumption.
+Run the block with Python 3 (standard library only). It reconstructs both period budgets from primitives and independently compares the existence of a financing position with the projected feasible set. It checks the non-grid optimum, shifted-floor equality, redundant floors, and empty-set boundary cases. The second grid allows signed bundles and checks the translation of financing intervals. A third test varies each dated minimum separately and checks the predicted maxima and emptiness against a calculation using the least asset position that funds the second-date minimum. The last test enumerates cash-flow polygon vertices across different dated minima and tests set equality by mutual vertex containment. The final test verifies exact settlement both by intersecting the asset constraints and by recovering the unique asset position from the terminal cash flow. Its grid varies the rate, disposable resources, retiming and credit floor, and includes empty sets and off-frontier bundles. The grids are regression tests; the algebra above is the proof for real consumption.
 
 ```python
 from fractions import Fraction as Q
@@ -329,6 +348,69 @@ print("No borrowing: caps 3 and 5; (5, 4) feasible only with deferral.")
 print(f"Exact policy values {u_e} and {u_d}; gain {u_d-u_e}; {checks} financing/projection checks.")
 print(f"Signed domain: {signed_checks} financing/projection checks, translation and boundary witness passed.")
 print(f"Dated consumption minima: {minima_checks} exact cash-flow/endpoint checks passed.")
+
+# No disposal: check both cash-flow equalities without using a projected PV.
+def exact_asset(income, taxes, rate, c, floor):
+    if min(c) < 0:
+        return None
+    a1 = (c[1] + taxes[1] - income[1])/rate
+    if (floor is None or a1 >= floor) and c[0]+a1+taxes[0] == income[0]:
+        return a1
+    return None
+
+
+def settlement_vertices(income, taxes, rate, floor):
+    a_lo = (taxes[1]-income[1])/rate
+    if floor is not None:
+        a_lo = max(a_lo, floor)
+    a_hi = income[0]-taxes[0]
+    if a_lo > a_hi:
+        return ()
+    return tuple((income[0]-taxes[0]-z, income[1]-taxes[1]+rate*z)
+                 for z in (a_hi, a_lo))
+
+
+assert exact_asset(y, early, R, common, None) == -1
+assert exact_asset(y, deferred, R, common, None) == 1
+assert exact_asset(y, early, R, extra, 0) is None
+assert exact_asset(y, deferred, R, extra, 0) == 0
+assert settlement_vertices(y, early, R, 0) == ((0, Q(23, 2)), (3, 7))
+assert settlement_vertices(y, deferred, R, 0) == ((0, Q(23, 2)), (5, 4))
+settlement_checks = 0
+for rate, y0, y1, delay in product(
+    (Q(1, 2), Q(1), R, Q(2)), (Q(1), Q(3), Q(6)),
+    (Q(1), Q(2), Q(9)), (Q(0), Q(1), Q(2)),
+):
+    income = (y0, y1)
+    later = (g[0]-delay, g[1]+rate*delay)
+    assert later[0]+delay == g[0] and later[1]-rate*delay == g[1]
+    wealth = y0-g[0]+(y1-g[1])/rate
+    for floor in (None, Q(-8), -Q(14, 3), Q(0), Q(4)):
+        vertices_e = settlement_vertices(income, g, rate, floor)
+        vertices_d = settlement_vertices(income, later, rate, floor)
+        if floor is None:
+            assert vertices_e == vertices_d
+        for t, actual in ((g, vertices_e), (later, vertices_d)):
+            k = wealth if floor is None else y0-t[0]-floor
+            end = min(wealth, k)
+            expected = () if end < 0 else ((0, rate*wealth), (end, rate*(wealth-end)))
+            assert actual == expected
+            xs = {Q(-1), Q(0), Q(1), Q(3), Q(5), wealth, end, end+Q(1, 2)}
+            for x, slack in product(xs, (-Q(1), Q(0), Q(1))):
+                c = (x, rate*(wealth-x)+slack)
+                hit = exact_asset(income, t, rate, c, floor)
+                assert (hit is not None) == (0 <= x <= end and slack == 0)
+                if hit is not None:
+                    assert c[0]+hit == income[0]-t[0]
+                    assert c[1] == income[1]-t[1]+rate*hit
+                settlement_checks += 1
+        if vertices_e:
+            assert all(exact_asset(income, later, rate, c, floor) is not None for c in vertices_e)
+            strict = floor is not None and delay > 0 and y0-g[0]-floor < wealth
+            assert (exact_asset(income, g, rate, vertices_d[-1], floor) is None) == strict
+        elif vertices_d:
+            assert exact_asset(income, g, rate, vertices_d[-1], floor) is None
+print(f"Exact settlement: {settlement_checks} nonnegative-domain comparisons; same witnesses without disposal.")
 ```
 
 ## Sources
@@ -363,6 +445,8 @@ print(f"Dated consumption minima: {minima_checks} exact cash-flow/endpoint check
 [28] https://github.com/matheconlib/matheconlib/pull/649
 [29] https://github.com/matheconlib/matheconlib/pull/624
 [30] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/c0d509ef8c0475e70200fa3359546f7fe7332c94/data/market.json
-[31] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/cd24bb7f20bb2384a923195b2ca8d4946f3f16b7/data/market.json — Exact-head AI revision request
-[32] https://github.com/matheconlib/matheconlib/tree/c3b87cf7ff3919a24c85d295a5600ebcdd6cae15 — Refreshed upstream main
-[33] https://github.com/matheconlib/matheconlib/pull/768 — Discount interval draft
+[31] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/cd24bb7f20bb2384a923195b2ca8d4946f3f16b7/data/market.json
+[32] https://github.com/matheconlib/matheconlib/tree/c3b87cf7ff3919a24c85d295a5600ebcdd6cae15
+[33] https://github.com/matheconlib/matheconlib/pull/768
+[34] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/59a6e16fe361b2aad7107cf3b4d5bac00159b393/data/market.json
+[35] https://github.com/matheconlib/matheconlib/tree/959822bc15efb0a9d2a135f3977f9c1a1f124108
