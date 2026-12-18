@@ -1,6 +1,28 @@
-# `roadmap-exchange`: Which demand ties can clear a quoted price?
+# `roadmap-exchange`: Clearing demand ties at positive and zero prices
 
-**Result.** In finite pure exchange with linear household preferences and strictly positive quoted prices, a jointly clearing selection of individual demands exists exactly when every group of households can spend its combined endowment income on the goods that are best buys for at least one member of the group. The reusable object is a nonnegative spending matrix confined to those household–good pairs. It needs no new preference, budget, equilibrium, or price-selection API.
+**AI-assisted contribution.** Verification: exact rational fixtures, published source and changed-path inspection, and the local report-only layout check. No Lean result is claimed.
+
+**Result.** At a given nonnegative, nonzero price, a finite linear exchange economy clears exactly when the paid-goods spending cuts pass and the free goods pass a separate physical allocation test. A strictly desired free good makes household demand empty; a free good in positive supply must have a neutral recipient. In a two-household example an exact zero price clears, whereas every strictly positive price for that same good fails along the stated price path. The original positive-price theorem and redistribution experiment remain below.
+
+## Revision: clearing when some prices are zero
+
+The review of `bb8f84b8` flags strictly positive prices as the weakest assumption.[50]
+The pinned `IsWalrasianEquilibrium` explicitly allows zero-priced goods; `budgetSet` is untruncated, and `clearing` is physical equality, not free disposal.[10]
+The result below keeps that predicate. It splits the original spending test into a **paid-goods cut test** and a **separate free-goods allocation test**. Multiplying all quantities by prices would lose the second test.
+
+**Claim.** Keep finite households and goods, nonnegative endowments, and real linear utility coefficients, now allowing zero or negative coefficients. Fix `p ≥ 0`, `p ≠ 0`. Let `P` be the paid goods (`pⱼ > 0`), `Z` the free goods, `Wⱼ` total physical endowment, and `mᵢ = p · eᵢ`. For each household use `ρᵢ = max(0, max_{j ∈ P} aᵢⱼ/pⱼ)` and let `Aᵢ = {j ∈ P : aᵢⱼ = ρᵢ pⱼ}`. A jointly clearing demand selection exists exactly when all three conditions hold:
+
+1. No household has a positive coefficient on any free good (even a zero-supply good).
+2. Each free good with `Wⱼ > 0` has at least one household with `aᵢⱼ = 0`.
+3. For every household subset `S`, `∑_{i ∈ S} mᵢ ≤ ∑_{j ∈ ⋃_{i ∈ S} Aᵢ} pⱼ Wⱼ`.
+
+**Why.** If condition 1 fails, any feasible bundle can be improved by increasing that coordinate at zero cost. Otherwise utility of a feasible bundle is bounded by `ρᵢ mᵢ`: the origin attains this if `ρᵢ = 0`, and a corner spending all income on a highest-ratio paid good attains it if `ρᵢ > 0`. Subtract utility from this bound to get three nonnegative terms: `ρᵢ(mᵢ − p · xᵢ)`, `∑_{j ∈ P}(ρᵢ pⱼ − aᵢⱼ)xᵢⱼ`, and `∑_{j ∈ Z}(−aᵢⱼ)xᵢⱼ`. Equality permits paid purchases only in `Aᵢ` and free quantities only at zero coefficients. Household optimality alone can allow slack when `ρᵢ = 0`. But exact physical clearing implies `∑ᵢ p · xᵢ = ∑ᵢ mᵢ`; because every budget is weakly satisfied, all expenditures must equal income. This yields the paid cut inequalities and requires a neutral recipient for every positive free supply.
+
+Conversely, the finite augmentation argument in the paid-price section applies unchanged to the graph `Aᵢ` with column values `pⱼ Wⱼ` on `P` only. Divide its full spending rows by prices only on `P`; assign each free good's entire supply to any one neutral household, and zero where there is no supply. These free assignments do not consume budget and are separable in linear utility. The constructed bundles exhaust budgets and make all three gap terms zero; every good clears in physical units. The construction works even when an `Aᵢ` is empty, in which case the singleton test forces that household's income to be zero.
+
+**Boundary economy.** At `p=(1,0)`, give two households endowments `(1,1)` each and coefficient rows `(2,0)` and `(1,−1)`. Both must buy one unit of the paid good; only the first can take the free good while remaining optimal. `((1,2),(1,0))` clears. For the same tastes and endowments, every quote `(1−ε, ε)` with `0 < ε < 1` fails: both strictly prefer the first good per dollar, leaving the second unsold and overloading the first. At `p=(1,0)`, changing the first household's free coefficient to `−1` leaves all paid cuts unchanged but makes physical clearing impossible; changing it to `+1` leaves the household without a maximizer, even when free supply is reduced to zero. Changing only its paid coefficient to zero leaves a clearing allocation even though it may individually choose to spend nothing. These are boundary comparisons outside strong monotonicity, not exceptions to the pinned strictly-positive-price existence theorem.[12]
+
+**What to reuse.** Keep the pinned budget and demand membership API; add a local paid spending predicate and a free physical allocation supported on neutral households. The result is a fixed-quote selection test, not price finding, welfare at a supplied equilibrium, or a theorem about nonlinear complementarity. When all prices are positive with a positive coefficient in each household row, the extra free-good conditions disappear and `ρᵢ` agrees with the original ratio formula.
 
 ## Baseline and roadmap audit
 
@@ -18,14 +40,27 @@ The live read was on **2026-12-14 UTC**; `git ls-remote origin refs/heads/main` 
 | `PureExchange.Existence` | `exists_walrasianEquilibrium` assumes `0 < L`, every individual endowment coordinate strictly positive, and `PreferenceRegularity` for each complete preference (both closed contours, convex upper contours, strong monotonicity). The household type is finite and may be empty. It drops the slack temporary caps and returns normalized strictly positive prices, full-budget demand, budget exhaustion and exact clearing. It does not certify a price supplied by the user.[10][12] |
 | `Examples.Linear` and `Examples.ZeroIncome` | `Linear.exists_equilibrium` applies the named theorem; `distinct_tied_demand` proves both `(2,0)` and `(0,2)` demanded at `(1/2,1/2)` by the sum preference with endowment `(1,1)`. `ZeroIncome.cappedDemand_graph_not_isClosed` uses endowment `(1,0)` and cap `(2,2)` as `(ε,1−ε)` approaches `(0,1)`; the limiting income is zero and `(2,0)` strictly beats the formerly optimal endowment. This is not a failure of existence with strictly positive individual endowments.[14][15] |
 
-### What is merged, in review, or still a design
+### Current overlap (December 18 UTC)
+
+The upstream tip `57fc65def5762a78b5ffb27eb81093167740a659` is a descendant of the research pin. Its tracked pure-exchange library, examples and tests, and its Choice, Preferences, RevealedPreference and Welfare library paths still match the pin.[51]
+The pinned *equilibrium* predicate and *existence* theorem have not changed. The roadmap discussions have: the following open drafts concern the same infrastructure but do not implement joint fixed-quote clearing.[10][12][18]
+
+- #697 at `c3415c9b` implements individual tied homothetic demand, including the half-price linear example and the shared nonnegative budget; #698 at `c01e0ea2` relates exchange budget geometry to that shared API.[20][56][57]
+- #699 at `a1512dd4` implements individual fixed-target duality on #697; neither an individual demand face nor its corresponding cost-minimizing face supplies a jointly clearing allocation.[21][58]
+- #694 and #696 share expenditure lemmas and refactor the exchange existence and welfare clients; #481 remains a welfare result taking equilibrium as an input, not a diagnostic for finding clearing demands.[59][60][26]
+- #778 and #779 are weighted-welfare and revealed-preference clients. They do not allocate zero-price goods or test the paid-goods cuts.[61][62]
+
+The lab sweep covered every PR, including drafts and closed proposals; only the original #32 touches the exact report path. The acceptance register is empty and the revision request is on #32's previous head.[52][53][50]
+The existing verification note on #32 covers the *old* fixture; it is not evidence about this revision.[52]
+
+### Original December 14 audit: what was merged or in review
 
 - **#234 remains open.** Its GE row still says “Placeholder”; the 17 November comments scoped a first finite pure-exchange application, then linked #331. The initial comment describes nonempty households; the merged statement also covers the empty case. The later timeline links to the DiD and mixed-logit work do not supersede the GE row.[17][24][12]
 - **#455 remains open.** The #452 review led to a separate request for *all* support-and-contact bundles scaled into demand, an attained unit-cost statement, and a shared `nonnegativeBudget p m` leaving the observed and endowment APIs as specializations. The comments agree on placement and separate import pins; neither the tied-support result nor the budget refactor is in #452’s changed files, or in the audited pin/tip.[20][27][37]
 - **#462 remains open.** The issue reports an abstract Lean check of the fixed-utility Hicksian–Marshallian set equality under attained minimum cost and exclusion of higher utility at that income. Its comment treats the nonhomothetic client as optional. This is design/prototype evidence, not a corresponding open PR or merged declaration found in the path audit; the discussion’s local results do not change that.[21][39][44]
 - **#559 remains open and non-blocking.** It owns shared strict/weak expenditure bounds and budget exhaustion under relative local nonsatiation, with #481, existing exchange existence and #315 as callers. It explicitly leaves the shared budget representation to #455. The #322, #441 and #455 threads confirm that split.[22][18][19]
 
-The named heads below are the **live** heads, not IDs inferred from the dated catalogue. I read paginated issue comments and timelines (including cross-references), checked the linked PR threads, and swept complete changed-file lists for all 100 open upstream PRs, plus closed/referenced candidates. I compared returned file counts to `changed_files` and tested Git ancestry at both revisions. The open heads and any synthetic test-merge SHAs in the rows below are in **neither** ancestry.[5][44][16]
+The heads below are the **December 14** heads, not IDs inferred from the dated catalogue. I read paginated issue comments and timelines (including cross-references), checked the linked PR threads, and swept complete changed-file lists for all 100 open upstream PRs, plus closed/referenced candidates. I compared returned file counts to `changed_files` and tested Git ancestry at both revisions. The open heads and any synthetic test-merge SHAs in the rows below are in **neither** ancestry.[5][44][16]
 
 | PR and observed state | Actual changed paths and scope; ancestry |
 |---|---|
@@ -41,7 +76,7 @@ For calibration, I checked the upstream Actions runs against their exact PR `hea
 **Smallest distinct question left:** at a *specified* positive price and with household rankings already known, can all the household demand faces be chosen from simultaneously so every market clears? A per-household support or duality theorem is not enough to answer this, and an existence theorem at some price does not answer it either. The closest additional designs are scalar price bracketing with a continuous excess function (#498), intertemporal gains from trade (#508), and selection-dependent or endowment-income surplus (#531/#532); they do not ask for a fixed-quote certificate of simultaneous ties.[23][46]
 The surplus proposals concern price paths and welfare measures, not joint selection at one quote.[42][43]
 
-### Downstream overlap check
+### Original December 14 downstream check
 
 The lab's observed `main` is `915d5e4aa146a7f4f2df6dffa237b2609a5bd2fe`; its tree has no tracked `research-work/` entries.[49]
 In the public queue, the all-states issues endpoint returned 22 items (2 issues and 20 PRs). I searched the task ID and inspected all 20 PR file lists (41 path records). None touched `research-work/roadmap-exchange/` or `research-work/validation-pure-exchange/`; no issue or PR title/body matched the task or the nearby exchange tasks checked. The `lab-ledger` index at `4c1d966845516f95786062412f72c6d1daa22f28` had empty `research.accepted` and `research.activity` at `2026-12-14T18:07:14.815Z`; the live acceptance register was `[]`.[31][32][33]
@@ -70,7 +105,7 @@ The statement generalizes the equal-price two-household linear example to hetero
 
 **Use of the source, versus numerical analogy.** A future Lean leaf needs only the existing `Bundle`/`dot` plus `CompletePreference.ofUtility`, `mem_demand` and `isWalrasianEquilibrium_iff` from the `PureExchange.Basic` import chain. `Choice.maximizers` is the actual shared set-valued choice API.[37][35][10]
 `RevealedPreference.budgetSet D t` is an ambient set at *observed spending*; it is not a generic income parameter or the exchange orthant budget. The report needs neither that observed API nor any of the proposed #455/#462 APIs.[36][20][21]
-The Python below checks the underlying rational inequalities and exact resource equations; it imports no Lean, calls none of those declarations, and does not rerun the Kakutani proof. The hand proof above covers real bundles and prices under its assumptions. The strictly positive price condition is essential to this bridge: at a zero price the ratios and inverse need not exist, even though the upstream equilibrium predicate permits zero prices. The pointwise exhaustion argument uses `ρᵢ > 0`; with constant utility, for example, consumers may optimize at slack budgets.
+The Python fixtures check rational inequalities and exact resource equations. They call none of the Lean declarations; the hand arguments cover real bundles and prices under their stated assumptions. The positive-price bridge divides by every price, which is why the boundary result treats free coordinates separately.
 
 ## Exact fixture: clearing and redistribution
 
@@ -82,7 +117,7 @@ Use three goods `A,B,C` and households `0,1,2` with coefficient rows `(2,2,1)`, 
 | **Audit a redistribution at the same quote** | Incomes become `(10/3,10/3,7/3)`, but capacities and supports are unchanged. All singleton tests pass; the one failing group is `{0,1}`, which can buy only `A,B` and must spend `20/3 > 6`, a deficit of `2/3` in value. Individually optimal choices `((5,5,0),(5,5,0),(0,0,7))` have physical excess `(1,1,−2)` despite zero *value* excess. The failed cut rules out every selection, not just this one. |
 | **Check one repaired quote** | For `p′=(t,t,r)`, equate group `{0,1}`'s income `12t+8r` to the value `18t` of goods `A,B`; with `2t+r=1` this gives `(4/11,4/11,3/11)`. Incomes and capacities both equal `(36/11,36/11,27/11)`. Households 0 and 1 still tie across `A,B`, and household 2 now strictly favors `C` per dollar. The baseline clearing choice is again budget-optimal and clears all three markets. This checks one quote, not uniqueness or a general price-finding rule. |
 
-To reproduce, copy the single Python block to a temporary file and run `python -I -B fixture.py` with Python 3. It uses only the standard library. It tests all eight household subsets at each quote/selection, verifies expenditure, the global linear-optimum certificate and physical clearing (or its failure), and does not search a consumption grid.
+To reproduce the positive-price comparison, copy the first Python block to a temporary file and run `python -I -B fixture.py` with Python 3. It uses only the standard library. It tests all eight household subsets at each quote/selection, verifies expenditure, the global linear-optimum certificate and physical clearing (or its failure), and does not search a consumption grid.
 
 ```python
 from fractions import Fraction as F
@@ -168,11 +203,118 @@ for label, result in (("baseline", base), ("alternate ties", alternative),
 print("PASS: each listed bundle maximizes on its full budget; checked clearing and all cuts")
 ```
 
+## Reproduce the boundary tests
+
+Run the second Python block separately with `python -I -B fixture.py`. It checks the examples and cross-checks the diagnostic on 139,968 finite integer economies. The independent check enumerates allocations respecting both resource and budget equations and compares utility against the best origin/single-good corner over the **full real budget**, or identifies an improving free ray. It does not compute the support graph. The fixture is a regression, not the proof of the real-valued criterion.
+
+```python
+from fractions import Fraction as F
+from itertools import product
+
+
+def dot(a, x):
+    return sum(u*v for u, v in zip(a, x))
+
+
+def diagnose(p, e, a):
+    paid = tuple(j for j, q in enumerate(p) if q > 0)
+    free = tuple(j for j, q in enumerate(p) if q == 0)
+    W = tuple(map(sum, zip(*e)))
+    if any(row[j] > 0 for j in free for row in a):
+        return 'unbounded'
+    if any(W[j] and all(row[j] < 0 for row in a) for j in free):
+        return 'free supply'
+    m = tuple(dot(p, row) for row in e)
+    edges = []
+    for row in a:
+        rho = max(0, *(F(row[j])/p[j] for j in paid))
+        edges.append({j for j in paid if row[j] == rho*p[j]})
+    for mask in product((False, True), repeat=len(e)):
+        linked = set().union(*(s for s, take in zip(edges, mask) if take))
+        if sum(v for v, take in zip(m, mask) if take) > sum(p[j]*W[j] for j in linked):
+            return 'paid cut'
+    return 'clears'
+
+
+def value(p, income, coeff):
+    # Over the full real budget the origin and single-good corner bundles
+    # are sufficient when no free direction improves utility.
+    if any(q == 0 and d > 0 for q, d in zip(p, coeff)):
+        return None  # unbounded
+    candidates = [(F(0),)*len(p)]
+    for j, q in enumerate(p):
+        if q > 0:
+            candidates.append(tuple(F(income)/q if k == j else 0 for k in range(len(p))))
+    return max(dot(coeff, x) for x in candidates)
+
+
+def optimal(p, e, a, x):
+    m = dot(p, e)
+    return min(x) >= 0 and dot(p, x) <= m and dot(a, x) == value(p, m, a)
+
+
+p = (1, 0)
+e = ((1, 1), (1, 1))
+x = ((1, 2), (1, 0))
+a = ((2, 0), (1, -1))
+assert tuple(map(sum, zip(*e))) == tuple(map(sum, zip(*x)))
+assert all(optimal(p, ei, ai, xi) for ei, ai, xi in zip(e, a, x))
+assert diagnose(p, e, a) == 'clears'
+assert diagnose(p, e, ((2, -1), (1, -1))) == 'free supply'
+assert diagnose(p, ((1, 0), (1, 0)), ((2, 1), (1, -1))) == 'unbounded'
+assert diagnose(p, e, ((-2, 0), (1, -1))) == 'paid cut'
+assert diagnose(p, e, ((0, 0), (1, -1))) == 'clears'
+assert optimal(p, e[0], (0, 0), (0, 0)) and dot(p, e[0]) > 0
+for n in range(2, 18):
+    near = (1-F(1,n), F(1,n))
+    assert diagnose(near, e, a) == 'paid cut'
+    assert all(value(near, dot(near, ei), ai) > ai[1]*dot(near, ei)/near[1]
+               for ei, ai in zip(e, a))
+
+# An unequal quote with two paid goods and a free good. Two households
+# tie at ratios 2/1 == 6/3, while the free good needs a neutral recipient.
+pq = (F(1,4), F(3,4), F(0))
+eq = ((0, 1, 2), (3, 0, 1))
+aq = ((2, 6, 0), (2, 6, -1))
+xq = ((3, 0, 3), (0, 1, 0))
+assert diagnose(pq, eq, aq) == 'clears'
+assert tuple(map(sum, zip(*eq))) == tuple(map(sum, zip(*xq)))
+assert all(optimal(pq, ei, ai, xi) for ei, ai, xi in zip(eq, aq, xq))
+
+# Independent allocation enumeration. The diagnostic uses no allocations;
+# the comparison uses no demand supports, ratios, or subset inequalities.
+counts = {}
+for quote in ((1, 0, 0), (1, 1, 0), (1, 1, 1)):
+    for endow in product(tuple(product(range(2), repeat=3)), repeat=2):
+        W = tuple(map(sum, zip(*endow)))
+        m0, m1 = (dot(quote, ei) for ei in endow)
+        candidates = []
+        for x0 in product(*(range(w+1) for w in W)):
+            x1 = tuple(w-y for w, y in zip(W, x0))
+            if dot(quote, x0) <= m0 and dot(quote, x1) <= m1:
+                candidates.append((x0, x1))
+        rows = tuple(product((-1, 0, 1), repeat=3))
+        v0 = {r: value(quote, m0, r) for r in rows}
+        v1 = {r: value(quote, m1, r) for r in rows}
+        for a0, a1 in product(rows, repeat=2):
+            label = diagnose(quote, endow, (a0, a1))
+            search = (
+                v0[a0] is not None and v1[a1] is not None and
+                any(dot(a0, y0) == v0[a0] and dot(a1, y1) == v1[a1]
+                    for y0, y1 in candidates)
+            )
+            assert (label == 'clears') == search, (quote, endow, a0, a1)
+            counts[label] = counts.get(label, 0)+1
+assert len(counts) == 4
+print('Zero-price clearing:', x, '; no clearing at the sampled strictly positive quotes.')
+print('PASS:', sum(counts.values()), 'allocation/cut comparisons;', counts)
+```
+
 ## Reproduction of the audit and verification limits
 
 - **Source/coordination:** To reproduce the pin/tip checks in a read-only upstream clone containing both commits, run `git rev-list <pin>` and `git rev-list <tip>` and check membership of the heads/merge commits listed above. Compare the source with `git diff --name-status <pin> <tip> -- MathEconLib/GeneralEquilibrium MathEconLibExamples/GeneralEquilibrium MathEconLibTest/GeneralEquilibrium MathEconLib/Choice MathEconLib/Preferences MathEconLib/RevealedPreference MathEconLib/Welfare`. For changing state, use `gh api --method GET` on `repos/<owner>/<repo>/issues/<n>/{comments,timeline}` and `repos/<owner>/<repo>/pulls/<n>/files` with `?per_page=100 --paginate --slurp`, and reconcile the flattened file count with `pulls/<n>.changed_files`.[16][44]
 - **Local checks performed:** I executed the unique Python block extracted from this report with CPython 3.14.9. All four cases passed and the only positive deficit was `{0,1}: 2/3` at the unchanged quote after redistribution. For the sole relative path `research-work/roadmap-exchange/REPORT.md` with status `added`, I called the lab script's pure `check(files, ids)`, passing the ungraded task IDs from `web/formal-tasks.json`. It returned `('roadmap-exchange', False)` and rejected an added sibling fixture file.[7][4]
-- **AI-assisted contribution.** Verification consists of source and GitHub metadata inspection, a hand argument, exact Python arithmetic, and the local report-only layout check. No new Lean statement, compilation, axiom audit, official lab checker run, external write, or maintainer acceptance is claimed. A report requires substantive review under the lab protocol.[3]
+- **Scope of verification:** Both exact fixtures and the report-layout check ran on the staged bytes. No Lean compilation, axiom audit or substantive acceptance is claimed. The lab reviews the exact report revision separately.[54]
 
 ## Sources
 
@@ -225,3 +367,15 @@ print("PASS: each listed bundle maximizes on its full budget; checked clearing a
 [47] https://personal.lse.ac.uk/veghl/papers/garg-vegh-ad.pdf — Jugal Garg and László A. Végh, A Strongly Polynomial Algorithm for Linear Exchange Markets (2019), §2
 [48] https://github.com/matheconlib/matheconlib/actions/runs/46334310522 — PR #331 CI at head 24806dc
 [49] https://github.com/econman-aristotle/matheconlib-ai-lab/tree/915d5e4aa146a7f4f2df6dffa237b2609a5bd2fe — EconSolve lab main tree, sampled 14 December
+[50] https://raw.githubusercontent.com/econman-aristotle/matheconlib-ai-lab/74f194650343763ee0ff56383c4cb549d2debab0/data/market.json — Exact-head revision request
+[51] https://github.com/matheconlib/matheconlib/compare/c38cf7b41f22dac9a71272b2671ffc1fe923d284...57fc65def5762a78b5ffb27eb81093167740a659 — Research pin versus current upstream main
+[52] https://github.com/econman-aristotle/matheconlib-ai-lab/pull/32 — Existing lab solution and verification thread
+[53] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/catalog/formal-acceptances.json — Current lab research acceptance register
+[54] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/af2f796ff0ba73793333ebf3413a71ddf1e180a8/docs/scoring.md — Current review and credit protocol
+[56] https://github.com/matheconlib/matheconlib/pull/697/files
+[57] https://github.com/matheconlib/matheconlib/pull/698/files
+[58] https://github.com/matheconlib/matheconlib/pull/699/files
+[59] https://github.com/matheconlib/matheconlib/pull/694/files
+[60] https://github.com/matheconlib/matheconlib/pull/696/files
+[61] https://github.com/matheconlib/matheconlib/pull/778/files
+[62] https://github.com/matheconlib/matheconlib/pull/779/files
