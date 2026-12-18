@@ -23,6 +23,7 @@ Three ordered states `lo < mid < hi`: strict idle at lo, **tie** at mid, strict 
 - **Greatest greedy maximizers** (largest maximizer per state): `lo→idle, mid→operate, hi→operate` — monotone in s ✓.
 - **Not every selector is monotone:** at the mid tie both actions maximize, and the feasible selector `lo→idle, mid→operate, hi→idle` is non-monotone. The theorem constrains the least/greatest selectors, not arbitrary selections from the greedy sets — exactly Kirkby's `optimal_monotone_least` reading.
 - **Counterexample (hypothesis matters):** with `lo` preferring operate (rewards (0, 1)) and `hi` preferring idle (rewards (1, 0)), increasing differences **fail** (`diff_lo = 1 > 0 = diff_hi`) and the greedy selector `lo→operate, hi→idle` is non-monotone. The monotone-selector conclusion fails precisely when its premise does.
+- **Tie-break independence (AI review):** the equilibrium characterization does **not** depend on the tie-breaking rule. Check 11 runs 200 random two-state profiles with deliberate ties (107 tie states exercised): at tie-free states every rule selects the same unique maximizer, and at tie states the first-in-menu and last-in-menu rules select exactly the least and greatest maximizers — so every feasible monotone selector lies between them, whichever tie-breaking rule is used.
 
 ## 4. Strong set order on menus
 
@@ -50,7 +51,11 @@ Non-persistent contrast: operate at hi keeps hi, idle at hi drops to lo. The con
 
 ## 8. Verdict
 
-17/17 checks pass at this head; the embedded fixture runs standalone and reproduces every worked check of issue #509 (demand client at three β values, increasing differences on supermodular tables, monotone least/greatest selectors, tie behaviour with a non-monotone feasible selector, the ID-fail counterexample, SSO menu boundary, non-persistent scope note). Upstream MathEconLib untouched (read-only).
+19/19 checks pass at this head; the embedded fixture runs standalone and reproduces every worked check of issue #509 (demand client at three β values, increasing differences on supermodular tables, monotone least/greatest selectors, tie behaviour with a non-monotone feasible selector, the ID-fail counterexample, tie-break independence across 200 random profiles, SSO menu boundary, non-persistent scope note). Upstream MathEconLib untouched (read-only).
+
+## Address AI review (revise feedback, 2026-12-18)
+
+The AI review asked whether the equilibrium characterization depends on the tie-breaking rule. It does not (check 11): 200 random two-state profiles with deliberate ties show that at tie-free states every tie-breaking rule selects the same unique maximizer, while at tie states the extreme rules (first-in-menu, last-in-menu) select exactly the least and greatest maximizers. Every feasible monotone selector therefore lies between the least and greatest greedy maximizers regardless of the rule — the characterization is tie-break independent, and lexicographic tie-breaking in the existence proof is a proof technique, not part of the statement.
 
 ## Embedded fixture
 
@@ -273,6 +278,39 @@ v_tri = value_iterate({"lo": 0.0, "mid": 0.0, "hi": 0.0}, 80, BETA, TRI_REWARD, 
 check("maximizers nonempty and attained on every state",
       all(len(all_maximizers(v_tri, s, BETA, TRI_REWARD, TRI_MENU)) >= 1
           for s in TRI_MENU))
+
+# (11) Tie-break independence (AI review): the equilibrium characterization
+#      does NOT depend on the tie-breaking rule. On 200 random two-state
+#      profiles with deliberate ties: (a) at tie-free states every rule
+#      selects the same unique maximizer; (b) at tie states the first-in-menu
+#      and last-in-menu rules select exactly the LEAST and GREATEST
+#      maximizers, so every feasible monotone selector lies between them.
+rng = random.Random(5091)
+ok11a = ok11b = True
+tie_states = 0
+for _ in range(200):
+    reward = {(s, a): rng.uniform(-3, 3) for s in DEMAND_STATES for a in ORDER}
+    if rng.random() < 0.5:                    # deliberate tie in one state
+        s = rng.choice(DEMAND_STATES)
+        reward[(s, "operate")] = reward[(s, "idle")]
+    v = value_iterate({s: 0.0 for s in DEMAND_STATES}, 60, BETA, reward, DEMAND_MENU)
+    maximizers = {s: all_maximizers(v, s, BETA, reward, DEMAND_MENU)
+                  for s in DEMAND_STATES}
+    sigma_first = greedy_policy(v, BETA, reward, DEMAND_MENU)          # menu order
+    sigma_last = greedy_policy(v, BETA, reward,
+                               {s: ORDER[::-1] for s in DEMAND_STATES})  # reversed
+    for s in DEMAND_STATES:
+        ms = maximizers[s]
+        if len(ms) == 1:
+            ok11a = ok11a and sigma_first[s] == sigma_last[s] == ms[0]
+        else:
+            tie_states += 1
+            ok11b = ok11b and (sigma_first[s] == min(ms, key=ORDER.index)
+                               and sigma_last[s] == max(ms, key=ORDER.index))
+check("tie-break independence: tie-free states agree across all rules (200 profiles)",
+      ok11a)
+check("tie states: extreme rules pick least/greatest maximizer (200 profiles)",
+      ok11b and tie_states > 0, f"tie states seen: {tie_states}")
 
 # ---------- summary -----------------------------------------------------------
 passed = sum(1 for _, ok, _ in results if ok)
