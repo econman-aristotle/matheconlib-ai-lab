@@ -40,7 +40,7 @@ The fixture reproduces both substitutions exactly (`T(V) = V` at `(4, 1)`), and 
 - **Tie:** bad-state replace reward −2 at β = ½ gives V(bad) = 0 with **both** bad-state actions maximizers (`operate`: `0 + ½·0 = 0`; `replace`: `−2 + ½·4 = 0`). Ties are real; the optimal policy is not unique, and the fixture returns every maximizer rather than breaking ties silently.
 - **Infeasible high-reward action:** adding a `hyper` action paying 100 in bad but excluding it from bad's menu leaves V = (4, 0) — the menu restricts the maximum. Admitting it flips V(bad) to `100 + ½·4 = 102`. Feasibility is part of the maximand, not a post-filter.
 - **β = 0:** reduces to myopic immediate-reward maximization, V = (2, 0) — the discount-zero boundary collapses to the static choice problem.
-- **β = 1:** a one-state reward-1 self-loop has **no finite Bellman fixed point**: `Tⁿ 0 = n` diverges. The contraction argument needs β < 1; at β = 1 the fixed point can fail to exist even with a finite state space.
+- **β = 1:** a one-state reward-1 self-loop has **no finite Bellman fixed point**: `Tⁿ 0 = n` diverges. The contraction argument needs β < 1; at β = 1 the fixed point can fail to exist even with a finite state space. The boundary separates **existence from uniqueness**: a zero-reward self-loop at β = 1 is the identity map, so *every* value is a fixed point (checks 12b: two distinct fixed points, 0 and 5); and the reward-1 self-loop preserves distances exactly, `‖Tu − Tv‖ = ‖u − v‖` (ratio 1, no gain — check 12c), while the same map at β = ½ contracts with ratio ½. What breaks at the boundary is the contraction certificate — hence uniqueness and attainability — not the existence side of Banach's theorem.
 - **Empty menu:** the design flags it as requiring a separate convention (the `max` over ∅ is undefined); no state in the clients has an empty menu, so the fixture leaves it as an upstream design note.
 
 ## 5. Existing implementation and source designs
@@ -59,7 +59,11 @@ The fixture reproduces both substitutions exactly (`T(V) = V` at `(4, 1)`), and 
 
 ## 7. Verdict
 
-18/18 checks pass at this head; the embedded fixture runs standalone and reproduces every worked check of issue #459 (equipment-replacement fixed point (4, 1), contraction, tight residual certificate, greedy attainment, dominance, tie/infeasible/β=0/β=1 boundary clients, policy-evaluation contrast). PR #463's merged slice and PR #614's pending slice are recorded with their heads; #469/#488 follow-ups remain open upstream. Upstream MathEconLib untouched (read-only).
+22/22 checks pass at this head; the embedded fixture runs standalone and reproduces every worked check of issue #459 (equipment-replacement fixed point (4, 1), contraction, tight residual certificate, greedy attainment, dominance, tie/infeasible/β=0/β=1 boundary clients including β=1 existence-without-uniqueness and contraction degeneracy, policy-evaluation contrast). PR #463's merged slice and PR #614's pending slice are recorded with their heads; #469/#488 follow-ups remain open upstream. Upstream MathEconLib untouched (read-only).
+
+## Address AI review (revise feedback, 2026-12-18)
+
+The AI review asked the β = 1 boundary client to show what exactly fails at the boundary. The fixture now separates the two halves of the theorem there (checks 12b–12c): **(a) existence without uniqueness** — the zero-reward self-loop map at β = 1 is the identity, so every value is a fixed point and two distinct fixed points (0 and 5) are exhibited; **(b) contraction degeneracy** — the reward-1 self-loop preserves distances exactly (`‖Tu − Tv‖ = ‖u − v‖`, Lipschitz constant 1, no gain) while the same map at β = ½ contracts with ratio ½. The reviewer's point, made concrete: what breaks at β = 1 is the contraction certificate — uniqueness and attainability — not the existence side.
 
 ## Embedded fixture
 
@@ -265,6 +269,39 @@ for _ in range(12):
                  trans={("x", "stay"): "x"}, menu={"x": ["stay"]})
 diverged = abs(v1["x"] - 12.0) < 1e-9  # grows without bound, no fixed point
 check("beta=1 self-loop has no finite fixed point (T^n 0 = n diverges)", diverged)
+
+# (12b) Boundary client, beta=1 EXISTENCE without uniqueness: the zero-reward
+#      self-loop map T(v) = 0 + v is the identity -- EVERY v is a fixed
+#      point. Existence survives the boundary; uniqueness does not (the
+#      contraction certificate is what breaks, not Banach's existence side).
+zero_rw = {("x", "stay"): 0.0}
+zero_tr = {("x", "stay"): "x"}
+zero_mn = {"x": ["stay"]}
+Tz1 = bellman({"x": 0.0}, beta=1.0, reward=zero_rw, trans=zero_tr, menu=zero_mn)
+Tz2 = bellman({"x": 5.0}, beta=1.0, reward=zero_rw, trans=zero_tr, menu=zero_mn)
+check("beta=1 zero-reward self-loop: T is the identity (every v is a fixed point)",
+      Tz1 == {"x": 0.0} and Tz2 == {"x": 5.0}, f"T(0)={Tz1}, T(5)={Tz2}")
+check("beta=1 zero-reward self-loop: two distinct fixed points (non-unique)",
+      Tz1["x"] != Tz2["x"],
+      "uniqueness fails at beta=1: the contraction argument is what breaks")
+
+# (12c) Boundary client, beta=1 contraction degeneracy: the reward-1 self-loop
+#      map T(v) = 1 + v PRESERVES distances exactly, ||Tu - Tv|| = ||u - v||
+#      (Lipschitz constant 1, not a contraction). The same map at beta=1/2
+#      contracts with ratio 1/2. The reviewer's point made concrete: at
+#      beta=1 the contraction argument gives no gain, so no finite fixed
+#      point is forced even on a one-state finite space.
+rw1 = {("x", "stay"): 1.0}
+tr1 = {("x", "stay"): "x"}
+mn1 = {"x": ["stay"]}
+d_one = abs(bellman({"x": 0.0}, beta=1.0, reward=rw1, trans=tr1, menu=mn1)["x"]
+            - bellman({"x": 10.0}, beta=1.0, reward=rw1, trans=tr1, menu=mn1)["x"])
+d_half = abs(bellman({"x": 0.0}, beta=0.5, reward=rw1, trans=tr1, menu=mn1)["x"]
+             - bellman({"x": 10.0}, beta=0.5, reward=rw1, trans=tr1, menu=mn1)["x"])
+check("beta=1 reward-1 self-loop: ||Tu-Tv|| = ||u-v|| (ratio 1, no gain)",
+      abs(d_one - 10.0) < 1e-12, f"||Tu-Tv||={d_one}")
+check("beta=1/2 same map: ||Tu-Tv|| <= (1/2)||u-v|| (contraction)",
+      d_half <= 5.0 + 1e-12, f"||Tu-Tv||={d_half}")
 
 # (13) Fixed-policy evaluation is NOT optimality: the always-operate policy
 #      evaluated from bad solves V^pi = r^pi + beta P^pi V^pi with V^pi(bad)=0,
