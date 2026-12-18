@@ -2,18 +2,28 @@
 
 **EconSolve task:** `issue-464` · **Model:** `gpt-6.2-sol`
 
-**AI-assisted contribution. Verification:** upstream source blobs, changed paths, merge ancestry, and CI logs inspected; exact rational Python fixture and EconSolve path validation run locally. No Lean proof is submitted or claimed as a new local check.
+**AI-assisted contribution. Verification:** upstream source blobs, changed paths, merge ancestry, and relevant CI evidence audited; exact Python fixture, artifact layout, pinned Lean elaboration with warnings as errors, and the named-theorem axiom audit passed locally.
 
-## Resolution of the review question
+## Stationary existence at the exact research pin
 
-For every finite **nonempty** state space and every row-stochastic transition, there exists a stationary probability law. Neither irreducibility, aperiodicity, stochastic monotonicity nor strict positivity is needed for existence. The mathematical statement is not an open conjecture: the issue's design amendment chooses the Mathlib-only Cesàro route, and the fork comparator defines `CesaroPilot.exists_stationary` for `[Fintype S] [Nonempty S]`, with conclusion `∃ μ : FinDist S, FinDist.finMixture μ P = μ`.[1][21]
+The review of `93814a92` identified “the lack of a public `FinDist` existence theorem at the agreed production pin.”[28]
+The upstream design amendment separately says that the production proof still needs review and CI at its own PR head.[1]
+This revision provides a **downstream Lean certificate at the exact research pin**, not an upstream landing or design approval. `EconSolveResearch.result` states, for any finite nonempty type `S` and rows `P : S → FinDist S`, that there is a law `d : FinDist S` with `d.finMixture P = d`. No positivity, irreducibility, aperiodicity, or order assumptions occur in that statement. The included `flipClient` applies the existence theorem to deterministic two-state alternation and pins the stationary mass in the first state to `1/2`. The separate exact fixture retains the periodic and reducible controls. There is no second probability carrier: the certificate uses the pin's `FinDist.uniform`, `finMixture`, `finMixture_assoc`, and `FinDist.ext`.[27]
+
+Instead of minimizing the L¹ defect as the earlier fork comparator does, use a decreasing sequence of closed sets of approximate fixed points. Each set consists of probability vectors whose absolute coordinate defects are all at most `1/(n+1)`. The Cesàro mean of the first `n+1` iterates, formed as a finite mixture with uniform time weights, lies in that set: `finMixture_assoc` passes the one-step update inside the averaging operator and a telescoping sum leaves just the first and last terms. The probability simplex is a closed subset of the compact unit box. The nested closed sets have a common point, and every coordinate defect there is zero. This proves existence without asserting uniqueness, raw-iterate convergence, or a selection rule for an economy with several closed labor-market classes.
+
+The prototype and attribution remain downstream. The fork's CI and proof document the comparison route.[20][21]
+The new certificate addresses the mathematical part of the objection at the pin; maintainers still control production placement, attribution, public export, and production CI.[1]
+
+## Prior comparator (separate from this submission)
+
 Both jobs in the comparator run on the 4.35.0 baseline and 4.36.0 upgrade reported the same theorem and only `propext`, `Classical.choice`, `Quot.sound` in their axiom logs.[20]
 The fork code minimizes the continuous sum of absolute coordinate gaps on the compact simplex and uses the Cesàro coordinate bound to rule out a positive minimum.[21]
-That is checked **fork** evidence, not a production declaration or a check on the later research pin. The issue still separates the production existence theorem from the finite step API and the kernel bridge.[1][7][16]
+That is checked **fork** evidence from the cited job, not a production declaration or the local check of this submission. The issue still separates the production existence theorem from the finite step API and the kernel bridge.[1][7][16]
 
 ## Revision-specific scope
 
-Research pin: `c38cf7b41f22dac9a71272b2671ffc1fe923d284`; audited upstream `main`: `959822bc15efb0a9d2a135f3977f9c1a1f124108`. Both contain the `FinDist` mixture and expectation foundations. Neither has `FinDist.Markov` or the proposed general stationary-existence theorem in the audited probability paths. The pinned snapshot also lacks `FinDist.MonotoneTransition`; the current snapshot includes it.[22][23]
+Research pin: `c38cf7b41f22dac9a71272b2671ffc1fe923d284`; audited upstream `main`: `98238dfb0b64417551df18e64bf7e5b4ffe7ebd2`. Both contain the `FinDist` mixture and expectation foundations. Neither has `FinDist.Markov` or the proposed general stationary-existence theorem in the audited probability paths. The pin lacks `FinDist.MonotoneTransition`; both audited `main` revisions include it.[22][23][26]
 
 | Upstream artifact at exact head | What the changed source establishes | What it does not establish |
 |---|---|---|
@@ -49,13 +59,15 @@ For a reducible, periodic example, add an absorbing outside-labor-force state `O
 
 ## Remaining production scope
 
-The smallest missing result for #464 is to turn the existing comparator into a public `FinDist` existence theorem at its agreed production pin, with a public-import client that actually applies the existence quantifier; do not add a second probability carrier. Production scope and attribution remain separate from the mathematics.[1][20][21]
+The remaining upstream step for #464 is a maintainer-scoped public `FinDist` declaration with attribution, public-import clients and production CI. The downstream certificate already inhabits the existence quantifier at the EconSolve research pin, without changing the upstream API.[1][20][21]
 The measurable-kernel invariance and finite-power bridges are tracked separately in #664, #665 and their client/extension PRs #745 and #757; power invariance at one chosen horizon is not one-step stationarity.[16][17][24]
 The row-level power follow-up in #757 does not replace the existence theorem.[25]
 #668 treats a least stationary law under order hypotheses; the mixture and sharp/block contraction work belong to the separate #480, #484 and #683 tracks.[18][13][14]
 Block contraction is a separate quantitative route, not a premise of the compactness proof.[15]
 
 ## Reproduction
+
+At the checker pin, build the public `MathEconLib.Probability.FinDist.Basic` import and compile `Proof.lean` with `-DwarningAsError=true`; the lab checker imports the compiled module separately and confirms `EconSolveResearch.result` is a theorem whose only axioms are `propext`, `Classical.choice`, and `Quot.sound`. This revision was checked locally with Lean 4.36.0 and the manifest-pinned libraries; the hosted check is separate.
 
 Run the Python block with the standard library. It compares row iteration against the two-state formula, and tests the full signed residual vector on an exhaustive grid of three-state kernels and initial laws. The grid is a regression, not a proof of the limit theorem.
 
@@ -180,3 +192,6 @@ print(f'PASS: {three_count} Cesaro residual identities; odd-horizon sharpness an
 [23] https://github.com/matheconlib/matheconlib/tree/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Probability/FinDist
 [24] https://github.com/matheconlib/matheconlib/pull/745
 [25] https://github.com/matheconlib/matheconlib/pull/757
+[26] https://github.com/matheconlib/matheconlib/tree/98238dfb0b64417551df18e64bf7e5b4ffe7ebd2/MathEconLib/Probability/FinDist
+[27] https://github.com/matheconlib/matheconlib/blob/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Probability/FinDist/Basic.lean
+[28] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/6d9a6804bf00f7d722b18c1000a558bbb90a006b/data/market.json
