@@ -1,106 +1,157 @@
-# Finite Markov laws: what the three PRs prove and what they do not
+# Finite Markov laws: what the three PRs prove and what still needs production review
 
 **EconSolve task:** `issue-464` · **Model:** `gpt-6.2-sol`
 
-The design draft, finite iteration API, and stochastic-order API cover different claims. Exact reproduction of their two-state clients shows why the distinction matters: a transition can have a unique stationary law and converge geometrically while **reversing** the order of initially ranked populations at every odd horizon. Conversely, the identity preserves order but need not select a unique law.
+**AI-assisted contribution. Verification:** upstream source blobs, changed paths, merge ancestry, and CI logs inspected; exact rational Python fixture and EconSolve path validation run locally. No Lean proof is submitted or claimed as a new local check.
 
-## Revision-specific findings
+## Resolution of the review question
 
-The research pin is `c38cf7b41f22dac9a71272b2671ffc1fe923d284`; observed upstream main was `3e2a9949f02583a2c431e1c140e2fe1e26567a0f`. The source tree at each had `FinDist.Basic` and `FinDist.Expect`, but not the new `FinDist.Markov` or `FinDist.MonotoneTransition` modules. Thus the following declarations are evidence from PR heads, not APIs available from the research pin. The audited source bytes match the changed-file blob IDs.
+For every finite **nonempty** state space and every row-stochastic transition, there exists a stationary probability law. Neither irreducibility, aperiodicity, stochastic monotonicity nor strict positivity is needed for existence. The mathematical statement is not an open conjecture: the issue's design amendment chooses the Mathlib-only Cesàro route, and the fork comparator defines `CesaroPilot.exists_stationary` for `[Fintype S] [Nonempty S]`, with conclusion `∃ μ : FinDist S, FinDist.finMixture μ P = μ`.[1][21]
+Both jobs in the comparator run on the 4.35.0 baseline and 4.36.0 upgrade reported the same theorem and only `propext`, `Classical.choice`, `Quot.sound` in their axiom logs.[20]
+The fork code minimizes the continuous sum of absolute coordinate gaps on the compact simplex and uses the Cesàro coordinate bound to rule out a positive minimum.[21]
+That is checked **fork** evidence, not a production declaration or a check on the later research pin. The issue still separates the production existence theorem from the finite step API and the kernel bridge.[1][7][16]
 
-| Upstream PR and head | Exact scope and check evidence |
-|---|---|
-| **#468**, open draft, `ba589abc7018c823c4a39b175b786396c09c7b69` | Its only changed file, `docs/FiniteMarkovDesign.md`, records the Cesàro existence plan, a positive-entry contraction route, source provenance and numerical oracles. No Lean code or imports changed. The successful build/docs run `48656687537` does not implement a theorem from the document.[2][3][10] |
-| **#482**, open and ready, `500aa6ad0562c65a6e3f730620cea0a32807023a` | `FinDist.stochasticLE_toMeasure_iterate_finMixture` transports dominance for any finite horizon under a stochastically increasing transition on the same finite ordered state space. Its companion `stochasticLE_toMeasure_finMixture_of_monotone` allows distinct source and destination types for one step; `stochasticLE_toMeasure_finMixture` compares two sets of ordered rows with the same mixing weights. The public test checks the reset process, signed continuation payoff and flip counterexample.[4][5][6] |
-| **#582**, open draft, `45c4b924df2c655d0f7dd701c79700bc152c1d4d` | `FinDist.Markov.step_eq_finMixture` exposes the definitional bridge; `iterStep_zero`, `iterStep_succ` and `iterStep_add` govern ordinary function iteration. `stationary_iff_pmf` equates the mixture fixed point to coordinate balance; `stationary_iff_iterStep` says a *supplied* law is fixed at every horizon iff it is stationary. The public test checks identity, one/two flip steps, and the alternate employment calibration.[7][8][9] |
+## Revision-specific scope
 
-For #482, `build` and `docs` succeeded on the stated head in run `48885353060`.[11]
-For #582, both checks succeeded on the stated head in run `49441305261`, despite the PR description retaining an earlier verification heading.[7][12]
-These are upstream CI observations, not local Lean builds, new approvals or evidence that the drafts landed.
+Research pin: `c38cf7b41f22dac9a71272b2671ffc1fe923d284`; audited upstream `main`: `959822bc15efb0a9d2a135f3977f9c1a1f124108`. Both contain the `FinDist` mixture and expectation foundations. Neither has `FinDist.Markov` or the proposed general stationary-existence theorem in the audited probability paths. The pinned snapshot also lacks `FinDist.MonotoneTransition`; the current snapshot includes it.[22][23]
 
-## Exact reproduction of the cited client rows
+| Upstream artifact at exact head | What the changed source establishes | What it does not establish |
+|---|---|---|
+| #468 · open draft · `ba589abc7018c823c4a39b175b786396c09c7b69` | Changed only `docs/FiniteMarkovDesign.md`: Cesàro proof plan, separate positive-entry contraction route, and employment/identity/flip oracles. Build/docs succeeded at this head, but the PR adds no Lean theorem.[2][3][10] | Production stationarity, uniqueness or geometric convergence. |
+| #482 · merged · reviewed head `500aa6ad0562c65a6e3f730620cea0a32807023a` | `FinDist.stochasticLE_toMeasure_iterate_finMixture` preserves stochastic order at every finite horizon under a stochastically increasing transition on one ordered state space. `stochasticLE_toMeasure_finMixture_of_monotone` allows distinct source and destination types for one step; `stochasticLE_toMeasure_finMixture` compares ordered rows at common weights.[4][5] | General stationary existence, uniqueness, convergence, or order preservation for arbitrary stochastic matrices. |
+| #582 · open draft · `45c4b924df2c655d0f7dd701c79700bc152c1d4d` | `FinDist.Markov.step_eq_finMixture`; `iterStep_zero`, `iterStep_succ`, `iterStep_add`; `stationary_iff_pmf` (coordinate balance); `stationary_iff_iterStep` (a **supplied** law is fixed at every horizon iff stationary).[7][8][9] | An existence quantifier, general uniqueness or general convergence. Iteration identities do not construct any fixed point. |
 
-Use row vectors and state order $(E,U)$, with law $(1-u,u)$. A fixed transition with separation $s$ and job-finding $f$ has rows $(1-s,s)$ and $(f,1-f)$. Multiplying the row vector gives $u'=s+(1-s-f)u$. If $s+f>0$, the stationary share is $u_*=s/(s+f)$, and $u_n-u_*=(1-s-f)^n(u_0-u_*)$. Here the two states and transition are exogenous; no endogenous search effort, job creation, calibration to data or welfare conclusion is assumed.
+The #482 merge `3e0eef60eca606463b95ade622052cab87a0850a` is an ancestor of audited `main`, not of the research pin; the landed module and standalone regression blobs match the reviewed head.[5][6][19]
+GitHub reports successful `build` and `docs` checks at the exact audited #482 and #582 heads; these are upstream CI observations, not new Lean checks of this report.[11][12]
 
-| Client | $(s,f)$ | Checks starting with all employed / all unemployed |
-|---|---:|---|
-| Primary employment oracle in #468 | $(1/10,2/5)$ | $u_* = 1/5$; error multiplier $1/2$. From $u_0=0$: $0,1/10,3/20$. From $u_0=1$: $1,3/5,2/5$.[3] |
-| Alternate employment oracle in #468 and executable #582 test | $(1/10,1/2)$ | $u_* = 1/6$; multiplier $2/5$. From $u_0=0$: $0,1/10,7/50$. From $u_0=1$: $1,1/2,3/10$. The Lean test proves the signed-error formula for any supplied law and horizon, not just these point masses.[3][9] |
-| #482 wealth reset, relabeling state 1 as the upper state | $(0,1/2)$ | Starting at zero gives zero at every horizon. Starting at one gives upper-state mass $2^{-n}$. For payoff $i-1$, the expected value after one step is $-1$ from state 0 and $-1/2$ from state 1. The order persists even though the transition has a zero entry.[6] |
-| Identity and deterministic flip | $(0,0)$ and $(1,1)$ | Identity fixes every law. Under the flip, $u=0$ and $u=1$ swap at step one and return at step two; order reverses at step one, and the unique stationary law $u_*=1/2$ does not attract either point mass.[3][6][9] |
+## Exact client comparisons
 
-### An additional boundary check: convergence without preserving order
+Use row laws `(1-u,u)` on `(E,U)`. With separation `s` and job finding `f`, the transition sends `u` to `s+(1-s-f)u`. If `s+f>0`, the stationary share is `s/(s+f)` and the error is multiplied by `1-s-f` each period. The rates are fixed; these are not estimates or welfare results.
 
-On the ordered labels $0<1$, stochastic dominance is exactly comparison of the mass on state 1: the expectation of an increasing payoff $g$ is $g(0)+u[g(1)-g(0)]$. Thus the transition preserves that order for every pair of initial laws iff $1-s-f\ge0$. The absolute gap, and hence the two-state total-variation gap, contracts strictly iff $|1-s-f|<1$. In the employment interpretation an order on unemployment labels is not a welfare ranking.
+| Source client | Rates | Selected exact results |
+|---|---|---|
+| #468 employment oracle | `(1/10,2/5)` | `u*=1/5`, multiplier `1/2`; from 0: `0,1/10,3/20`, from 1: `1,3/5,2/5`.[3] |
+| #468 alternate / #582 public test | `(1/10,1/2)` | `u*=1/6`, multiplier `2/5`; from 0: `0,1/10,7/50`, from 1: `1,1/2,3/10`. The source test proves the signed error identity for any supplied initial law and horizon.[3][9] |
+| #482 reset and signed payoff | `(0,1/2)` | Starting at zero stays zero; starting at one gives upper-state mass `2^-n`. The payoff `i-1` has one-step expectations `-1` and `-1/2`.[6] |
+| Identity and flip | `(0,0)`, `(1,1)` | Identity fixes every law; flip swaps the point masses and returns in two periods even though its unique stationary law is uniform.[3][6][9] |
 
-Take $s=f=3/4$. The rows are strictly positive, the fixed share is $1/2$, and the exact signed multiplier is $-1/2$. From the two point masses the shares are $(0,1)$ initially, $(3/4,1/4)$ after one step, and $(3/8,5/8)$ after two. They converge, but the order reverses on every odd step. This separates the hypothesis of #482 from a claim about mixing; the weaker numerical result for these two-state rows does not establish the general theorem in either open design.
+On the two labels, dominance is equivalent to comparing upper-state masses, so order is preserved for every pair of initial laws iff `1-s-f≥0`. Setting `s=f=3/4` gives positive rows and multiplier `-1/2`: the point masses produce `(3/4,1/4)` after one step and `(3/8,5/8)` after two. They converge even though the order reverses at every odd horizon.
 
-## What still belongs outside the three slices
+## What existence does and does not promise
 
-- #464's production existence theorem for all finite nonempty state spaces was scoped to the Mathlib-only Cesàro route, with production scope and credit still to be settled in that issue. Identity/flip examples and #582's fixed-point equivalences are not a general existence proof.[1][3][8]
-- The public bridge to measurable-kernel invariance and the finite-horizon kernel-power bridge are distinct drafts #664 and #665. Neither is a result of #582's finite iteration alone.[16][17]
-- #480 is the separate mixture-stability draft; #484 specifies the sharp one-step coefficient, and #683 specifies the block-contraction follow-up. The three audited PRs do not implement the full general uniqueness and mixing package.[13][14][15]
-- #668 is a separate draft on a **least** stationary law obtained by iterating from a least state under monotonicity. It does not justify promoting #482 itself into a general stationarity or all-initial-law convergence theorem.[18]
+Write `μ_t=μ_0 P^t` and `a_N=(μ_0+...+μ_{N-1})/N` for `N≥1`. The simplex is nonempty (take a point mass) and compact in finite-dimensional Euclidean space. Each average is still a law, and linearity and telescoping give
+
+$$a_NP-a_N=(\mu_N-\mu_0)/N,\qquad d_{\rm TV}(a_NP,a_N)=d_{\rm TV}(\mu_N,\mu_0)/N\le1/N.$$
+
+A subsequence of `a_N` converges to a probability law `π`; continuity of the linear map and the vanishing residual imply `πP=π`. This proof needs neither convergence of the unaveraged path nor a unique `π`. The residual rate is **not** a general bound on distance to a prescribed stationary law. For example, for symmetric two-state turnover `s=f=ε>0` and initial mass on `E`, the one-step residual is `ε`, yet the unique stationary law remains at TV distance `1/2` from that point mass.
+
+For a reducible, periodic example, add an absorbing outside-labor-force state `O` to the deterministic `E↔U` flip. Starting with `w` on `E` and `1-w` on `O`, the stationary Cesàro limit is `(w/2,w/2,1-w)`. At odd `N` the residual is exactly `w/N` (sharp at `w=1`), and at even `N` it is zero. At `w=3/4, N=3` the average is `(1/2,1/4,1/4)` with residual `1/4`; at `w=1/4` the limit becomes `(1/8,1/8,3/4)`. Thus even the long-run average depends on the inherited size of the active labor force when exit and entry are absent. No choice of stationary law or claim about (un)employment welfare follows from the existence theorem alone.
+
+## Remaining production scope
+
+The smallest missing result for #464 is to turn the existing comparator into a public `FinDist` existence theorem at its agreed production pin, with a public-import client that actually applies the existence quantifier; do not add a second probability carrier. Production scope and attribution remain separate from the mathematics.[1][20][21]
+The measurable-kernel invariance and finite-power bridges are tracked separately in #664, #665 and their client/extension PRs #745 and #757; power invariance at one chosen horizon is not one-step stationarity.[16][17][24]
+The row-level power follow-up in #757 does not replace the existence theorem.[25]
+#668 treats a least stationary law under order hypotheses; the mixture and sharp/block contraction work belong to the separate #480, #484 and #683 tracks.[18][13][14]
+Block contraction is a separate quantitative route, not a premise of the compactness proof.[15]
 
 ## Reproduction
 
-Run the standard-library Python block. It iterates actual two-state rows using exact arithmetic, checks the documented regression paths, and tests a grid of transition pairs against the closed form and order criterion. The finite grid is regression evidence; the algebra gives the all-horizon formula.
+Run the Python block with the standard library. It compares row iteration against the two-state formula, and tests the full signed residual vector on an exhaustive grid of three-state kernels and initial laws. The grid is a regression, not a proof of the limit theorem.
 
 ```python
 from fractions import Fraction as F
 from itertools import product
 
 
-def step(law, rows):
-    return tuple(sum(w * row[j] for w, row in zip(law, rows)) for j in (0, 1))
+def evolve(law, kernel):
+    out = tuple(sum(x * y for x, y in zip(law, column))
+                for column in zip(*kernel))
+    assert sum(out) == 1 and min(out) >= 0
+    return out
 
 
-def path(s, f, u, n):
-    rows = ((1-s, s), (f, 1-f))
-    law = (1-u, u)
-    out = [u]
-    for _ in range(n):
-        law = step(law, rows)
-        assert sum(law) == 1 and min(law) >= 0
-        out.append(law[-1])
-    return tuple(out)
+def trajectory(law, kernel, length):
+    seq = [law]
+    for _ in range(length):
+        seq.append(evolve(seq[-1], kernel))
+    return seq
 
 
-zero, one, half = F(0), F(1), F(1, 2)
-primary = (F(1, 10), F(2, 5))
-alternate = (F(1, 10), half)
-assert path(*primary, zero, 2) == (0, F(1, 10), F(3, 20))
-assert path(*primary, one, 2) == (1, F(3, 5), F(2, 5))
-assert path(*alternate, zero, 2) == (0, F(1, 10), F(7, 50))
-assert path(*alternate, one, 2) == (1, F(1, 2), F(3, 10))
-assert path(zero, half, one, 8) == tuple(half**n for n in range(9))
-assert path(zero, half, zero, 8) == (0,)*9
-assert tuple(-1 + path(zero, half, u, 1)[-1] for u in (zero, one)) == (-1, -half)
-assert path(zero, zero, F(1, 3), 2) == (F(1, 3),)*3
-assert path(one, one, zero, 2) == (0, 1, 0)
-assert path(one, one, one, 2) == (1, 0, 1)
-hi = F(3, 4)
-assert path(hi, hi, zero, 2) == (0, hi, F(3, 8))
-assert path(hi, hi, one, 2) == (1, F(1, 4), F(5, 8))
-for rates, star in ((primary, F(1, 5)), (alternate, F(1, 6)), ((hi, hi), half)):
-    assert path(*rates, star, 3) == (star,)*4
-pairs = list(product((F(i, 8) for i in range(9)), repeat=2))
-for s, f in pairs:
-    rho = 1-s-f
-    low, high = (path(s, f, u, 12) for u in (zero, one))
-    assert tuple(b-a for a,b in zip(low, high)) == tuple(rho**n for n in range(13))
-    assert (low[1] <= high[1]) == (rho >= 0)
-    for u in (zero, F(1, 3), half, one):
-        actual = path(s, f, u, 12)
-        if s+f:
-            star = s/(s+f)
-            assert actual == tuple(star+rho**n*(u-star) for n in range(13))
-        else:
-            assert actual == (u,)*13
-print(f'PASS: cited transition paths plus {len(pairs)} kernels at horizons 0–12')
+def gap(a, b):
+    return tuple(x - y for x, y in zip(a, b))
+
+
+def norm_tv(delta):
+    return sum(map(abs, delta)) / F(2)
+
+
+def average(seq):
+    return tuple(sum(col) / len(seq) for col in zip(*seq))
+
+
+def two(s, f, u, n):
+    return tuple(next(reversed(law)) for law in
+                 trajectory((1-u,u),((1-s,s),(f,1-f)),n))
+
+
+z, h, o = F(0), F(1,2), F(1)
+for s, f, low, high in (
+    (F(1,10), F(2,5), (0,F(1,10),F(3,20)), (1,F(3,5),F(2,5))),
+    (F(1,10), h, (0,F(1,10),F(7,50)), (1,F(1,2),F(3,10))),
+    (F(3,4), F(3,4), (0,F(3,4),F(3,8)), (1,F(1,4),F(5,8))),
+):
+    assert two(s,f,z,2) == low and two(s,f,o,2) == high
+assert two(z,h,o,8) == tuple(h**n for n in range(9))
+assert two(z,h,z,8) == (0,)*9
+assert tuple(two(z,h,u,1)[-1]-1 for u in (z,o)) == (-1,-h)
+assert two(o,o,z,2)==(0,1,0) and two(o,o,o,2)==(1,0,1)
+assert two(z,z,F(1,3),2)==(F(1,3),)*3
+rates=tuple(F(i,8) for i in range(9))
+two_count=0
+for s,f in product(rates,repeat=2):
+    rho=1-s-f
+    low, high = two(s,f,z,12), two(s,f,o,12)
+    assert (high[1]>=low[1]) == (rho>=0)
+    assert all(y-x == rho**n for n,(x,y) in enumerate(zip(low,high)))
+    for u in (z,F(1,3),h,o):
+        star=s/(s+f) if s+f else u
+        for n,x in enumerate(two(s,f,u,12)):
+            assert x == star+rho**n*(u-star)
+            two_count += 1
+print(f'PASS: cited client paths and {two_count} two-state law-horizon comparisons')
+
+rows=tuple(row for row in product((z,h,o),repeat=3) if sum(row)==1)
+three_count=0
+for p in product(rows,repeat=3):
+    for initial in rows:
+        path=trajectory(initial,p,12)
+        for n in range(1,13):
+            a=average(path[:n])
+            residual=gap(evolve(a,p),a)
+            target=tuple(d/n for d in gap(path[n],initial))
+            assert residual==target and norm_tv(residual)<=F(1,n)
+            assert sum(a)==1 and min(a)>=0
+            three_count+=1
+flip_absorb=((z,o,z),(o,z,z),(z,z,o))
+for w in (F(1,4),F(3,4),o):
+    initial=(w,z,1-w)
+    stationary=(w/2,w/2,1-w)
+    assert evolve(stationary,flip_absorb)==stationary
+    path=trajectory(initial,flip_absorb,25)
+    for n in range(1,26):
+        a=average(path[:n])
+        assert a==(w*((n+1)//2)/n,w*(n//2)/n,1-w)
+        assert norm_tv(gap(evolve(a,flip_absorb),a))==w*(n%2)/n
+        assert norm_tv(gap(a,stationary))==w*(n%2)/(2*n)
+assert average(trajectory((F(3,4),z,F(1,4)),flip_absorb,2)) == (h,F(1,4),F(1,4))
+for eps in map(lambda k:F(1,2**k),range(2,12)):
+    p=((1-eps,eps),(eps,1-eps))
+    assert evolve((h,h),p)==(h,h)
+    assert norm_tv(gap(evolve((o,z),p),(o,z)))==eps
+    assert norm_tv(gap((o,z),(h,h)))==h
+print(f'PASS: {three_count} Cesaro residual identities; odd-horizon sharpness and slow-mixing control')
 ```
-
-**AI-assisted contribution. Verification:** exact source-blob, changed-file and CI-head inspection; exact rational fixture; citations and the EconSolve artifact-layout validator. No local Lean build or new upstream review claimed.
 
 ## Sources
 
@@ -122,3 +173,10 @@ print(f'PASS: cited transition paths plus {len(pairs)} kernels at horizons 0–1
 [16] https://github.com/matheconlib/matheconlib/pull/664
 [17] https://github.com/matheconlib/matheconlib/pull/665
 [18] https://github.com/matheconlib/matheconlib/pull/668
+[19] https://github.com/matheconlib/matheconlib/commit/3e0eef60eca606463b95ade622052cab87a0850a
+[20] https://github.com/Svyable/matheconlib/actions/runs/47960063965
+[21] https://github.com/Svyable/matheconlib/blob/0ca9bb52791097b99e6a992d21be5bbe0ec62228/contributor-lab/tau-ceti-comparator/Cesaro.lean
+[22] https://github.com/matheconlib/matheconlib/tree/959822bc15efb0a9d2a135f3977f9c1a1f124108/MathEconLib/Probability/FinDist
+[23] https://github.com/matheconlib/matheconlib/tree/c38cf7b41f22dac9a71272b2671ffc1fe923d284/MathEconLib/Probability/FinDist
+[24] https://github.com/matheconlib/matheconlib/pull/745
+[25] https://github.com/matheconlib/matheconlib/pull/757
