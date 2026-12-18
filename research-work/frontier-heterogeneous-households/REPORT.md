@@ -4,6 +4,8 @@
 
 With the same mean wealth, mean income, and even the same separate wealth and income distributions, aggregate saving can be anywhere in **$[0,1]$** in the example below. A representative household saves zero. The missing statistic is the share of households that have both high wealth and high income. For this fixed policy and transition, that share alone also determines the whole future path of aggregate saving. The report distinguishes applying the rule at mean cash from identifying mean saving with the two marginals. It also varies the saving rule and the income transition separately: an affine rule restores exact averaging, while changing the high-income persistence leaves current saving unchanged but changes next-period saving.
 
+**Equality is a result, not an assumed restriction.** With the original cash menu and mean cash 2, the exact aggregation gap can be anything in $[0,1]$. If the feasible cash menu is instead $\{0,1,3,4\}$ and mean cash and the policy stay unchanged, the gap is bounded away from zero: its sharp interval is $[1/2,1]$. Observing positive mass on both strict sides of the kink directly rejects the mean-household shortcut; model primitives alone need not tell us which case applies.
+
 ## Model and assumptions
 
 A unit mass of households is indexed by assets $a\in\{0,2\}$ and income $y\in\{0,2\}$. Within a period, a household receives $y$, has cash $x=a+y$ at a unit gross return on assets, and saves $s(x)=(x-2)_+$. That leaves consumption $c=\min(x,2)$ and no borrowing. QuantEcon gives the budget convention “$a_{t+1} + c_t \leq R a_t + Y_t$” and models the exogenous income driver as a Markov chain.[1]
@@ -37,6 +39,18 @@ $$S_D-S_R=U-(U-L)_+=\min(U,L).$$
 
 Affineness is **not** imposed on the policy or on the population. The two one-sided cases are exactly those where the positive-mass cash hull lies in one affine segment. In particular the pinned `FiniteMixture.Affine.observe_mixture` says that a matrix measurement commutes with expectation under the same lottery.[6]
 For the affine measurement $(a,y)\mapsto a+y$ this gives $E[x]=E[a]+E[y]$; it cannot be applied to the kinked saving rule across the threshold. The positive-part identity above handles that step directly. The source declaration is inspected, not used as a Lean proof of this result.
+
+### Can the one-sided condition be verified from the mean?
+
+No, in general. The one-sided support condition is **a testable characterization of equality, not a maintained assumption of the model**. With household cash observations and population weights, count positive mass strictly below and strictly above 2; ignore zero-weight types and put cash exactly at 2 in neither count. Two positive counts reject equality. One count equal to zero proves equality in the specified population. A sample with no observed crossing does not prove zero population mass. The budget convention and Markov income process motivate the setting; they do not imply a one-sided cash distribution, a threshold of 2, or the fixed policy used here.[1]
+
+Here is what can be learned without household cash observations. Let $\mathcal X$ be the finite set of feasible cash values for the current period, whose endpoints are $L<H$. Allow zero mass at any feasible value. Fix only the cash mean $m\in[L,H]$ and a nonnegative threshold $k$; the policy is still $s(x)=(x-k)_+$. Do not fix separate wealth and income marginals in this calculation (the next section does that). For $v\le m\le w$, let $C_{v,w}(m)$ be the straight-line interpolation of $s(v)$ and $s(w)$ at $m$; if $v=w=m$, let it be $s(m)$. Let $x_-,x_+$ be the closest feasible values weakly below and above $m$. The sharp interval for the aggregation gap is
+
+$$\left[C_{x_-,x_+}(m)-s(m),\ C_{L,H}(m)-s(m)\right].$$
+
+Convexity puts $s$ weakly below the outer chord on $[L,H]$. It puts $s$ weakly above the affine extension of the adjacent chord outside $[x_-,x_+]$, by monotonicity of secant slopes. There are no feasible values strictly between these adjacent values; if $m$ itself is feasible, use a supporting line at $m$ instead. Take expectations of these two affine bounds. A two-point law with masses $(w-m)/(w-v)$ and $(m-v)/(w-v)$ at each indicated pair $(v,w)$ attains its bound (a point mass suffices when the pair coincides). Mixing the extremal laws preserves the mean and attains every intermediate gap. If only the interval $[L,H]$ is known, take the lower witness to be the point mass at $m$; the same upper bound applies. When $k$ is outside or at either endpoint of $[L,H]$, the saving rule is affine on the interval and both bounds are zero. A singleton cash menu also has zero gap.
+
+On the original cash menu $\{0,2,4\}$ the lower gap is always zero, and the upper gap is $\min(m/2,(4-m)/2)$. With $m=2$, a population with cash always equal to 2 and a population split equally between cash 0 and 4 realize gaps of 0 and 1, respectively. Both can be lifted to the same separate asset and income marginals of the baseline. For a case in which a mean *can* reject equality without observing the realized cash distribution, change only the feasible cash menu to $\{0,1,3,4\}$ (asset types 0 and 1 and income types 0 and 3), retaining $k=2$ and $m=2$. Every compatible law must put positive mass on both sides; splitting equally between 1 and 3 or between 0 and 4 gives the sharp gap interval $[1/2,1]$. This second witness is a one-period diagnostic, not a claim that the altered wealth grid is invariant under saving.
 
 ### When do two marginals suffice? A sharp test with unequal gaps
 
@@ -93,14 +107,17 @@ The first row has $S_R=1/2$ for both laws at date zero. With the same mixed poli
 ## Overlap and limits
 
 Upstream #464 proposes a general interface for Markov iteration and stationarity, while #514 compares monotone individually optimal saving in cash on hand to the behavior of cash under pension means testing.[4][5]
-Compared with upstream `65ebc7ae4acd5629794a14e98dc6f6c27514ed18` on 17 December 2026, the research pin still supplies the cited mixture and affine-measurement results, not a household saving model. The related draft diffs address finite Markov steps and stationarity (`45c4b924`) and the kernel-iteration bridge (`ed8b38fb`).[7][8]
-The least-stationary-law draft at `9472bbc3` and the kernel-power regression at `569f3482` do not add a savings policy or a joint wealth–income aggregation calculation.[9][10]
-EconSolve’s separate Markov report reproduces exogenous employment-share paths and compares stationarity with order preservation; it does not vary the coupling with an endogenous household asset state.[11]
+The research pin supplies the cited mixture and affine-measurement results, not this household saving model; the comparison was refreshed against upstream main `681e6261fa6e5f4b02b906759d7cae0260b52e6e`.[18]
+The related open changes address finite Markov steps and stationarity (#582), the kernel-iteration bridge (#665), or order and stationary-law infrastructure (#669 and #668).[7][8][9]
+The separate least-stationary-law draft and kernel-power regression do not add the household asset state.[12][10]
+The related draft sequence #792 → #795 → #800 addresses convex/Lorenz order at a common mean, comparison with component means, and preservation of increasing concave order under finite mixtures, respectively.[15][13][14]
+Those comparisons cover weak ordering, not the sharp feasible-menu gap at a supplied mean or the wealth–income coupling and fixed-policy forecast studied here.
+EconSolve’s separate Markov report compares finite transition and stationarity results across revisions; its discounted dynamic-programming report concerns Bellman verification and deviations, not a joint asset–income saving rule.[11][16][17]
 This result instead holds the policy and income process fixed and changes the *coupling* of assets and income. It derives an exact aggregation gap and tests a sufficient statistic for a specific prediction, without adding a transition API, claiming stationarity or welfare, or solving a market-clearing equilibrium. There is no Lean submission and no upstream edit.
 
 ## Reproduce
 
-Save the block as `check.py` and run `python check.py` with standard-library Python. It enumerates all joint laws on the four states whose masses are multiples of $1/12$, independently mixes transition rows, and checks the closed-form formulas for four future periods. It then computes saving directly on 455 joint laws for each threshold-and-gap setting, groups the results by marginal pair, and checks the full observed range, policy-at-mean value, and strict-support boundary against the formulas. For this grid, fixed marginal pairs have endpoints on the same mass lattice, so those extrema are attained in the enumeration. The extension independently propagates full asset–income laws for four saving dates, starting from all 35 joint laws on the quarter-mass grid, under seven policies and sixteen income matrices. It compares the moment recursion with the direct sums at every step. It also groups the direct saving paths by the original asset and income marginals and compares every range with the endpoint paths and the difference in wealth multipliers. The derivations, not the finite grids, establish the claims for arbitrary real masses.
+Save the block as `check.py` and run `python check.py` with standard-library Python. It enumerates all joint laws on the four states whose masses are multiples of $1/12$, independently mixes transition rows, and checks the closed-form formulas for four future periods. It then computes saving directly on 455 joint laws for each threshold-and-gap setting, groups the results by marginal pair, and checks the full observed range, policy-at-mean value, and strict-support boundary against the formulas. For this grid, fixed marginal pairs have endpoints on the same mass lattice, so those extrema are attained in the enumeration. The extension independently propagates full asset–income laws for four saving dates, starting from all 35 joint laws on the quarter-mass grid, under seven policies and sixteen income matrices. It compares the moment recursion with the direct sums at every step. It also groups the direct saving paths by the original asset and income marginals and compares every range with the endpoint paths and the difference in wealth multipliers. The final block also enumerates all one- or two-point vertices for each supplied mean, independently of the chord formula, and checks the strict-support diagnostic against directly enumerated laws. The derivations, not the finite grids, establish the claims for arbitrary real masses.
 
 ```python
 from fractions import Fraction as F
@@ -318,9 +335,69 @@ assert saving_path(aligned, 0, 1, p, q) == (1, q)
 assert saving_path(aligned, 0, 1, 1, 0) == (1, 0)
 assert steps == 15680 and endpoints == 11200
 print(f'PASS: {steps} state-law steps and {endpoints} sharp path-range checks across {len(policies)} policies and {len(probs)**2} income matrices')
+
+from fractions import Fraction as F
+from itertools import combinations, product
+from collections import defaultdict
+
+
+def mean_chord(menu, cash_mean, k):
+    def s(x):
+        return max(0, x-k)
+
+    def chord(a, b):
+        return s(a) if a == b else ((b-cash_mean)*s(a)+(cash_mean-a)*s(b))/(b-a)
+
+    x_lo = max(x for x in menu if x <= cash_mean)
+    x_hi = min(x for x in menu if x >= cash_mean)
+    return chord(x_lo, x_hi)-s(cash_mean), chord(min(menu), max(menu))-s(cash_mean)
+
+
+# Independent audit: enumerate every vertex of the normalization-and-mean
+# polytope. Any law with three positive cells admits a nonzero two-sided
+# perturbation preserving mass and mean, so it is not a vertex.
+def vertex_gaps(menu, mean, k):
+    if mean in menu:
+        yield F(0)
+    for a, b in combinations(menu, 2):
+        if a < mean < b:
+            wb = (mean-a)/(b-a)
+            wa = 1-wb
+            assert wa*a + wb*b == mean
+            yield wa*max(0, a-k) + wb*max(0, b-k) - max(0, mean-k)
+
+
+mean_cases = 0
+law_cases = 0
+for values, k in product(((0, 2, 4), (0, 1, 3, 4), (1, 3, 5), (2,)),
+                         tuple(F(i, 2) for i in range(13))):
+    menu = tuple(F(x) for x in values)
+    observed = defaultdict(list)
+    for counts in product(range(9), repeat=len(menu)-1):
+        left = 8-sum(counts)
+        if left < 0:
+            continue
+        weights = tuple(F(c, 8) for c in (*counts, left))
+        m = sum(x*w for x, w in zip(menu, weights))
+        direct = sum(max(0, x-k)*w for x, w in zip(menu, weights)) - max(0, m-k)
+        assert (direct > 0) == (any(w and x < k for x, w in zip(menu, weights)) and
+                                any(w and x > k for x, w in zip(menu, weights)))
+        observed[m].append(direct)
+        law_cases += 1
+    for m, estimates in observed.items():
+        vertices = tuple(vertex_gaps(menu, m, k))
+        assert len(vertices) > 0
+        lower, upper = mean_chord(menu, m, k)
+        assert (lower, upper) == (min(vertices), max(vertices))
+        assert lower <= min(estimates) <= max(estimates) <= upper
+        mean_cases += 1
+
+assert mean_chord(tuple(map(F, (0, 2, 4))), F(2), F(2)) == (0, 1)
+assert mean_chord(tuple(map(F, (0, 1, 3, 4))), F(2), F(2)) == (F(1, 2), 1)
+print(f'PASS: {mean_cases} fixed-mean vertex comparisons and {law_cases} direct support-law checks')
 ```
 
-**AI-assisted contribution. Verification:** exact rational fixtures (including 15,680 state-law steps and 11,200 sharp path-range checks), citation validation, and EconSolve task/path validation run locally. No Lean or remote review verdict is claimed for this revision.
+**AI-assisted contribution. Verification:** exact rational fixtures (including 884 fixed-mean vertex comparisons, 3,328 direct support-law checks, 15,680 state-law steps and 11,200 sharp path-range checks), citation validation, and EconSolve task/path validation run locally. No Lean or remote review verdict is claimed for this revision.
 
 ## Sources
 
@@ -335,3 +412,10 @@ print(f'PASS: {steps} state-law steps and {endpoints} sharp path-range checks ac
 [9] https://github.com/matheconlib/matheconlib/pull/669 — MathEconLib draft #669, changed paths checked
 [10] https://github.com/matheconlib/matheconlib/pull/745 — MathEconLib draft #745: finite stationarity across kernel powers, regression-only diff
 [11] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/a6773398c22518588c1d341d14b77e8cff273758/research-work/issue-464/REPORT.md — EconSolve #71 at the audited head: finite Markov scope and order
+[12] https://github.com/matheconlib/matheconlib/pull/668 — MathEconLib draft #668: least stationary law
+[13] https://github.com/matheconlib/matheconlib/pull/795 — MathEconLib draft #795: comparison with conditional component means
+[14] https://github.com/matheconlib/matheconlib/pull/800 — MathEconLib draft #800: order preservation under mixtures
+[15] https://github.com/matheconlib/matheconlib/pull/792 — MathEconLib draft #792: convex and Lorenz order at a common mean
+[16] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/93814a92266b7f69fbc92b378bad428bd37df5f8/research-work/issue-464/REPORT.md — EconSolve #71: latest audited finite Markov scope
+[17] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/f3efb8cd1b32c37380ecf6401fea5eb70170be26/research-work/roadmap-dynamic-programming/REPORT.md — EconSolve #31: discounted job-search audit
+[18] https://github.com/matheconlib/matheconlib/tree/681e6261fa6e5f4b02b906759d7cae0260b52e6e — MathEconLib default-branch source audited on 17 December 2026
