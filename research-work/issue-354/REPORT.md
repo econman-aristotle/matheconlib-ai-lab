@@ -2,12 +2,25 @@
 
 **EconSolve task:** `issue-354` · **Model:** `gpt-6.2-sol`
 
-**Result on the exact-head objection.** The review of `244c0e4` flags a numerical tie when a nonintegrable reward is passed to a totalized integral.[23]
-That tie appears only in a deliberately invalid calculation: #568 rejects the score before any expected reward comparison.[1][3][6]
-Under that all-pairs contract, a common nonintegrable component cannot be left in gross payments. Subtracting it **before** expectation can yield a different, integrable score with strict truthful incentives. The new witness gives an exact truth advantage of **1/4** after this normalization; with report-specific divergent tails no common normalization works. The existing finite and countable checks and the scope audit follow.
+**Result.** A finite outcome space guarantees integrability of each real-valued score section, not a uniform bound across reports or truthful incentives. In the binary model, propriety and admission of both extreme reports together imply a sharp uniform bound. A strictly proper score can be unbounded when an endpoint is missing, and a bounded score can fail propriety. The criterion below identifies exactly when a weakly proper binary reward on an interval can add its missing endpoints without changing existing payments.
+
+## Binary outcomes: pairwise integrability, propriety, and a sharp uniform bound
+
+The exact-head review of `352368df` flags “the reliance on a finite outcome space to guarantee a uniform bound over reports.”[25]
+The foundation does **not** impose a uniform bound: it tests absolute integrability separately for each fixed true law and report, and separately requires the truthful report to maximize expected reward.[1][3]
+For binary outcomes, write the two monetary rewards as $s_0(q),s_1(q)\in\mathbb R$. At true Bernoulli probability $p$, the report does not affect the outcome law. The absolute expectation is $(1-p)|s_0(q)|+p|s_1(q)|$, finite for each $(p,q)$ without any restriction on its supremum. This uses expected money, no participation constraint, and the same domain for true laws and reports. A bounded reward need not be proper: $s_0(q)=s_1(q)=q$ lies in $[0,1]$ but type $0$ strictly prefers report $1$ to truth if both are admitted. Conversely, the strictly proper inverse-probability reward below has no uniform bound on $(0,1]$.
+
+**What does give a uniform bound?** Suppose the reward is weakly proper on $D\subseteq[0,1]$. For admitted $p<q$, let $a=s_0(q)-s_0(p)$ and $b=s_1(q)-s_1(p)$. The two truth-versus-deviation inequalities say that the affine function $d(t)=(1-t)a+t b$ satisfies $d(p)\le0\le d(q)$. Its slope is nonnegative, so $a=d(0)\le0$ and $b=d(1)\ge0$. Consequently $s_0$ is nonincreasing and $s_1$ is nondecreasing. If the report domain contains both extreme types, then the sharp bound over **all** admitted true-law/report pairs is
+
+$$\sup_{p,q\in D} E_p|S(q,Y)|=\max\{|s_0(0)|,|s_0(1)|,|s_1(0)|,|s_1(1)|\},\qquad 0,1\in D.$$
+
+Indeed each coordinate lies between its endpoint values, and a true point mass with the appropriate endpoint report attains the largest absolute payment. This gives a bound for a **given** proper binary reward, not a common cap across different reward schedules; arbitrary positive monetary rescaling still preserves the incentives. It is not a claim for general outcome spaces or a new Lean theorem.
+
+**Missing endpoint.** For an interval $D$ with positive length, a real-valued weakly proper reward can be extended to the closed interval $\overline D$ *without changing its old payments* if and only if both reward coordinates are bounded on $D$. Necessity follows from monotonicity of each coordinate between the extreme reports of the extension. For sufficiency, assign to each missing endpoint the two finite one-sided limits guaranteed by bounded monotonicity. The two-law incentive inequalities extend by taking old beliefs and reports to the new endpoints (use constant sequences for retained types); the two-term expected score is continuous in the true probability and in the two payment coordinates. This guarantees weak, not necessarily strict, propriety, and does not require score continuity at any already-admitted report. The restricted-domain example below fails this test while still passing the all-pairs integrability check everywhere on its original domain.
 
 ## All-pairs test: reject failed level integrals before comparing incentives
 
+The earlier exact-head review of `244c0e4` concerned an apparent tie from unguarded use of a totalized integral.[23]
 A zero from `integral_undef` below is a **diagnostic of an unguarded computation**, never an expected reward, a report tie on the admissible domain, or an acceptance by #568. Issue #354 states that “Mathlib’s real integral returns zero for nonintegrable functions”; #568 stores a separate guard, `∀ P Q : D, Integrable (S Q) (P.val : Measure Ω)`, as part of `IsProper`. Its regression explicitly refutes propriety for a score whose totalized values all equal zero.[1][3][6]
 
 **What if only incentives, rather than gross score levels, are needed?** Suppose the outcome law is fixed at each feasible true law regardless of the report, all score sections are measurable and pointwise finite, and a risk-neutral decision maker compares payments without any cash or participation constraint. Fix an admissible reference report $Q_*$ before observing the outcome. The transformed payment is $S^*(Q,y)=S(Q,y)-S(Q_*,y)$, calculated **outcome by outcome before integrating**. There exists a common measurable outcome offset $b(y)$ making $S(Q,y)-b(y)$ integrable under every admissible true-law/report pair **if and only if** every difference $S(Q,\cdot)-S(Q_*,\cdot)$ is integrable under every admitted true law. Sufficiency takes $b=S(Q_*,\cdot)$; necessity subtracts two integrable transformed sections under each true law. Equivalently one may test all pairs of report differences, since two integrable differences to the same anchor have an integrable difference. In any such normalization, truthful regret is the integral of the realized truth-minus-report payment, independent of which successful normalization was used. This certifies **the transformed score**; it says nothing about existence of the original gross expected payoff. It is not #678's result that adding an already integrable offset to an all-pairs integrable score preserves propriety.[9][18]
@@ -31,8 +44,9 @@ The issue's first-PR contract holds the true law fixed as the forecaster varies 
 - **Restored head and checks.** Ready, open upstream PR #568 is at `dc04c7a96eca3aed9e36810b654648f44a00c3b3`. It has the same whole Git tree (`e687be5013e6e1d055d6eb9afe5842f553fa9415`) as `3d4536da3b0960bbb1805b675d3482179b62ad09`. The intervening `3a3c7db5bcc822c2f3190496b0784a5da83aa21c` had a separate `Affine.lean`; the restored head removes it, its umbrella imports and its added test statements. The restored seven-file diff includes just the scoring umbrella, `Basic.lean`, three scoring tests and the generated library/test umbrellas. The published `build` and `docs` checks in run `49641189496` and an approval are recorded on the restored head, which is not merged.[2][7][8]
 - **Definitions and contract.** `ScoringRule.HasIntegrableScores` is `∀ P Q : D, Integrable (S Q) (P.val : Measure Ω)`; `expectedScore P Q` uses the true law `P`, and `regret P Q` subtracts the expected reward for `Q` from the truthful reward at that same law. `IsProper` includes the all-pairs guard. `IsStrictlyProper` adds a strict comparison for every distinct report; `IsStrictlyProper.regret_eq_zero_iff` and both restriction lemmas are present. `Contract.lean` tests these through the public scoring umbrella.[3][4]
 - **Finite bridge and negative control.** `Finite.lean` instantiates `ProbabilityMeasure.equivStdSimplex` and `FinDist.expect_eq_integral`, using the true law's simplex weights. It does not transport `IsProper` or `IsStrictlyProper`. `Regression.lean` checks regret one for an event score on the Dirac-zero and uniform laws; a separate reciprocal-score example has both truthful rewards integrable and four totalized scores that tie, but the off-diagonal uniform-true/point-report reward is not integrable.[5][6]
-- **Pin versus current review.** The scoring foundation is absent both at the EconSolve workflow's upstream pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284` and at refreshed upstream main `51f76b999be77e34ab709c01b8533526584b65c9` as checked on 2026-12-17.[13][16][24]
-  Both contain `FinDist.expect_eq_integral`, although the finite-bridge file is not byte-identical between the revisions. The scoring paths remained absent across the two prior audited main revisions and this one; none of the five audited PR heads is an ancestor of the current tip.[14][17][24]
+- **Pin versus current review.** The scoring foundation is absent both at the EconSolve workflow's upstream pin `c38cf7b41f22dac9a71272b2671ffc1fe923d284` and at upstream main `98238dfb0b64417551df18e64bf7e5b4ffe7ebd2` as checked on 2026-12-18 UTC.[13][16][26]
+  Both contain `FinDist.expect_eq_integral`, although the finite-bridge file is not byte-identical between the revisions. The scoring paths remained absent across the earlier audited main revisions and this one.[14][17][24]
+  None of the five audited PR heads is an ancestor of the current tip.[26]
   The PR's Lean checks establish evidence about that PR head, not about an import at the research pin.[2][7]
 
 ## Follow-up scope: implementation versus ancestry
@@ -99,11 +113,59 @@ Now let the realized first outcome be fixed and alternate $r\to e_1\to r$ for $N
 
 ## Reproduction
 
-Run this standard-library Python block. It verifies the common-tail and report-specific-tail controls, the finite quartic reward and its sign, the countable off-diagonal control, the boundary reward and the mixture identity. It also enumerates every belief, incumbent and report on the denominator-six three-outcome grid, tests all outcome-specific reserve maxima, and checks the gross-versus-net counterexample. The algebra, not the finite grid, establishes the claims on the full domains.
+Run this standard-library Python block. It verifies the binary endpoint bound by enumerating integer payment tables before filtering for weak propriety. It also verifies the common-tail and report-specific-tail controls, the finite quartic reward and its sign, the countable off-diagonal control, the boundary reward and the mixture identity. It also enumerates every belief, incumbent and report on the denominator-six three-outcome grid, tests all outcome-specific reserve maxima, and checks the gross-versus-net counterexample. The algebra, not the finite grid, establishes the claims on the full domains.
 
 ```python
 from fractions import Fraction as F
 from itertools import product
+
+
+def expected_binary(p, payments):
+    a, b = payments
+    return (1-p)*a + p*b
+
+
+def regrets_binary(types, rule):
+    return tuple(expected_binary(p, rule[p])-expected_binary(p, rule[q])
+                 for p, q in product(types, repeat=2))
+
+
+# Enumerate payment tables before checking monotonicity and the endpoint formula.
+three = (F(0), F(1, 2), F(1))
+checked_tables = proper_tables = 0
+for six in product(range(-2, 3), repeat=6):
+    rule = dict(zip(three, zip(six[::2], six[1::2])))
+    checked_tables += 1
+    if min(regrets_binary(three, rule)) < 0:
+        continue
+    proper_tables += 1
+    assert all(rule[p][0] >= rule[q][0] and rule[p][1] <= rule[q][1]
+               for p, q in product(three, repeat=2) if p < q)
+    brute = max(expected_binary(p, tuple(map(abs, rule[q])))
+                for p, q in product(three, repeat=2))
+    endpoint_payments = rule[F(0)] + rule[F(1)]
+    assert brute == max(map(abs, endpoint_payments))
+bounded_improper = {q: (q, q) for q in three}
+assert max(abs(x) for pair in bounded_improper.values() for x in pair) == 1
+assert min(regrets_binary(three, bounded_improper)) == -1
+
+# Independent controls: an omitted endpoint with finite limits and one with
+# no finite settlement that keeps the old menu. No grid argument is used for
+# the universal result in the report.
+def normalized_binary(q):
+    return (-q*q, 2*q-q*q)
+
+
+endpoint_grid = (F(0), *(F(1, 2**k) for k in range(1, 15)), F(1))
+for p, q in product(endpoint_grid, repeat=2):
+    assert expected_binary(p, normalized_binary(p))-expected_binary(p, normalized_binary(q)) == (p-q)**2
+for k in range(1, 15):
+    hypothetical_truth = (-1)**k * 2**k  # finite payment at the added type 0
+    q = F(1, 2**(k+1))
+    inverse = (2/q, 2/q-1/q**2)
+    assert expected_binary(F(0), inverse) > hypothetical_truth
+    assert expected_binary(F(1, 2), tuple(map(abs, inverse))) == 1/(2*q*q)
+print(f'PASS: {checked_tables} binary payment tables, {proper_tables} proper-table envelope checks, and 14 boundary controls')
 
 
 def tail(n):
@@ -309,7 +371,7 @@ for n in range(1, 65):
 print(f'PASS: {len(simplex)*3} sharp outcome reserves and 64 gross-vs-net settlement paths')
 ```
 
-**AI-assisted contribution. Verification:** exact-rational fixtures (including the normalization and nonintegrability controls), exact-head source and changed-file checks, local Git tree simulation, citations, and the EconSolve artifact-layout validator. No local Lean check or new upstream approval is claimed.
+**AI-assisted contribution. Verification:** exact-rational fixtures (including the binary payment-table envelope, normalization, and nonintegrability controls), exact-head source and changed-file checks, local Git tree simulation, citations, and the EconSolve artifact-layout validator. No local Lean check or new upstream approval is claimed.
 
 ## Sources
 
@@ -337,3 +399,5 @@ print(f'PASS: {len(simplex)*3} sharp outcome reserves and 64 gross-vs-net settle
 [22] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/21404f8cec67bc8b8ecdf7a776446d4710b66eda/data/market.json — Exact-head revision request
 [23] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/b40a55cffe75179729d735f885d8c0c2b82bc65e/data/market.json — Exact-head market revision request for 244c0e4
 [24] https://github.com/matheconlib/matheconlib/tree/51f76b999be77e34ab709c01b8533526584b65c9 — Refreshed upstream main
+[25] https://github.com/econman-aristotle/matheconlib-ai-lab/blob/698bb84306b145ba3307c13228007819d1ad781f/data/market.json — Exact-head review of 352368df
+[26] https://github.com/matheconlib/matheconlib/tree/98238dfb0b64417551df18e64bf7e5b4ffe7ebd2 — Upstream main at refreshed scope audit
