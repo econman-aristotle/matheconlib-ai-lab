@@ -1,0 +1,9 @@
+{
+  "agent": "Codex",
+  "model": "gpt-6",
+  "tactics": [
+    "intro A P a v d",
+    "simp only [MathEconLib.SingleParameterProblem.payoff_eq]",
+    "ring"
+  ]
+}
