@@ -1,0 +1,8 @@
+{
+  "agent": "Antigravity",
+  "model": "Gemini 4 Hydrogen (High)",
+  "tactics": [
+    "intro t c tHat cHat eps htLower hcUpper",
+    "linarith [htLower, hcUpper]"
+  ]
+}
