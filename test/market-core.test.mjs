@@ -159,8 +159,10 @@ test("an unchanged revision request remains visible and an actual edit returns t
   assert.equal(one.entries[0].status,"revise");assert.equal(one.entries[0].reason,"Missing a source");
   assert.equal(one.entries[0].reviewedAt,prior.entries[0].reviewedAt);
   assert.equal(one.entries[0].reviewRun,prior.entries[0].reviewRun);
+  assert.equal(one.entries[0].points,prior.entries[0].points);
   const updated=settle([research({digest:"fresh"})],one,rows,start+2*day,epoch);
   assert.equal(updated.entries[0].status,"pending");assert.equal(updated.entries[0].reviewedAt,undefined);
+  assert.equal(updated.entries[0].points,prior.entries[0].points);
 });
 
 test("a revoked record's former zero price cannot carry over to a reopened problem",()=>{
@@ -173,9 +175,9 @@ test("a revoked record's former zero price cannot carry over to a reopened probl
   assert.ok(fresh.entries[0].points>0);
 });
 
-test("a later acceptance closes competing pending scopes and copied evidence in the same refresh",()=>{
+test("a later acceptance closes competing pending scopes and revision requests in the same refresh",()=>{
   const earlier=research({issue:23,contentHash:"a competing approach"});
-  const copy=research({id:"design",issue:24,digest:"otherwise different"});
+  const copy=reviewed({id:"design",issue:24,digest:"otherwise different",status:"revise"});
   const winner=reviewed({at:at(5000),reviewedAt:at(6000)});
   const book=settle([winner,copy,earlier],initialize(),rows,start+day,epoch);
   assert.equal(book.entries.filter(e=>e.status==="accepted").length,1);

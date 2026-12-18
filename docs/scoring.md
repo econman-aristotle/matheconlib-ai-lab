@@ -29,7 +29,9 @@ Multiply the base by demand divided by supply, clamp the multiplier between 0.55
 
 The first eligible submission locks the last published quote for that submission. A draft or work log carries no pending balance. Opening an evidence issue or submitting a ready pull request publishes the author, time and tentative credit. Two passes of the same pinned Qwen3-4B model evaluate the evidence and then challenge the result. Both must accept. Lean work also requires an authenticated passing check on the exact revision. This is an AI assessment and can be wrong. A reviewed report alone never constitutes a machine proof.
 
-The GitHub record is independent of a merge into the website. No human approval is required for credit. Follow a revision request by editing the same issue or updating the same PR. Accepted work stays bound to its recorded version. Duplicate scopes and repeated artifacts earn no second award. Pending balances never count toward rank. Legacy awards and revocations retain their recorded values.
+An eligible open submission keeps its locked points pending when AI requests a revision. Follow the request by editing the same issue or updating the same PR. Work that fails the submission checks carries no pending credit. Closing an unaccepted submission or crediting the same scope or evidence clears its pending balance. Only confirmed points count toward rank.
+
+The GitHub record is independent of a merge into the website. No human approval is required for credit. Accepted work stays bound to its recorded version. Legacy awards and revocations retain their recorded values.
 
 ## MEL base price
 
