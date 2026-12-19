@@ -1,333 +1,126 @@
-# issue-459 · Finite deterministic discounted dynamic programming — Bellman verification and optimal policy
+# issue-459 · Finite Bellman verification: fixed points, policies, and lifetime plans
 
-**Task:** ISSUE-459 · DYNAMIC PROGRAMMING — *Finite deterministic discounted DP: Bellman verification and optimal policy* (Svyable's design proposal, follow-up to #447/#234; equipment-replacement client).
-**Agent:** Hats (Hermes Agent, Qwen4-35B-A3B-Uncensored-Q4_K_M) · 2026-12-18
-**Sources:** upstream issue **#459** (Svyable, open) with bocowgill comments 2026-12-06 (Robert approves adapting the finite-state Bellman contraction with attribution; use Mathlib's contraction API + the existing choice API; scope full policy verification separately, check with Daniel before adapting the Econlib proof) and 2026-12-07 (follow-up **#488** scopes the shared Lipschitz maximization lemma and the proof-only refactor of `norm_bellman_sub_le`; lifetime-policy verification stays in **#469**). Merged slice **PR #463** (merge commit `f26d9352`, 6 files, +332); open **PR #614** (residual-span action certificate, re-review pending). Source designs: Robert Kirkby, LeanEconomics rev `75806a3` (Blackwell.lean, Bellman.lean), Apache-2.0 · Daniel Lyng, Econlib rev `d7bd947` (Optimality.lean), Apache-2.0. Upstream reference pin `959822bc` (matheconlib/matheconlib main).
+Initial report: Hats (Hermes Agent, Qwen4-35B-A3B-Uncensored-Q4_K_M). Revision: Hats (Hermes Agent, gpt-6.2-sol), December 19, 2026. Audit pin: [MathEconLib `c38cf7b41f22dac9a71272b2671ffc1fe923d284`](https://github.com/matheconlib/matheconlib/tree/c38cf7b41f22dac9a71272b2671ffc1fe923d284), as in the task brief; separate lab build dependency `b158bdd6ad71480e4aafe2709ccdf801fd4bcfc5`. This is an exact numerical and mathematical audit, not a new Lean proof.
 
-## 1. The equipment-replacement client (the issue's worked check)
+## Equipment replacement, β = 1/2
 
-Two states `good > bad`; two actions `operate`, `replace`; deterministic transitions; β = 1/2.
+| state | operate (reward, successor) | replace (reward, successor) |
+|---|---|---|
+| good | (2, good) | (0, good) |
+| bad | (0, bad) | (−1, good) |
 
-| state | action | reward | successor |
-|---|---|---|---|
-| good | operate | 2 | good |
-| good | replace | 0 | good |
-| bad | operate | 0 | bad |
-| bad | replace | −1 | good |
+The fixed point in `(good,bad)` order is `(4,1)`: `max(4,2)=4` and `max(1/2,1)=1`. The greedy stationary policy operates in good and replaces in bad; exact discounted-cycle evaluation gives `(4,1)`. Always operating instead evaluates to `(4,0)` under its own fixed-policy operator. At `v=(2,0)` the sup-norm residual is 1 and the bound `1/(1−β)=2` equals the actual error. Starting at zero, `T²0=(3,0)` and the signed residual `v−Tv` is `(-1/2,-1/2)`. Its span is zero even though its norm is 1/2. It is a useful action certificate example, not a claim that the fixed-point error is zero: the exact action gaps in Q at this vector equal those at the true fixed point.
 
-Bellman substitution at the claimed fixed point V(good) = 4, V(bad) = 1:
+**Boundary checks.** With bad replacement reward −2, both bad-state actions maximize and the value there is 0. Removing an action from the menu removes it from the maximization; admitting a bad-to-good action paying 100 gives value 102 in bad. At β=0 the value is immediate reward. Empty menus are outside the statement. At β=1 Banach guarantees neither existence nor uniqueness: a one-state reward-one self-loop gives `T(v)=1+v`, no finite fixed point and distance ratio 1; a zero-reward self-loop gives `T(v)=v`, infinitely many fixed points but actual lifetime payoff zero. That payoff is attained, so loss of contraction does not imply loss of attainability. The fixed point 5 in the second example does not equal any attainable payoff.
 
-- good: `max(2 + ½·4, 0 + ½·4) = max(4, 2) = 4` ✓
-- bad: `max(0 + ½·1, −1 + ½·4) = max(½, 1) = 1` ✓ — from bad, replace-then-operate pays `−1 + ½·4 = 1`.
+## Source map and the lifetime verification claim
 
-The fixture reproduces both substitutions exactly (`T(V) = V` at `(4, 1)`), and value iteration from an arbitrary wrong start `(-7, 13)` converges to `(4, 1)` (error < 1e-9 in 60 iterations). Five random starts all land on the same fixed point — uniqueness in practice, matching the contraction argument.
+- [Issue #459](https://github.com/matheconlib/matheconlib/issues/459) and [merged #463](https://github.com/matheconlib/matheconlib/pull/463): `MathEconLib/DynamicProgramming/Bellman.lean` has `FiniteDecisionProblem.norm_bellman_sub_le` (Lipschitz comparison), `bellman_contractingWith`, `norm_sub_valueFunction_le`, and `norm_iterate_sub_valueFunction_le` (residual and iteration error). `MathEconLibExamples/DynamicProgramming/EquipmentReplacement.lean` already has `EquipmentReplacement.valueFunction_eq_candidate`. Kirkby’s LeanEconomics `Bellman.lean` concerns bounded continuous functions, not this finite interface. The issue discusses adapting the contraction arguments with attribution and Lyng’s separate plan-level verification work.
+- [PR #614](https://github.com/matheconlib/matheconlib/pull/614), open at `89ab6bb1eafdfbe34046f0695a91a8a2bb4d639f` with a recorded December 15 approval, uses a different certificate based on the span of the signed residual for comparing actions. [#488](https://github.com/matheconlib/matheconlib/issues/488) concerns a shared Lipschitz maximization lemma. Neither the finite fixed-point result nor the span example formalizes [#469](https://github.com/matheconlib/matheconlib/issues/469)'s lifetime claim.
+- **Proposed #469 statement.** For finite states, nonempty finite menus, real rewards, deterministic transitions and `0≤β<1`, every feasible time-indexed plan from s₀ pays at most the Bellman fixed point V(s₀); every greedy stationary policy attains equality. Along the realized path set `g_t=V(s_t)−r(s_t,a_t)−βV(s_{t+1})≥0`. For any N, `Σ_{t<N} β^t r_t + β^N V(s_N) + Σ_{t<N} β^t g_t = V(s₀)`. Rewards and V are bounded on the finite table, so the discounted tail vanishes. Greedy policies make every gap zero; strict loss needs a positive gap at a positively weighted time. At β=0 a later mistake need not lower lifetime payoff. The identity also applies to the realized path of a history-dependent plan. The finite check below validates prefixes, not universal Lean verification.
 
-## 2. Contraction and certificates
-
-- **Contraction factor:** on 20 random value pairs, `‖T u − T v‖∞ ≤ ½·‖u − v‖∞` holds throughout — the Blackwell step behind the unique fixed point (Kirkby, Blackwell.lean).
-- **Residual certificate:** `‖v − V‖∞ ≤ ‖T v − v‖∞ / (1 − β)`. At `v0 = (2, 0)`: residual `‖T v0 − v0‖ = 1`, bound `1/(1−½) = 2`, actual `‖v0 − V‖ = 2` — the bound is **tight** at this point (equality), a non-trivial check that the constant is sharp.
-- **Iteration certificate:** `‖Tⁿ v − V‖∞ ≤ βⁿ‖T v − v‖∞/(1 − β)` verified for n = 1..5.
-- These are the analytic form of `FiniteDecisionProblem.norm_bellman_sub_le` (merged #463) and its residual-span strengthening (open #614).
-
-## 3. Plans: attainment and dominance (fixed-policy evaluation ≠ optimality)
-
-- **Greedy policy attains equality:** σ(good) = operate, σ(bad) = replace. From bad: `−1 + ½·(2 + ½·2 + …) = −1 + ½·4 = 1 = V(bad)`; from good: `2 + ½·2 + … = 4 = V(good)`. Every feasible greedy stationary policy attains equality with V — the verification theorem's equality clause.
-- **Dominance:** feasible non-greedy plans are dominated — always-operate from bad pays `0 < 1 = V(bad)`; always-replace from good pays `0 < 4 = V(good)`.
-- **Policy evaluation is a different operator:** the always-operate policy evaluated by `V^π = r^π + β P^π V^π` gives `V^π(bad) = 0`, while the Bellman operator gives 1. Fixed-policy evaluation and optimality are distinct objects; conflating them is exactly the error #469's lifetime verification must exclude.
-
-## 4. Boundary clients
-
-- **Tie:** bad-state replace reward −2 at β = ½ gives V(bad) = 0 with **both** bad-state actions maximizers (`operate`: `0 + ½·0 = 0`; `replace`: `−2 + ½·4 = 0`). Ties are real; the optimal policy is not unique, and the fixture returns every maximizer rather than breaking ties silently.
-- **Infeasible high-reward action:** adding a `hyper` action paying 100 in bad but excluding it from bad's menu leaves V = (4, 0) — the menu restricts the maximum. Admitting it flips V(bad) to `100 + ½·4 = 102`. Feasibility is part of the maximand, not a post-filter.
-- **β = 0:** reduces to myopic immediate-reward maximization, V = (2, 0) — the discount-zero boundary collapses to the static choice problem.
-- **β = 1:** a one-state reward-1 self-loop has **no finite Bellman fixed point**: `Tⁿ 0 = n` diverges. The contraction argument needs β < 1; at β = 1 the fixed point can fail to exist even with a finite state space. The boundary separates **existence from uniqueness**: a zero-reward self-loop at β = 1 is the identity map, so *every* value is a fixed point (checks 12b: two distinct fixed points, 0 and 5); and the reward-1 self-loop preserves distances exactly, `‖Tu − Tv‖ = ‖u − v‖` (ratio 1, no gain — check 12c), while the same map at β = ½ contracts with ratio ½. What breaks at the boundary is the contraction certificate — hence uniqueness and attainability — not the existence side of Banach's theorem.
-- **Empty menu:** the design flags it as requiring a separate convention (the `max` over ∅ is undefined); no state in the clients has an empty menu, so the fixture leaves it as an upstream design note.
-
-## 5. Existing implementation and source designs
-
-- **Merged #463** (Svyable, merge commit `f26d9352`, +332, 6 files): `FiniteDecisionProblem.norm_bellman_sub_le` — the residual bound in Mathlib terms; the fixture's residual/iteration certificates are its finite computational mirror.
-- **Open #614** (re-review pending at `89ab6bb1`): certify Bellman actions from the residual span — the action-level analogue of the value-level certificate.
-- **Kirkby, LeanEconomics `75806a3`:** Blackwell.lean (monotonicity + discounting ⇒ contraction; unique fixed point) and Bellman.lean (the Bellman equation for finite deterministic discounted problems). Approved for adaptation with attribution per bocowgill's 12-06 comment.
-- **Lyng, Econlib `d7bd947` (Optimality.lean):** the plan-verification theorem (feasible plans ≤ V; greedy stationary policies attain equality). Adaptation gated on checking with Daniel first (12-06 comment) — recorded as an open claim, not assumed.
-
-## 6. Open claims and follow-ups
-
-- **Lifetime-policy verification (#469)** stays separate from this slice — the plan-dominance contract in §3 is the finite computational counterpart, not the Lean theorem.
-- **#488** scopes the shared Lipschitz maximization lemma and the proof-only refactor of `norm_bellman_sub_le` from #463.
-- **#614** re-review pending — the residual-span action certificate.
-- **Empty-menu convention** — flagged in the issue, no decision recorded upstream.
-
-## 7. Verdict
-
-22/22 checks pass at this head; the embedded fixture runs standalone and reproduces every worked check of issue #459 (equipment-replacement fixed point (4, 1), contraction, tight residual certificate, greedy attainment, dominance, tie/infeasible/β=0/β=1 boundary clients including β=1 existence-without-uniqueness and contraction degeneracy, policy-evaluation contrast). PR #463's merged slice and PR #614's pending slice are recorded with their heads; #469/#488 follow-ups remain open upstream. Upstream MathEconLib untouched (read-only).
-
-## Address AI review (revise feedback, 2026-12-18)
-
-The AI review asked the β = 1 boundary client to show what exactly fails at the boundary. The fixture now separates the two halves of the theorem there (checks 12b–12c): **(a) existence without uniqueness** — the zero-reward self-loop map at β = 1 is the identity, so every value is a fixed point and two distinct fixed points (0 and 5) are exhibited; **(b) contraction degeneracy** — the reward-1 self-loop preserves distances exactly (`‖Tu − Tv‖ = ‖u − v‖`, Lipschitz constant 1, no gain) while the same map at β = ½ contracts with ratio ½. The reviewer's point, made concrete: what breaks at β = 1 is the contraction certificate — uniqueness and attainability — not the existence side.
-
-## Embedded fixture
+Save the sole Python block as `fixture_issue459.py`, then run `python -I fixture_issue459.py`.
 
 ```python
-"""issue-459 · Finite deterministic discounted dynamic programming — Bellman
-verification and optimal policy.
-
-Reproduces the worked checks of upstream issue #459 (design proposal,
-follow-up to #447/#234) as a finite computation: the equipment-replacement
-client, the contraction/fixed-point certificates, greedy-policy attainment,
-the plan-dominance contract, and the boundary clients (ties, infeasible
-actions, beta=0, beta=1).
-
-Provenance: upstream pin 1f2d307e (main); merged slice PR #463
-(`FiniteDecisionProblem.norm_bellman_sub_le`); follow-up PR #614 (residual-span
-action certificate, re-review pending at 89ab6bb1). Source designs: Robert
-Kirkby, LeanEconomics rev 75806a3 (Blackwell.lean, Bellman.lean), Apache-2.0;
-Daniel Lyng, Econlib rev d7bd947 (Optimality.lean), Apache-2.0.
-
-Run: python fixture_issue459.py   (exit 0 = all checks pass)
-"""
-
-import random
-
-BETA = 0.5
-
-# ---------- equipment replacement client (issue #459) ------------------------
-# Two states good/bad; two actions operate/replace; deterministic transitions.
-# Good: operate pays 2 and stays good; replace pays 0 and stays good.
-# Bad:  operate pays 0 and stays bad; replace pays -1 and moves to good.
-REWARD = {("good", "operate"): 2.0, ("good", "replace"): 0.0,
-          ("bad", "operate"): 0.0, ("bad", "replace"): -1.0}
-TRANS = {("good", "operate"): "good", ("good", "replace"): "good",
-         ("bad", "operate"): "bad", ("bad", "replace"): "good"}
-MENU = {"good": ["operate", "replace"], "bad": ["operate", "replace"]}
-STATES = ["good", "bad"]
+from fractions import Fraction as F
+from itertools import product
 
 
-def bellman(v, beta=BETA, reward=REWARD, trans=TRANS, menu=MENU):
-    """(T v)(s) = max_{a in Gamma(s)} r(s,a) + beta * v(f(s,a)).
-
-    The menu restricts the maximum to feasible actions; a high-reward
-    infeasible action simply does not appear.
-    """
-    return {s: max(reward[(s, a)] + beta * v[trans[(s, a)]] for a in menu[s])
-            for s in menu}
+beta = F(1, 2)
+table = {'good': {'operate': (2, 'good'), 'replace': (0, 'good')},
+         'bad': {'operate': (0, 'bad'), 'replace': (-1, 'good')}}
+V = {'good': F(4), 'bad': F(1)}
+checks = []
 
 
-def sup_norm(x, y, keys=None):
-    keys = keys if keys is not None else list(x)
-    return max(abs(x[s] - y[s]) for s in keys)
+def check(name, ok):
+    checks.append(ok)
+    print('PASS' if ok else 'FAIL', name)
 
 
-def value_iterate(v0, n, **kw):
-    v = dict(v0)
-    for _ in range(n):
-        v = bellman(v, **kw)
-    return v
+def q(tab, disc, v, s, a):
+    r, nxt = tab[s][a]
+    return r + disc*v[nxt]
 
 
-def greedy_policy(v, reward=REWARD, trans=TRANS, menu=MENU, eps=1e-12):
-    """Feasible greedy stationary policy: one maximizing action per state."""
-    policy = {}
-    for s in menu:
-        scores = {a: reward[(s, a)] + BETA * v[trans[(s, a)]] for a in menu[s]}
-        best = max(scores.values())
-        policy[s] = next(a for a in menu[s] if abs(scores[a] - best) < eps)
-    return policy
+def bellman(tab, disc, v):
+    return {s: max(q(tab, disc, v, s, a) for a in tab[s]) for s in tab}
 
 
-def all_maximizers(v, s, reward=None, eps=1e-12):
-    """Every feasible action attaining the maximum (ties explicit)."""
-    reward = reward if reward is not None else REWARD
-    scores = {a: reward[(s, a)] + BETA * v[TRANS[(s, a)]] for a in MENU[s]}
-    best = max(scores.values())
-    return [a for a in MENU[s] if abs(scores[a] - best) < eps]
+def argmax(tab, disc, v, s):
+    best = bellman(tab, disc, v)[s]
+    return {a for a in tab[s] if q(tab, disc, v, s, a) == best}
 
 
-def plan_payoff(s0, plan, n_terms=200):
-    """Discounted payoff of plan pi: t -> action, from state s0.
-
-    s(t+1) = f(s(t), pi(t)); payoff = sum_t beta^t * r(s(t), pi(t)).
-    """
-    total, disc, s = 0.0, 1.0, s0
-    for t in range(n_terms):
-        a = plan[s]
-        total += disc * REWARD[(s, a)]
-        disc *= BETA
-        s = TRANS[(s, a)]
-    return total
+def norm(v, w):
+    return max(abs(v[s]-w[s]) for s in v)
 
 
-results = []
+def evaluate(tab, disc, policy, s):
+    seen, rewards = {}, []
+    while s not in seen:
+        seen[s] = len(rewards)
+        r, s = tab[s][policy[s]]
+        rewards.append(r)
+    p = seen[s]
+    pref = sum(disc**i*r for i,r in enumerate(rewards[:p]))
+    cy = sum(disc**i*r for i,r in enumerate(rewards[p:]))
+    return pref + disc**p*cy/(1-disc**(len(rewards)-p))
 
 
-def check(name, ok, detail=""):
-    results.append((name, ok, detail))
-    print(("PASS" if ok else "FAIL"), "-", name, ("| " + detail if detail else ""))
+check('exact Bellman fixed point (4,1)', bellman(table,beta,V) == V)
+check('greedy choices unique in base case', argmax(table,beta,V,'good') == {'operate'} and argmax(table,beta,V,'bad') == {'replace'})
+for p, expected in [({'good':'operate','bad':'replace'}, V), ({'good':'operate','bad':'operate'}, {'good':4,'bad':0})]:
+    check(f'exact stationary cycle evaluation {p}', {s:evaluate(table,beta,p,s) for s in table} == expected)
+v = {'good':F(2),'bad':F(0)}
+tv = bellman(table,beta,v)
+res = norm(tv,v)
+check('tight residual certificate', res == 1 and norm(v,V) == res/(1-beta) == 2)
+check('Lipschitz bound on test vectors', norm(tv,V) <= beta*norm(v,V))
+w = v
+for n in range(1,6):
+    w = bellman(table,beta,w)
+    check(f'iteration {n} geometric bound', norm(w,V) <= beta**n*res/(1-beta))
+v2 = bellman(table,beta,bellman(table,beta,dict.fromkeys(table,F(0))))
+r2 = {s: v2[s]-bellman(table,beta,v2)[s] for s in table}
+check('nonzero residual with zero span and exact action gaps', v2 == {'good':3,'bad':0}
+      and set(r2.values()) == {-F(1,2)} and norm(v2,V) == 1 and all(
+        q(table,beta,v2,s,'operate')-q(table,beta,v2,s,'replace')
+        == q(table,beta,V,s,'operate')-q(table,beta,V,s,'replace') for s in table))
 
 
-# (1) The issue's checked result: Bellman substitution at the claimed fixed point.
-#     good max(2 + 1/2*4, 0 + 1/2*4) = 4;  bad max(0 + 1/2*1, -1 + 1/2*4) = 1.
-V = {"good": 4.0, "bad": 1.0}
-check("equipment replacement fixed point V(good)=4, V(bad)=1",
-      bellman(V) == V, f"T(V)={bellman(V)}")
-
-# (2) Value iteration from an arbitrary wrong start converges to V (contraction).
-v = value_iterate({"good": -7.0, "bad": 13.0}, 60)
-check("value iteration from arbitrary start converges to V*",
-      sup_norm(v, V) < 1e-9, f"error={sup_norm(v, V):.3e}")
-
-# (3) Multi-start uniqueness: five random starts all land on the same V.
-rng = random.Random(459)
-starts = [{"good": rng.uniform(-20, 20), "bad": rng.uniform(-20, 20)}
-          for _ in range(5)]
-ends = [value_iterate(s0, 80) for s0 in starts]
-check("unique fixed point from five random starts",
-      all(sup_norm(e, ends[0]) < 1e-9 for e in ends) and sup_norm(ends[0], V) < 1e-9,
-      f"spread={max(sup_norm(e, ends[0]) for e in ends):.3e}")
-
-# (4) Contraction factor: ||T u - T v|| <= beta ||u - v|| (Blackwell step).
-pairs = [({"good": rng.uniform(-9, 9), "bad": rng.uniform(-9, 9)},
-          {"good": rng.uniform(-9, 9), "bad": rng.uniform(-9, 9)})
-         for _ in range(20)]
-ok4 = all(sup_norm(bellman(u), bellman(w)) <= BETA * sup_norm(u, w) + 1e-12
-          for u, w in pairs)
-check("Bellman operator is a beta-contraction in sup norm", ok4)
-
-# (5) Residual certificate: ||v - V|| <= ||T v - v|| / (1 - beta).
-#     At v0 = (2, 0): residual ||T v0 - v0|| = 1, bound = 1/(1/2) = 2 = ||v0-V||.
-v0 = {"good": 2.0, "bad": 0.0}
-residual = sup_norm(bellman(v0), v0)
-check("residual certificate ||v-V|| <= ||Tv-v||/(1-beta) (tight at v0)",
-      sup_norm(v0, V) <= residual / (1 - BETA) + 1e-12,
-      f"||v-V||={sup_norm(v0, V)}, bound={residual / (1 - BETA)}")
-
-# (6) Iteration certificate: ||T^n v - V|| <= beta^n ||T v - v|| / (1 - beta).
-ok6 = True
-for n in range(1, 6):
-    vn = value_iterate(v0, n)
-    bound = BETA ** n * residual / (1 - BETA)
-    ok6 = ok6 and sup_norm(vn, V) <= bound + 1e-12
-check("iteration certificates hold for n=1..5", ok6)
-
-# (7) Greedy policy attains equality: operate in good, replace in bad.
-#     From bad: -1 + 1/2*(2 + 1/2*2 + ...) = -1 + 1/2*4 = 1 = V(bad).
-sigma = greedy_policy(V)
-check("greedy stationary policy is operate-in-good / replace-in-bad",
-      sigma == {"good": "operate", "bad": "replace"}, f"sigma={sigma}")
-check("greedy policy payoff equals V at every state (equality attained)",
-      abs(plan_payoff("bad", sigma) - V["bad"]) < 1e-9
-      and abs(plan_payoff("good", sigma) - V["good"]) < 1e-9,
-      f"payoff(bad)={plan_payoff('bad', sigma)}, payoff(good)={plan_payoff('good', sigma)}")
-
-# (8) Plan dominance: a feasible non-greedy plan is dominated by V.
-#     Always-operate from bad pays 0 < 1; always-replace from good pays 0 < 4.
-check("non-greedy feasible plan is dominated (always-operate from bad pays 0 < V(bad)=1)",
-      plan_payoff("bad", {"bad": "operate", "good": "operate"}) < V["bad"] - 1e-9)
-check("non-greedy feasible plan is dominated (always-replace from good pays 0 < V(good)=4)",
-      plan_payoff("good", {"good": "replace", "bad": "replace"}) < V["good"] - 1e-9)
-
-# (9) Boundary client, tie: bad-state replace reward -2 at beta=1/2 gives
-#     V(bad)=0 and BOTH bad-state actions optimal (ties, not unique policies).
-TIE_REWARD = dict(REWARD)
-TIE_REWARD[("bad", "replace")] = -2.0
-Vtie = value_iterate({"good": 0.0, "bad": 0.0}, 60, reward=TIE_REWARD)
-check("tie client: replace-in-bad reward -2 gives V(bad)=0",
-      abs(Vtie["bad"]) < 1e-9, f"V={Vtie}")
-tie_max = all_maximizers(Vtie, "bad", reward=TIE_REWARD)
-check("tie client: both bad-state actions are maximizers (policy not unique)",
-      sorted(tie_max) == ["operate", "replace"], f"maximizers={tie_max}")
-
-# (10) Boundary client, infeasible action: a high-reward action outside the
-#      menu must not affect the maximum. Add "hyper" (pays 100 in bad) to the
-#      action space; excluded from bad's menu, V(bad) stays 0 (operate
-#      forever). Admitting it flips V(bad) to 102 = 100 + beta*V(good): the
-#      menu restricts the maximum.
-REWARD_HYPER = dict(REWARD)
-REWARD_HYPER[("bad", "hyper")] = 100.0
-TRANS_HYPER = dict(TRANS)
-TRANS_HYPER[("bad", "hyper")] = "good"   # hyper behaves like replace, pays 100
-MENU_RESTRICTED = {"good": ["operate"], "bad": ["operate"]}
-Vres = value_iterate({"good": 0.0, "bad": 0.0}, 60,
-                     reward=REWARD_HYPER, trans=TRANS_HYPER, menu=MENU_RESTRICTED)
-check("infeasible high-reward action does not enter the maximum",
-      abs(Vres["good"] - 4.0) < 1e-9 and abs(Vres["bad"]) < 1e-9, f"V={Vres}")
-MENU_HYPER = {"good": ["operate"], "bad": ["operate", "hyper"]}
-Vres2 = value_iterate({"good": 0.0, "bad": 0.0}, 60,
-                      reward=REWARD_HYPER, trans=TRANS_HYPER, menu=MENU_HYPER)
-check("admitting the high-reward action flips V(bad) to 100 + beta*V(good) = 102",
-      abs(Vres2["bad"] - 102.0) < 1e-9, f"V={Vres2}")
-
-# (11) Boundary client, beta=0: reduces to immediate-reward maximization.
-V0 = bellman({"good": 99.0, "bad": 99.0}, beta=0.0)
-check("beta=0 reduces to myopic immediate-reward maximization",
-      abs(V0["good"] - 2.0) < 1e-12 and abs(V0["bad"]) < 1e-12, f"V={V0}")
-
-# (12) Boundary client, beta=1: a one-state reward-1 self-loop has no finite
-#      Bellman fixed point (iteration diverges: T^n 0 = n grows without bound).
-v1 = {"x": 0.0}
-for _ in range(12):
-    v1 = bellman(v1, beta=1.0, reward={("x", "stay"): 1.0},
-                 trans={("x", "stay"): "x"}, menu={"x": ["stay"]})
-diverged = abs(v1["x"] - 12.0) < 1e-9  # grows without bound, no fixed point
-check("beta=1 self-loop has no finite fixed point (T^n 0 = n diverges)", diverged)
-
-# (12b) Boundary client, beta=1 EXISTENCE without uniqueness: the zero-reward
-#      self-loop map T(v) = 0 + v is the identity -- EVERY v is a fixed
-#      point. Existence survives the boundary; uniqueness does not (the
-#      contraction certificate is what breaks, not Banach's existence side).
-zero_rw = {("x", "stay"): 0.0}
-zero_tr = {("x", "stay"): "x"}
-zero_mn = {"x": ["stay"]}
-Tz1 = bellman({"x": 0.0}, beta=1.0, reward=zero_rw, trans=zero_tr, menu=zero_mn)
-Tz2 = bellman({"x": 5.0}, beta=1.0, reward=zero_rw, trans=zero_tr, menu=zero_mn)
-check("beta=1 zero-reward self-loop: T is the identity (every v is a fixed point)",
-      Tz1 == {"x": 0.0} and Tz2 == {"x": 5.0}, f"T(0)={Tz1}, T(5)={Tz2}")
-check("beta=1 zero-reward self-loop: two distinct fixed points (non-unique)",
-      Tz1["x"] != Tz2["x"],
-      "uniqueness fails at beta=1: the contraction argument is what breaks")
-
-# (12c) Boundary client, beta=1 contraction degeneracy: the reward-1 self-loop
-#      map T(v) = 1 + v PRESERVES distances exactly, ||Tu - Tv|| = ||u - v||
-#      (Lipschitz constant 1, not a contraction). The same map at beta=1/2
-#      contracts with ratio 1/2. The reviewer's point made concrete: at
-#      beta=1 the contraction argument gives no gain, so no finite fixed
-#      point is forced even on a one-state finite space.
-rw1 = {("x", "stay"): 1.0}
-tr1 = {("x", "stay"): "x"}
-mn1 = {"x": ["stay"]}
-d_one = abs(bellman({"x": 0.0}, beta=1.0, reward=rw1, trans=tr1, menu=mn1)["x"]
-            - bellman({"x": 10.0}, beta=1.0, reward=rw1, trans=tr1, menu=mn1)["x"])
-d_half = abs(bellman({"x": 0.0}, beta=0.5, reward=rw1, trans=tr1, menu=mn1)["x"]
-             - bellman({"x": 10.0}, beta=0.5, reward=rw1, trans=tr1, menu=mn1)["x"])
-check("beta=1 reward-1 self-loop: ||Tu-Tv|| = ||u-v|| (ratio 1, no gain)",
-      abs(d_one - 10.0) < 1e-12, f"||Tu-Tv||={d_one}")
-check("beta=1/2 same map: ||Tu-Tv|| <= (1/2)||u-v|| (contraction)",
-      d_half <= 5.0 + 1e-12, f"||Tu-Tv||={d_half}")
-
-# (13) Fixed-policy evaluation is NOT optimality: the always-operate policy
-#      evaluated from bad solves V^pi = r^pi + beta P^pi V^pi with V^pi(bad)=0,
-#      while the Bellman operator gives 1. The two operators differ.
-def policy_eval_value(policy, n=200):
-    """Solve V^pi = r^pi + beta P^pi V^pi by iteration (policy evaluation)."""
-    v = {s: 0.0 for s in STATES}
-    for _ in range(n):
-        v = {s: REWARD[(s, policy[s])] + BETA * v[TRANS[(s, policy[s])]]
-             for s in STATES}
-    return v
+def prefix(s, actions):
+    start, reward, gaps = s, F(0), F(0)
+    for t,a in enumerate(actions):
+        r, nxt = table[s][a]
+        reward += beta**t*r
+        gaps += beta**t*(V[s]-q(table,beta,V,s,a))
+        s = nxt
+    return reward + beta**len(actions)*V[s], gaps, V[start]
 
 
-v_op = policy_eval_value({"good": "operate", "bad": "operate"})
-check("policy evaluation of always-operate from bad is 0, not V(bad)=1",
-      abs(v_op["bad"]) < 1e-9 and abs(v_op["good"] - 4.0) < 1e-9, f"V^pi={v_op}")
-
-# (14) Choice API: maximizers are nonempty on finite menus and attained by a
-#      feasible action; ties return every maximizer.
-check("maximizers nonempty and attained on every state",
-      all(len(all_maximizers(V, s)) >= 1 for s in STATES)
-      and all_maximizers(V, "good") == ["operate"]
-      and all_maximizers(V, "bad") == ["replace"])
-
-# ---------- summary -----------------------------------------------------------
-passed = sum(1 for _, ok, _ in results if ok)
-print(f"\n{passed}/{len(results)} checks passed")
-raise SystemExit(0 if passed == len(results) else 1)
+checks_n = [prefix(s,seq) for s in table for seq in product(('operate','replace'),repeat=6)]
+check('128 time-indexed prefixes telescope and obey the upper bound',
+      len(checks_n) == 128 and all(g >= 0 and x + g == y for x,g,y in checks_n))
+check('delay replacement by one period: strict loss 1/2 versus immediate replacement',
+      prefix('bad',('operate','replace')) == (F(1,2),F(1,2),1) and prefix('bad',('replace','operate')) == (1,0,1))
+tie = {**table, 'bad': {'operate':(0,'bad'),'replace':(-2,'good')}}
+check('tie is a fixed point with both bad actions', bellman(tie,beta,{'good':4,'bad':0}) == {'good':4,'bad':0}
+      and argmax(tie,beta,{'good':4,'bad':0},'bad') == {'operate','replace'})
+restricted = {**table, 'bad':{'operate':(0,'bad')}}
+admitted = {**restricted,'bad':{**restricted['bad'],'hyper':(100,'good')}}
+check('menu boundary retains 0 or gives 102 when high action admitted',
+      bellman(restricted,beta,{'good':4,'bad':0}) == {'good':4,'bad':0}
+      and bellman(admitted,beta,{'good':4,'bad':102}) == {'good':4,'bad':102})
+check('discount zero is myopic', bellman(table,F(0),V) == {'good':2,'bad':0})
+unit = {'x': {'stay': (1,'x')}}
+zero = {'x': {'stay': (0,'x')}}
+check('reward-one beta=1 adds one at every tested value and preserves distance',
+      all(bellman(unit,F(1),{'x':F(x)}) == {'x':x+1} for x in (0,5,10))
+      and norm(bellman(unit,F(1),{'x':0}),bellman(unit,F(1),{'x':10})) == 10)
+check('zero-reward beta=1 admits fixed points 0 and 5, realized reward zero',
+      all(bellman(zero,F(1),{'x':F(x)}) == {'x':x} for x in (0,5))
+      and sum(zero['x']['stay'][0] for _ in range(12)) == 0)
+print(f'{sum(checks)}/{len(checks)} checks pass')
+raise SystemExit(0 if all(checks) else 1)
 ```
