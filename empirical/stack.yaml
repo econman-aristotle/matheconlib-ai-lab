@@ -182,13 +182,14 @@ Resources:
       SecurityGroupEgress:
         - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
         - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
-  Worker:
+  WorkerV2:
     Type: AWS::EC2::Instance
     Metadata:
       com.aws.cloudformation.Context:
         why: Run a single persistent Lean cache and proof search loop
         must: Block inbound connections and isolate Lean from credentials
     Properties:
+      InstanceInitiatedShutdownBehavior: stop
       InstanceType: m6i.xlarge
       ImageId: !Ref Image
       IamInstanceProfile: !Ref Profile
@@ -233,11 +234,12 @@ Resources:
             touch ready
           fi
           export PATH=/opt/lean/bin:$PATH
-          exec .venv/bin/python worker.py run
+          .venv/bin/python worker.py run
+          systemctl --no-block poweroff
           START
           systemctl daemon-reload
           systemctl enable --now econsolve
 Outputs:
   Bucket: {Value: !Ref Store}
   PublicFeed: {Value: !Sub 'https://${Feed.DomainName}'}
-  Instance: {Value: !Ref Worker}
+  Instance: {Value: !Ref WorkerV2}

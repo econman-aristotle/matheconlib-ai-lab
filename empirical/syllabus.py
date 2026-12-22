@@ -96,8 +96,53 @@ goal("vacancy","Compare estimated vacancy rates in tracts 101 and 102","(87 : �
 goal("income","Median household income estimate gap in dollars","(51763 : ℝ) - 47868 = 3895")
 goal("overlap","The two reported household income intervals overlap","(51763 : ℝ)-14455 ≤ 47868+12999 ∧ (47868 : ℝ)-12999 ≤ 51763+14455")
 
+topic("Probability and sampling theory",[18,3,0,23],"Use probability measures and random variables to formalize uncertainty and limit laws.")
+rv = "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] "
+goal("populationVariance","Variance as the second central moment",rv+"(X : Ω → ℝ), MemLp X 2 μ → variance X μ = (∫ ω, X ω ^ 2 ∂μ) - (∫ ω, X ω ∂μ)^2")
+goal("chebyshev","Chebyshev probability bound",rv+"(X : Ω → ℝ) (c : ℝ), MemLp X 2 μ → 0 < c → μ {ω | c ≤ |X ω - (∫ i, X i ∂μ)|} ≤ ENNReal.ofReal (variance X μ / c^2)")
+goal("varianceSum","Additivity for independent samples",rv+"(X Y : Ω → ℝ), MemLp X 2 μ → MemLp Y 2 μ → IndepFun X Y μ → variance (X+Y) μ = variance X μ + variance Y μ")
+goal("varianceMean","Variance of a pairwise independent sample mean",rv+"(X : ℕ → Ω → ℝ) (n : ℕ) (v : ℝ), 0 < n → (∀ i, MemLp (X i) 2 μ) → (∀ i, variance (X i) μ = v) → Pairwise (fun i j => IndepFun (X i) (X j) μ) → variance (fun ω => (∑ i ∈ Finset.range n, X i ω) / n) μ = v / n")
+goal("lln","Strong law for the sample mean",rv+"(X : ℕ → Ω → ℝ), Integrable (X 0) μ → Pairwise (fun i j => IndepFun (X i) (X j) μ) → (∀ i, IdentDistrib (X i) (X 0) μ μ) → ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ => (∑ i ∈ Finset.range n, X i ω) / n) atTop (𝓝 (∫ i, X 0 i ∂μ))")
+goal("clt","Central limit theorem for centered sums",rv+"(X : ℕ → Ω → ℝ) (Y : Ω → ℝ), HasLaw Y (gaussianReal 0 (variance (X 0) μ).toNNReal) μ → MemLp (X 0) 2 μ → iIndepFun X μ → (∀ i, IdentDistrib (X i) (X 0) μ μ) → TendstoInDistribution (fun (n : ℕ) ω => (Real.sqrt n)⁻¹ * ((∑ k ∈ Finset.range n, X k ω) - n * (∫ i, X 0 i ∂μ))) atTop Y (fun _ => μ) μ")
+goal("squareRisk","Unbiased estimator risk equals variance",rv+"(X : Ω → ℝ) (θ : ℝ), MemLp X 2 μ → (∫ i, X i ∂μ) = θ → (∫ i, (X i-θ)^2 ∂μ) = variance X μ")
+goal("sampleCov","Independent regressors have zero covariance",rv+"(X Y : Ω → ℝ), MemLp X 2 μ → MemLp Y 2 μ → IndepFun X Y μ → (∫ i, X i * Y i ∂μ) = (∫ i, X i ∂μ) * (∫ i, Y i ∂μ)")
+goal("markov","Markov inequality for a nonnegative outcome",rv+"(X : Ω → ℝ) (c : ℝ), Integrable X μ → (∀ i, 0 ≤ X i) → 0 < c → μ {ω | c ≤ X ω} ≤ ENNReal.ofReal ((∫ i, X i ∂μ)/c)")
+
+topic("Projection, instruments and consistency",[0,3,4,13],"Prove sample-to-population results and matrix projection identities.")
+goal("hat","Hat matrix is idempotent","∀ {n p : ℕ} (X : Matrix (Fin n) (Fin p) ℝ), IsUnit (X.transpose * X).det → let H := X * (X.transpose * X)⁻¹ * X.transpose; H*H = H")
+goal("matrixNormal","Normal equations for a full rank design","∀ {n p : ℕ} (X : Matrix (Fin n) (Fin p) ℝ) (y : Fin n → ℝ), IsUnit (X.transpose * X).det → let b := ((X.transpose * X)⁻¹).mulVec (X.transpose.mulVec y); X.transpose.mulVec (y-X.mulVec b) = 0")
+goal("residual","Annihilator is symmetric and idempotent","∀ {n : ℕ} (P : Matrix (Fin n) (Fin n) ℝ), P.transpose = P → P * P = P → (1-P).transpose = 1-P ∧ (1-P)*(1-P) = 1-P")
+goal("weightedFit","Weighted least squares optimum","∀ (n : ℕ) (x y w : Fin n → ℝ) (b c : ℝ), (∀ i, 0 ≤ w i) → (∑ i, w i * x i * (y i - b*x i)) = 0 → (∑ i, w i * (y i - b*x i)^2) ≤ ∑ i, w i * (y i - c*x i)^2")
+goal("ivConsistency","Almost sure convergence of a just-identified IV slope",rv+"(xy xx : ℕ → Ω → ℝ) (a b : ℝ), b ≠ 0 → (∀ᵐ ω ∂μ, Tendsto (fun n => xy n ω) atTop (𝓝 a)) → (∀ᵐ ω ∂μ, Tendsto (fun n => xx n ω) atTop (𝓝 b)) → ∀ᵐ ω ∂μ, Tendsto (fun n => xy n ω / xx n ω) atTop (𝓝 (a/b))")
+goal("gmmConsistency","Consistency from two sample cross moments","∀ (x y : ℕ → ℝ) (a b θ w : ℝ), 0 < w → a ≠ 0 → Tendsto x atTop (𝓝 (a*θ)) → Tendsto y atTop (𝓝 (b*θ)) → Tendsto (fun n => (a*x n + w*b*y n)/(a^2+w*b^2)) atTop (𝓝 θ)")
+goal("argmin","Uniform criterion error controls excess population loss","∀ (A : Type) (Q R : A → ℝ) (x y : A) (ε : ℝ), (∀ a, |Q a - R a| ≤ ε) → (∀ a, R x ≤ R a) → Q x ≤ Q y + 2*ε")
+goal("curvature","Quadratic growth gives an estimator error bound","∀ (Q R : ℝ → ℝ) (x y ε c : ℝ), 0 < c → (∀ a, |Q a - R a| ≤ ε) → (∀ a, R x ≤ R a) → (∀ a, c*(a-y)^2 ≤ Q a - Q y) → (x-y)^2 ≤ 2*ε/c")
+goal("linearization","First-order expansion of the inverse moment","∀ x y : ℝ, x ≠ 0 → y ≠ 0 → 1/x-1/y+(x-y)/y^2 = (x-y)^2/(x*y^2)")
+
+topic("Design-based causal inference",[11,12,16,17],"Formalize heterogeneous treatments, partial identification, and estimands over finite populations.")
+goal("finiteATE","Average unit effects equal the difference of potential outcome means","∀ (n : ℕ) (t c : Fin n → ℝ), (∑ i, (t i-c i))/n = (∑ i, t i)/n - (∑ i, c i)/n")
+goal("standardize","Nonnegative standardization weights bound the estimand","∀ (n : ℕ) (w t : Fin n → ℝ) (l u : ℝ), (∑ i, w i)=1 → (∀ i, 0 ≤ w i) → (∀ i, l ≤ t i ∧ t i ≤ u) → l ≤ (∑ i, w i*t i) ∧ (∑ i, w i*t i) ≤ u")
+goal("balance","Balance eliminates linear confounding","∀ (n : ℕ) (p q x : Fin n → ℝ) (a b : ℝ), (∑ i, p i) = ∑ i, q i → (∑ i, p i*x i) = ∑ i, q i*x i → (∑ i, p i*(a+b*x i)) = ∑ i, q i*(a+b*x i)")
+goal("manski","Sharp missing-response interval by constructing a completion","∀ p m y : ℝ, 0 ≤ p → p < 1 → p*m ≤ y → y ≤ p*m+1-p → ∃ u : ℝ, 0 ≤ u ∧ u ≤ 1 ∧ y = p*m+(1-p)*u")
+goal("aipw","Exact product remainder for augmented propensity weighting","∀ p q m u : ℝ, q ≠ 0 → m+p*(u-m)/q-u = (q-p)*(m-u)/q")
+goal("trimming","Overlap bounds the inverse propensity weight","∀ (n : ℕ) (p y : Fin n → ℝ) (δ M : ℝ), 0 < δ → (∀ i, δ ≤ p i) → (∀ i, |y i| ≤ M) → |∑ i, y i / p i| ≤ n * (M/δ)")
+goal("fuzzyRD","Fuzzy discontinuity from limiting outcomes and take-up","∀ (y d : ℕ → ℝ) (a b c e : ℝ), b ≠ e → Tendsto y atTop (𝓝 a) → Tendsto d atTop (𝓝 b) → Tendsto (fun n => (y n-c)/(d n-e)) atTop (𝓝 ((a-c)/(b-e)))")
+goal("twfe","Two-way demeaning removes additive effects","∀ (m n : ℕ) (a : Fin m → ℝ) (b : Fin n → ℝ) (i : Fin m) (j : Fin n), a i+b j - (∑ k, (a i+b k))/n - (∑ k, (a k+b j))/m + (∑ k, ∑ l, (a k+b l))/(m*n : ℝ) = 0")
+goal("itt","Noncompliance bounds the intent-to-treat effect","∀ (n : ℕ) (w d t : Fin n → ℝ) (B : ℝ), (∀ i, 0 ≤ w i) → (∀ i, 0 ≤ d i) → (∀ i, |t i| ≤ B) → |∑ i, w i*d i*t i| ≤ B * ∑ i, w i*d i")
+
+topic("Inference, learning and dynamics",[15,8,7,22],"Check convergence and finite-sample guarantees used in empirical models.")
+goal("deltaMethod","Scalar delta method along a deterministic sequence","∀ (f : ℝ → ℝ) (x r : ℕ → ℝ) (a b d : ℝ), HasDerivAt f d a → Tendsto x atTop (𝓝 a) → (∀ n, x n ≠ a) → Tendsto (fun n => r n*(x n-a)) atTop (𝓝 b) → Tendsto (fun n => r n*(f (x n)-f a)) atTop (𝓝 (d*b))")
+goal("ridgeLimit","Vanishing ridge penalty preserves coefficient limits","∀ (x y r : ℕ → ℝ) (a b : ℝ), a ≠ 0 → Tendsto x atTop (𝓝 a) → Tendsto y atTop (𝓝 b) → Tendsto r atTop (𝓝 0) → Tendsto (fun n => y n/(x n+r n)) atTop (𝓝 (b/a))")
+goal("forecastRisk","Population squared risk decomposes around the mean",rv+"(X : Ω → ℝ) (a : ℝ), MemLp X 2 μ → (∫ i, (X i-a)^2 ∂μ) = variance X μ + ((∫ i, X i ∂μ)-a)^2")
+goal("bonferroni","Familywise error under Bonferroni testing",rv+"(n : ℕ) (A : Fin n → Set Ω) (α : ℝ), 0 < n → 0 ≤ α → (∀ i, μ (A i) ≤ ENNReal.ofReal (α/n)) → μ (⋃ i, A i) ≤ ENNReal.ofReal α")
+goal("auc","Pairwise classification loss is bounded","∀ (n : ℕ) (x y : Fin n → ℝ), (∑ i, ∑ j, if x i ≤ y j then (1 : ℝ) else 0) ≤ (n : ℝ)^2")
+goal("crossFit","Cross-product remainders obey a finite Cauchy bound","∀ (n : ℕ) (x y : Fin n → ℝ), (∑ i, x i*y i)^2 ≤ (∑ i, x i^2)*(∑ i, y i^2)")
+goal("arLimit","Stable recursive forecasts converge to the long-run mean","∀ (x : ℕ → ℝ) (a b : ℝ), |b| < 1 → (∀ n, x (n+1)=a+b*x n) → Tendsto x atTop (𝓝 (a/(1-b)))")
+goal("hac","Bartlett weights are nonnegative within the lag window","∀ (m : ℕ) (r : ℕ → ℝ), (∀ i, 0 ≤ r i) → 0 ≤ ∑ i ∈ Finset.range (m+1), (1 - (i : ℝ)/(m+1))*r i")
+goal("contraction","Uniqueness of an estimated contraction fixed point","∀ (f : ℝ → ℝ) (r x y : ℝ), 0 ≤ r → r < 1 → (∀ a b, |f a-f b| ≤ r*|a-b|) → f x=x → f y=y → x=y")
+
 if __name__ == '__main__':
-    data = dict(version="1.0", topics=topics, data=dict(url="https://econsolve.com/atlas-data/county/54011.json",
+    data = dict(version="2.0", topics=topics, data=dict(url="https://econsolve.com/atlas-data/county/54011.json",
         sha256="89e55be66f215677ceaf2cedd955a762a325d894df322590d72d1e70b71c1fda",
         tracts=["54011000101","54011000102"], tables=["B23025","B25002","B19013"]))
     (root/'syllabus.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')

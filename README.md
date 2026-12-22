@@ -2,7 +2,7 @@
 
 [Live econometrics syllabus](https://econsolve.com/) · [Proof feed](https://d4qjn87f9wfwb.cloudfront.net/progress.json) · [Source index](https://econsolve.com/#desk/sources) · [Reproduce an audit](empirical/README.md)
 
-EconSolve formalizes econometrics and empirical applications in Lean. The first version contains 64 fixed statements in ten topics, including six checks against Census estimates. A Bedrock worker learns from successful proof scripts. A separate audit replays the proofs and checks the exact inputs. The percentage on the homepage refers to the declared syllabus. Extending that syllabus is an ongoing research task.
+EconSolve formalizes econometrics and empirical applications in Lean. Version 2 contains 100 fixed statements across 14 topics, including six checks against Census estimates. Its first 64 proofs passed a full replay in version 1. A Bedrock worker learns from successful proof scripts. A separate audit replays the proofs and checks the exact inputs. The percentage on the homepage refers to the declared syllabus. Extending that syllabus is an ongoing research task.
 
 ## Earlier research and contribution history
 

@@ -18,15 +18,15 @@ class TestWorker(unittest.TestCase):
         state=worker.fresh()
         with patch.object(worker,'check',side_effect=ValueError('bad proof')):
             with self.assertRaises(ValueError):
-                worker.record(state,'center','ring')
-        self.assertNotIn('center',state['proofs'])
-        state['attempts']['center']=1
-        self.assertNotEqual('center',worker.pending(state)[0])
-        with patch.object(worker,'check',return_value={'center':[]}):
-            worker.record(state,'center','ring')
-        self.assertIn('center',worker.select_skills('translate',state['proofs']))
-        self.assertNotIn('center',worker.pending(state))
-        self.assertGreater(worker.request('translate',state)['inferenceConfig']['maxTokens'],0)
+                worker.record(state,'populationVariance','ring')
+        self.assertNotIn('populationVariance',state['proofs'])
+        state['attempts']['populationVariance']=1
+        self.assertNotEqual('populationVariance',worker.pending(state)[0])
+        with patch.object(worker,'check',return_value={'populationVariance':[]}):
+            worker.record(state,'populationVariance','ring')
+        self.assertIn('populationVariance',worker.select_skills('chebyshev',state['proofs']))
+        self.assertNotIn('populationVariance',worker.pending(state))
+        self.assertGreater(worker.request('chebyshev',state)['inferenceConfig']['maxTokens'],0)
 
     def test_source(self):
         self.assertEqual(worker.source(worker.fresh()['proofs']),(worker.ROOT/'Launch.lean').read_text())

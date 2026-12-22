@@ -1,5 +1,5 @@
 {
-  "version": "1.0",
+  "version": "2.0",
   "topics": [
     {
       "title": "Sampling and moments",
@@ -436,6 +436,234 @@
           "id": "overlap",
           "title": "The two reported household income intervals overlap",
           "statement": "(51763 : ℝ)-14455 ≤ 47868+12999 ∧ (47868 : ℝ)-12999 ≤ 51763+14455"
+        }
+      ]
+    },
+    {
+      "title": "Probability and sampling theory",
+      "sources": [
+        "mlinegar/FormalProbability",
+        "LeanEconomics/LeanEconometrics",
+        "mostlyharmfuleconometrics/lean-hansen-econometrics",
+        "statopia/statlean4"
+      ],
+      "aims": "Use probability measures and random variables to formalize uncertainty and limit laws.",
+      "goals": [
+        {
+          "id": "populationVariance",
+          "title": "Variance as the second central moment",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (X : Ω → ℝ), MemLp X 2 μ → variance X μ = (∫ ω, X ω ^ 2 ∂μ) - (∫ ω, X ω ∂μ)^2"
+        },
+        {
+          "id": "chebyshev",
+          "title": "Chebyshev probability bound",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (X : Ω → ℝ) (c : ℝ), MemLp X 2 μ → 0 < c → μ {ω | c ≤ |X ω - (∫ i, X i ∂μ)|} ≤ ENNReal.ofReal (variance X μ / c^2)"
+        },
+        {
+          "id": "varianceSum",
+          "title": "Additivity for independent samples",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (X Y : Ω → ℝ), MemLp X 2 μ → MemLp Y 2 μ → IndepFun X Y μ → variance (X+Y) μ = variance X μ + variance Y μ"
+        },
+        {
+          "id": "varianceMean",
+          "title": "Variance of a pairwise independent sample mean",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (X : ℕ → Ω → ℝ) (n : ℕ) (v : ℝ), 0 < n → (∀ i, MemLp (X i) 2 μ) → (∀ i, variance (X i) μ = v) → Pairwise (fun i j => IndepFun (X i) (X j) μ) → variance (fun ω => (∑ i ∈ Finset.range n, X i ω) / n) μ = v / n"
+        },
+        {
+          "id": "lln",
+          "title": "Strong law for the sample mean",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (X : ℕ → Ω → ℝ), Integrable (X 0) μ → Pairwise (fun i j => IndepFun (X i) (X j) μ) → (∀ i, IdentDistrib (X i) (X 0) μ μ) → ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ => (∑ i ∈ Finset.range n, X i ω) / n) atTop (𝓝 (∫ i, X 0 i ∂μ))"
+        },
+        {
+          "id": "clt",
+          "title": "Central limit theorem for centered sums",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (X : ℕ → Ω → ℝ) (Y : Ω → ℝ), HasLaw Y (gaussianReal 0 (variance (X 0) μ).toNNReal) μ → MemLp (X 0) 2 μ → iIndepFun X μ → (∀ i, IdentDistrib (X i) (X 0) μ μ) → TendstoInDistribution (fun (n : ℕ) ω => (Real.sqrt n)⁻¹ * ((∑ k ∈ Finset.range n, X k ω) - n * (∫ i, X 0 i ∂μ))) atTop Y (fun _ => μ) μ"
+        },
+        {
+          "id": "squareRisk",
+          "title": "Unbiased estimator risk equals variance",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (X : Ω → ℝ) (θ : ℝ), MemLp X 2 μ → (∫ i, X i ∂μ) = θ → (∫ i, (X i-θ)^2 ∂μ) = variance X μ"
+        },
+        {
+          "id": "sampleCov",
+          "title": "Independent regressors have zero covariance",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (X Y : Ω → ℝ), MemLp X 2 μ → MemLp Y 2 μ → IndepFun X Y μ → (∫ i, X i * Y i ∂μ) = (∫ i, X i ∂μ) * (∫ i, Y i ∂μ)"
+        },
+        {
+          "id": "markov",
+          "title": "Markov inequality for a nonnegative outcome",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (X : Ω → ℝ) (c : ℝ), Integrable X μ → (∀ i, 0 ≤ X i) → 0 < c → μ {ω | c ≤ X ω} ≤ ENNReal.ofReal ((∫ i, X i ∂μ)/c)"
+        }
+      ]
+    },
+    {
+      "title": "Projection, instruments and consistency",
+      "sources": [
+        "mostlyharmfuleconometrics/lean-hansen-econometrics",
+        "LeanEconomics/LeanEconometrics",
+        "DavidRitzwoller/EconometricsLeanUtilities",
+        "ethanxli/lean-regression"
+      ],
+      "aims": "Prove sample-to-population results and matrix projection identities.",
+      "goals": [
+        {
+          "id": "hat",
+          "title": "Hat matrix is idempotent",
+          "statement": "∀ {n p : ℕ} (X : Matrix (Fin n) (Fin p) ℝ), IsUnit (X.transpose * X).det → let H := X * (X.transpose * X)⁻¹ * X.transpose; H*H = H"
+        },
+        {
+          "id": "matrixNormal",
+          "title": "Normal equations for a full rank design",
+          "statement": "∀ {n p : ℕ} (X : Matrix (Fin n) (Fin p) ℝ) (y : Fin n → ℝ), IsUnit (X.transpose * X).det → let b := ((X.transpose * X)⁻¹).mulVec (X.transpose.mulVec y); X.transpose.mulVec (y-X.mulVec b) = 0"
+        },
+        {
+          "id": "residual",
+          "title": "Annihilator is symmetric and idempotent",
+          "statement": "∀ {n : ℕ} (P : Matrix (Fin n) (Fin n) ℝ), P.transpose = P → P * P = P → (1-P).transpose = 1-P ∧ (1-P)*(1-P) = 1-P"
+        },
+        {
+          "id": "weightedFit",
+          "title": "Weighted least squares optimum",
+          "statement": "∀ (n : ℕ) (x y w : Fin n → ℝ) (b c : ℝ), (∀ i, 0 ≤ w i) → (∑ i, w i * x i * (y i - b*x i)) = 0 → (∑ i, w i * (y i - b*x i)^2) ≤ ∑ i, w i * (y i - c*x i)^2"
+        },
+        {
+          "id": "ivConsistency",
+          "title": "Almost sure convergence of a just-identified IV slope",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (xy xx : ℕ → Ω → ℝ) (a b : ℝ), b ≠ 0 → (∀ᵐ ω ∂μ, Tendsto (fun n => xy n ω) atTop (𝓝 a)) → (∀ᵐ ω ∂μ, Tendsto (fun n => xx n ω) atTop (𝓝 b)) → ∀ᵐ ω ∂μ, Tendsto (fun n => xy n ω / xx n ω) atTop (𝓝 (a/b))"
+        },
+        {
+          "id": "gmmConsistency",
+          "title": "Consistency from two sample cross moments",
+          "statement": "∀ (x y : ℕ → ℝ) (a b θ w : ℝ), 0 < w → a ≠ 0 → Tendsto x atTop (𝓝 (a*θ)) → Tendsto y atTop (𝓝 (b*θ)) → Tendsto (fun n => (a*x n + w*b*y n)/(a^2+w*b^2)) atTop (𝓝 θ)"
+        },
+        {
+          "id": "argmin",
+          "title": "Uniform criterion error controls excess population loss",
+          "statement": "∀ (A : Type) (Q R : A → ℝ) (x y : A) (ε : ℝ), (∀ a, |Q a - R a| ≤ ε) → (∀ a, R x ≤ R a) → Q x ≤ Q y + 2*ε"
+        },
+        {
+          "id": "curvature",
+          "title": "Quadratic growth gives an estimator error bound",
+          "statement": "∀ (Q R : ℝ → ℝ) (x y ε c : ℝ), 0 < c → (∀ a, |Q a - R a| ≤ ε) → (∀ a, R x ≤ R a) → (∀ a, c*(a-y)^2 ≤ Q a - Q y) → (x-y)^2 ≤ 2*ε/c"
+        },
+        {
+          "id": "linearization",
+          "title": "First-order expansion of the inverse moment",
+          "statement": "∀ x y : ℝ, x ≠ 0 → y ≠ 0 → 1/x-1/y+(x-y)/y^2 = (x-y)^2/(x*y^2)"
+        }
+      ]
+    },
+    {
+      "title": "Design-based causal inference",
+      "sources": [
+        "Jiyuan-Tan/CausalSmith",
+        "adamrsophie/Causal-Inference-Lean",
+        "kajitetsuya/lean-late-design",
+        "kajitetsuya/lean-econometrics"
+      ],
+      "aims": "Formalize heterogeneous treatments, partial identification, and estimands over finite populations.",
+      "goals": [
+        {
+          "id": "finiteATE",
+          "title": "Average unit effects equal the difference of potential outcome means",
+          "statement": "∀ (n : ℕ) (t c : Fin n → ℝ), (∑ i, (t i-c i))/n = (∑ i, t i)/n - (∑ i, c i)/n"
+        },
+        {
+          "id": "standardize",
+          "title": "Nonnegative standardization weights bound the estimand",
+          "statement": "∀ (n : ℕ) (w t : Fin n → ℝ) (l u : ℝ), (∑ i, w i)=1 → (∀ i, 0 ≤ w i) → (∀ i, l ≤ t i ∧ t i ≤ u) → l ≤ (∑ i, w i*t i) ∧ (∑ i, w i*t i) ≤ u"
+        },
+        {
+          "id": "balance",
+          "title": "Balance eliminates linear confounding",
+          "statement": "∀ (n : ℕ) (p q x : Fin n → ℝ) (a b : ℝ), (∑ i, p i) = ∑ i, q i → (∑ i, p i*x i) = ∑ i, q i*x i → (∑ i, p i*(a+b*x i)) = ∑ i, q i*(a+b*x i)"
+        },
+        {
+          "id": "manski",
+          "title": "Sharp missing-response interval by constructing a completion",
+          "statement": "∀ p m y : ℝ, 0 ≤ p → p < 1 → p*m ≤ y → y ≤ p*m+1-p → ∃ u : ℝ, 0 ≤ u ∧ u ≤ 1 ∧ y = p*m+(1-p)*u"
+        },
+        {
+          "id": "aipw",
+          "title": "Exact product remainder for augmented propensity weighting",
+          "statement": "∀ p q m u : ℝ, q ≠ 0 → m+p*(u-m)/q-u = (q-p)*(m-u)/q"
+        },
+        {
+          "id": "trimming",
+          "title": "Overlap bounds the inverse propensity weight",
+          "statement": "∀ (n : ℕ) (p y : Fin n → ℝ) (δ M : ℝ), 0 < δ → (∀ i, δ ≤ p i) → (∀ i, |y i| ≤ M) → |∑ i, y i / p i| ≤ n * (M/δ)"
+        },
+        {
+          "id": "fuzzyRD",
+          "title": "Fuzzy discontinuity from limiting outcomes and take-up",
+          "statement": "∀ (y d : ℕ → ℝ) (a b c e : ℝ), b ≠ e → Tendsto y atTop (𝓝 a) → Tendsto d atTop (𝓝 b) → Tendsto (fun n => (y n-c)/(d n-e)) atTop (𝓝 ((a-c)/(b-e)))"
+        },
+        {
+          "id": "twfe",
+          "title": "Two-way demeaning removes additive effects",
+          "statement": "∀ (m n : ℕ) (a : Fin m → ℝ) (b : Fin n → ℝ) (i : Fin m) (j : Fin n), a i+b j - (∑ k, (a i+b k))/n - (∑ k, (a k+b j))/m + (∑ k, ∑ l, (a k+b l))/(m*n : ℝ) = 0"
+        },
+        {
+          "id": "itt",
+          "title": "Noncompliance bounds the intent-to-treat effect",
+          "statement": "∀ (n : ℕ) (w d t : Fin n → ℝ) (B : ℝ), (∀ i, 0 ≤ w i) → (∀ i, 0 ≤ d i) → (∀ i, |t i| ≤ B) → |∑ i, w i*d i*t i| ≤ B * ∑ i, w i*d i"
+        }
+      ]
+    },
+    {
+      "title": "Inference, learning and dynamics",
+      "sources": [
+        "kajitetsuya/lean-empirical-process",
+        "djachoc/hansen-books-lean",
+        "LeanEconomics/MonetaryEconomics",
+        "LeanEconomics/DynamicProgramming"
+      ],
+      "aims": "Check convergence and finite-sample guarantees used in empirical models.",
+      "goals": [
+        {
+          "id": "deltaMethod",
+          "title": "Scalar delta method along a deterministic sequence",
+          "statement": "∀ (f : ℝ → ℝ) (x r : ℕ → ℝ) (a b d : ℝ), HasDerivAt f d a → Tendsto x atTop (𝓝 a) → (∀ n, x n ≠ a) → Tendsto (fun n => r n*(x n-a)) atTop (𝓝 b) → Tendsto (fun n => r n*(f (x n)-f a)) atTop (𝓝 (d*b))"
+        },
+        {
+          "id": "ridgeLimit",
+          "title": "Vanishing ridge penalty preserves coefficient limits",
+          "statement": "∀ (x y r : ℕ → ℝ) (a b : ℝ), a ≠ 0 → Tendsto x atTop (𝓝 a) → Tendsto y atTop (𝓝 b) → Tendsto r atTop (𝓝 0) → Tendsto (fun n => y n/(x n+r n)) atTop (𝓝 (b/a))"
+        },
+        {
+          "id": "forecastRisk",
+          "title": "Population squared risk decomposes around the mean",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (X : Ω → ℝ) (a : ℝ), MemLp X 2 μ → (∫ i, (X i-a)^2 ∂μ) = variance X μ + ((∫ i, X i ∂μ)-a)^2"
+        },
+        {
+          "id": "bonferroni",
+          "title": "Familywise error under Bonferroni testing",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ] (n : ℕ) (A : Fin n → Set Ω) (α : ℝ), 0 < n → 0 ≤ α → (∀ i, μ (A i) ≤ ENNReal.ofReal (α/n)) → μ (⋃ i, A i) ≤ ENNReal.ofReal α"
+        },
+        {
+          "id": "auc",
+          "title": "Pairwise classification loss is bounded",
+          "statement": "∀ (n : ℕ) (x y : Fin n → ℝ), (∑ i, ∑ j, if x i ≤ y j then (1 : ℝ) else 0) ≤ (n : ℝ)^2"
+        },
+        {
+          "id": "crossFit",
+          "title": "Cross-product remainders obey a finite Cauchy bound",
+          "statement": "∀ (n : ℕ) (x y : Fin n → ℝ), (∑ i, x i*y i)^2 ≤ (∑ i, x i^2)*(∑ i, y i^2)"
+        },
+        {
+          "id": "arLimit",
+          "title": "Stable recursive forecasts converge to the long-run mean",
+          "statement": "∀ (x : ℕ → ℝ) (a b : ℝ), |b| < 1 → (∀ n, x (n+1)=a+b*x n) → Tendsto x atTop (𝓝 (a/(1-b)))"
+        },
+        {
+          "id": "hac",
+          "title": "Bartlett weights are nonnegative within the lag window",
+          "statement": "∀ (m : ℕ) (r : ℕ → ℝ), (∀ i, 0 ≤ r i) → 0 ≤ ∑ i ∈ Finset.range (m+1), (1 - (i : ℝ)/(m+1))*r i"
+        },
+        {
+          "id": "contraction",
+          "title": "Uniqueness of an estimated contraction fixed point",
+          "statement": "∀ (f : ℝ → ℝ) (r x y : ℝ), 0 ≤ r → r < 1 → (∀ a b, |f a-f b| ≤ r*|a-b|) → f x=x → f y=y → x=y"
         }
       ]
     }

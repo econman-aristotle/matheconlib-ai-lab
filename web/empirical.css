@@ -16,7 +16,7 @@
 #empirical .em-count { font:normal clamp(3.6rem,5vw,5rem)/1.12 var(--serif); margin:12px 0 26px; display:flex; align-items:baseline; gap:12px; }
 #empirical .em-count span { font-size:.52em; color:#accac1; }
 #empirical .em-count b { margin-left:auto; font:normal 1.3rem var(--mono); color:var(--em-lime); }
-#empirical .em-grid { display:grid; grid-template-columns:repeat(16,minmax(0,1fr)); gap:5px; }
+#empirical .em-grid { display:grid; grid-template-columns:repeat(20,minmax(0,1fr)); gap:5px; }
 #empirical .em-grid i { background:#39635c; aspect-ratio:1; border-radius:2px; }
 #empirical .em-grid i.checked { background:var(--em-lime); }
 #empirical .em-caption { display:flex; justify-content:space-between; gap:7px; align-items:center; margin:24px 0 9px; flex-wrap:wrap; font-size:.94rem; }
