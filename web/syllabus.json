@@ -1,0 +1,456 @@
+{
+  "version": "1.0",
+  "topics": [
+    {
+      "title": "Sampling and moments",
+      "sources": [
+        "djachoc/hansen-books-lean",
+        "mlinegar/FormalProbability",
+        "statopia/statlean4"
+      ],
+      "aims": "Connect finite samples to population quantities under explicit sampling assumptions.",
+      "goals": [
+        {
+          "id": "center",
+          "title": "Centered observations sum to zero",
+          "statement": "∀ (n : ℕ) (x : Fin n → ℝ) (m : ℝ), ∑ i, x i = n * m → ∑ i, (x i - m) = 0"
+        },
+        {
+          "id": "translate",
+          "title": "Translation of the sample total",
+          "statement": "∀ (n : ℕ) (x : Fin n → ℝ) (a : ℝ), ∑ i, (x i + a) = ∑ i, x i + n * a"
+        },
+        {
+          "id": "anova",
+          "title": "Within and between sums of squares",
+          "statement": "∀ (n : ℕ) (x : Fin n → ℝ) (m a : ℝ), ∑ i, (x i - m) = 0 → ∑ i, (x i - a)^2 = ∑ i, (x i - m)^2 + n * (m - a)^2"
+        },
+        {
+          "id": "moment",
+          "title": "Variance from raw moments",
+          "statement": "∀ (n : ℕ) (x : Fin n → ℝ) (m : ℝ), ∑ i, x i = n * m → ∑ i, (x i - m)^2 = ∑ i, (x i)^2 - n*m^2"
+        },
+        {
+          "id": "mixture",
+          "title": "Two-stratum variance decomposition",
+          "statement": "∀ p a b v w : ℝ, p*(v+a^2)+(1-p)*(w+b^2)-(p*a+(1-p)*b)^2 = p*v+(1-p)*w+p*(1-p)*(a-b)^2"
+        },
+        {
+          "id": "population",
+          "title": "Linearity of population means",
+          "statement": "∀ {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (x y : Ω → ℝ), Integrable x μ → Integrable y μ → (∫ i, (x i - y i) ∂μ) = (∫ i, x i ∂μ) - (∫ i, y i ∂μ)"
+        }
+      ]
+    },
+    {
+      "title": "Linear regression",
+      "sources": [
+        "mostlyharmfuleconometrics/lean-hansen-econometrics",
+        "DavidRitzwoller/EconometricsLeanUtilities",
+        "ethanxli/lean-regression"
+      ],
+      "aims": "Derive least squares and partial regression from orthogonality and rank.",
+      "goals": [
+        {
+          "id": "normal",
+          "title": "Least squares normal equation",
+          "statement": "∀ (n : ℕ) (x y : Fin n → ℝ) (b : ℝ), ∑ i, x i * y i = b * ∑ i, (x i)^2 → ∑ i, x i * (y i - b*x i) = 0"
+        },
+        {
+          "id": "ols",
+          "title": "Global least squares optimality",
+          "statement": "∀ (n : ℕ) (x y : Fin n → ℝ) (b c : ℝ), ∑ i, x i * (y i - b*x i) = 0 → ∑ i, (y i - b*x i)^2 ≤ ∑ i, (y i - c*x i)^2"
+        },
+        {
+          "id": "rank",
+          "title": "Full rank identifies the coefficient",
+          "statement": "∀ (n : ℕ) (A : Matrix (Fin n) (Fin n) ℝ) (b c : Fin n → ℝ), IsUnit A.det → A.mulVec b = A.mulVec c → b = c"
+        },
+        {
+          "id": "projection",
+          "title": "An idempotent projection kills its residual",
+          "statement": "∀ (n : ℕ) (P : Matrix (Fin n) (Fin n) ℝ), P*P = P → P*(1-P) = 0"
+        },
+        {
+          "id": "fwl",
+          "title": "Partial regression with two covariates",
+          "statement": "∀ a b c d e u v : ℝ, a ≠ 0 → a*c - b^2 ≠ 0 → d = a*u+b*v → e = b*u+c*v → v = (e-b*d/a)/(c-b^2/a)"
+        },
+        {
+          "id": "ovb",
+          "title": "Omitted-variable bias",
+          "statement": "∀ xx xy xz b c : ℝ, xx ≠ 0 → xy = xx*b+xz*c → xy/xx - b = c*(xz/xx)"
+        },
+        {
+          "id": "attenuation",
+          "title": "Classical measurement error attenuates slopes",
+          "statement": "∀ b v w : ℝ, 0 ≤ b → 0 < v → 0 ≤ w → 0 ≤ b*v/(v+w) ∧ b*v/(v+w) ≤ b"
+        }
+      ]
+    },
+    {
+      "title": "Identification and instrumental variables",
+      "sources": [
+        "matheconlib/matheconlib",
+        "adamrsophie/Causal-Inference-Lean",
+        "kajitetsuya/lean-late-design",
+        "kajitetsuya/lean-econometrics"
+      ],
+      "aims": "Separate instrument relevance, exclusion, and monotonicity.",
+      "goals": [
+        {
+          "id": "iv",
+          "title": "Just-identified IV moment",
+          "statement": "∀ zy zx b : ℝ, zx ≠ 0 → zy - b*zx = 0 → zy/zx = b"
+        },
+        {
+          "id": "exclusion",
+          "title": "Bounded exclusion sensitivity",
+          "statement": "∀ zy zx b ε : ℝ, 0 < zx → |zy - b*zx| ≤ ε → |zy/zx - b| ≤ ε/zx"
+        },
+        {
+          "id": "weak",
+          "title": "Weak first stages amplify deviations",
+          "statement": "∀ a b ε : ℝ, 0 < a → a ≤ b → 0 ≤ ε → ε/b ≤ ε/a"
+        },
+        {
+          "id": "late",
+          "title": "Wald ratio for a complier mixture",
+          "statement": "∀ p a n ya yn y₁ y₀ : ℝ, 0 < p → ((a*ya+n*yn+p*y₁)-(a*ya+n*yn+p*y₀))/((a+p)-a) = y₁-y₀"
+        },
+        {
+          "id": "defiers",
+          "title": "Defiers and Wald extrapolation",
+          "statement": "∀ p q t d : ℝ, 0 < q → q < p → d < t → t < (p*t-q*d)/(p-q)"
+        },
+        {
+          "id": "bounds",
+          "title": "Worst-case bounds for missing outcomes",
+          "statement": "∀ p m u : ℝ, 0 ≤ p → p ≤ 1 → 0 ≤ u → u ≤ 1 → p*m ≤ p*m+(1-p)*u ∧ p*m+(1-p)*u ≤ p*m+1-p"
+        }
+      ]
+    },
+    {
+      "title": "Treatment effects and experiments",
+      "sources": [
+        "Jiyuan-Tan/CausalSmith",
+        "adamrsophie/Causal-Inference-Lean",
+        "kajitetsuya/lean-late-design",
+        "statopia/statlean4"
+      ],
+      "aims": "Relate observable contrasts to counterfactual means.",
+      "goals": [
+        {
+          "id": "selection",
+          "title": "Selection bias decomposition",
+          "statement": "∀ t c u : ℝ, t-c = (t-u)+(u-c)"
+        },
+        {
+          "id": "ate",
+          "title": "ATE as a mixture of ATT and ATU",
+          "statement": "∀ p a b c d : ℝ, (p*a+(1-p)*b)-(p*c+(1-p)*d) = p*(a-c)+(1-p)*(b-d)"
+        },
+        {
+          "id": "ipw",
+          "title": "Inverse propensity weighting in a stratum",
+          "statement": "∀ p t c : ℝ, 0 < p → p < 1 → p*t/p - (1-p)*c/(1-p) = t-c"
+        },
+        {
+          "id": "doubleRobust",
+          "title": "Doubly robust mean in a stratum",
+          "statement": "∀ p q m u : ℝ, q ≠ 0 → (q = p ∨ m = u) → m + p*(u-m)/q = u"
+        },
+        {
+          "id": "contrast",
+          "title": "Treatment contrast with bounded error",
+          "statement": "∀ t c a b ε : ℝ, |a-t| ≤ ε → |b-c| ≤ ε → |(a-b)-(t-c)| ≤ 2*ε"
+        },
+        {
+          "id": "contamination",
+          "title": "Cross-treatment contamination in a residualized coefficient",
+          "statement": "∀ w t u a b : ℝ, w*t+(1-w)*u+a*b-t = (1-w)*(u-t)+a*b"
+        },
+        {
+          "id": "rerank",
+          "title": "Negative weights can reverse a treatment ranking",
+          "statement": "∀ t u v w : ℝ, u < t → t < v → (v-u)/(t-u) < w → v < w*t+(1-w)*u"
+        }
+      ]
+    },
+    {
+      "title": "Panel data and policy evaluation",
+      "sources": [
+        "matheconlib/matheconlib",
+        "djachoc/multiway-mundlak-lean",
+        "Jiyuan-Tan/CausalSmith"
+      ],
+      "aims": "Study fixed effects, staggered adoption and violations of parallel trends.",
+      "goals": [
+        {
+          "id": "diff",
+          "title": "First differences remove unit effects",
+          "statement": "∀ a b x₀ x₁ e₀ e₁ y₀ y₁ : ℝ, y₀ = a + b*x₀ + e₀ → y₁ = a + b*x₁ + e₁ → y₁-y₀ = b*(x₁-x₀)+(e₁-e₀)"
+        },
+        {
+          "id": "within",
+          "title": "Within transformation for a balanced panel",
+          "statement": "∀ (n : ℕ) (x : Fin n → ℝ) (a : ℝ) (i : Fin n), (a+x i) - (∑ j, (a+x j))/n = x i - (∑ j, x j)/n"
+        },
+        {
+          "id": "did",
+          "title": "Parallel trends identify the treated effect",
+          "statement": "∀ t₀ t₁ u₁ c₀ c₁ : ℝ, u₁-t₀ = c₁-c₀ → (t₁-t₀)-(c₁-c₀) = t₁-u₁"
+        },
+        {
+          "id": "pretrend",
+          "title": "Sensitivity to differential trends",
+          "statement": "∀ t₀ t₁ u₁ c₀ c₁ δ : ℝ, |(u₁-t₀)-(c₁-c₀)| ≤ δ → |((t₁-t₀)-(c₁-c₀))-(t₁-u₁)| ≤ δ"
+        },
+        {
+          "id": "staggered",
+          "title": "Already-treated control bias",
+          "statement": "∀ a b g early late now : ℝ, ((b+g+now)-b)-((a+g+late)-(a+early)) = now-(late-early)"
+        },
+        {
+          "id": "synth",
+          "title": "Synthetic control balances affine outcomes",
+          "statement": "∀ x y z a b w : ℝ, x = w*y+(1-w)*z → a+b*x = w*(a+b*y)+(1-w)*(a+b*z)"
+        },
+        {
+          "id": "rd",
+          "title": "Sharp discontinuity under continuity of the baseline",
+          "statement": "∀ r l d u : ℝ, r = u+d → l = u → r-l = d"
+        }
+      ]
+    },
+    {
+      "title": "Moments, likelihood and estimation",
+      "sources": [
+        "mostlyharmfuleconometrics/lean-hansen-econometrics",
+        "LeanEconomics/LeanEconometrics",
+        "DavidRitzwoller/EconometricsLeanUtilities"
+      ],
+      "aims": "Connect sample criteria to identification and optimization.",
+      "goals": [
+        {
+          "id": "gmm",
+          "title": "Two-moment GMM first-order condition",
+          "statement": "∀ a b x y t w : ℝ, a^2+w*b^2 ≠ 0 → a*(x-a*t)+w*b*(y-b*t)=0 → t=(a*x+w*b*y)/(a^2+w*b^2)"
+        },
+        {
+          "id": "gmmMin",
+          "title": "Global optimum of a linear GMM criterion",
+          "statement": "∀ a b x y t s w : ℝ, 0 ≤ w → a*(x-a*t)+w*b*(y-b*t)=0 → (x-a*t)^2+w*(y-b*t)^2 ≤ (x-a*s)^2+w*(y-b*s)^2"
+        },
+        {
+          "id": "sandwich",
+          "title": "Scalar sandwich invariance to rescaling",
+          "statement": "∀ d v a : ℝ, a ≠ 0 → d ≠ 0 → (a^2*v)/(a*d)^2 = v/d^2"
+        },
+        {
+          "id": "score",
+          "title": "Bernoulli likelihood score identifies the sample proportion",
+          "statement": "∀ k n p : ℝ, 0 < n → 0 < p → p < 1 → k/p-(n-k)/(1-p)=0 → p = k/n"
+        },
+        {
+          "id": "ridge",
+          "title": "Ridge shrinkage with orthogonal regressors",
+          "statement": "∀ x y r : ℝ, 0 < x → 0 ≤ y → 0 ≤ r → y/(x+r) ≤ y/x"
+        },
+        {
+          "id": "quantile",
+          "title": "Median minimizes two-point absolute loss",
+          "statement": "∀ a b m x : ℝ, a ≤ m → m ≤ b → |a-m|+|b-m| ≤ |a-x|+|b-x|"
+        }
+      ]
+    },
+    {
+      "title": "Asymptotics and uncertainty",
+      "sources": [
+        "LeanEconomics/LeanEconometrics",
+        "djachoc/hansen-books-lean",
+        "kajitetsuya/lean-empirical-process",
+        "mlinegar/FormalProbability"
+      ],
+      "aims": "State limits precisely and track the assumptions behind inference.",
+      "goals": [
+        {
+          "id": "slutsky",
+          "title": "Ratio consistency along convergent sequences",
+          "statement": "∀ (x y : ℕ → ℝ) (a b : ℝ), Tendsto x atTop (𝓝 a) → Tendsto y atTop (𝓝 b) → b ≠ 0 → Tendsto (fun n => x n / y n) atTop (𝓝 (a/b))"
+        },
+        {
+          "id": "delta",
+          "title": "Quadratic delta expansion",
+          "statement": "∀ t h : ℝ, (t+h)^2-t^2-2*t*h = h^2"
+        },
+        {
+          "id": "remainder",
+          "title": "Vanishing scaled remainder",
+          "statement": "∀ (a b : ℕ → ℝ) (c : ℝ), Tendsto a atTop (𝓝 c) → Tendsto b atTop (𝓝 0) → Tendsto (fun n => a n * b n) atTop (𝓝 0)"
+        },
+        {
+          "id": "concentration",
+          "title": "Chebyshev bound from a second-moment inequality",
+          "statement": "∀ p v ε : ℝ, 0 < ε → p*ε^2 ≤ v → p ≤ v/ε^2"
+        },
+        {
+          "id": "ci",
+          "title": "Confidence interval inversion",
+          "statement": "∀ x m s z : ℝ, 0 < s → (|(x-m)/s| ≤ z ↔ x-z*s ≤ m ∧ m ≤ x+z*s)"
+        },
+        {
+          "id": "cluster",
+          "title": "Within-cluster score cross term",
+          "statement": "∀ a b : ℝ, (a+b)^2 = a^2+b^2+2*a*b"
+        },
+        {
+          "id": "jackknife",
+          "title": "Leave-one-out mean influence",
+          "statement": "∀ n x m : ℝ, 1 < n → (n-1)*(m-(n*m-x)/(n-1)) = x-m"
+        }
+      ]
+    },
+    {
+      "title": "Time series and forecasting",
+      "sources": [
+        "LeanEconomics/LeanEconomics",
+        "LeanEconomics/MonetaryEconomics",
+        "LeanEconomics/DynamicProgramming"
+      ],
+      "aims": "Link dynamic policy models to forecasts, shocks and loss.",
+      "goals": [
+        {
+          "id": "ar",
+          "title": "AR(1) two-step forecast error",
+          "statement": "∀ r y u v : ℝ, r*(r*y+u)+v - r^2*y = r*u+v"
+        },
+        {
+          "id": "stationary",
+          "title": "AR(1) stationary mean",
+          "statement": "∀ m a r : ℝ, r ≠ 1 → m = a+r*m → m=a/(1-r)"
+        },
+        {
+          "id": "impulse",
+          "title": "Geometric decay of a stable impulse response",
+          "statement": "∀ r : ℝ, |r| < 1 → Tendsto (fun n : ℕ => r^n) atTop (𝓝 0)"
+        },
+        {
+          "id": "forecast",
+          "title": "Forecast risk with an orthogonal error",
+          "statement": "∀ e v d : ℝ, e=0 → 0 ≤ v → v ≤ v+2*d*e+d^2"
+        },
+        {
+          "id": "revision",
+          "title": "Forecast revision under a Kalman gain",
+          "statement": "∀ p r y x : ℝ, 0 < p → 0 < r → x ≤ y → x ≤ x+p/(p+r)*(y-x) ∧ x+p/(p+r)*(y-x) ≤ y"
+        },
+        {
+          "id": "growth",
+          "title": "Chain real output growth rates",
+          "statement": "∀ a b c : ℝ, a ≠ 0 → b ≠ 0 → (1+(b-a)/a)*(1+(c-b)/b)-1 = (c-a)/a"
+        }
+      ]
+    },
+    {
+      "title": "Structural and behavioral applications",
+      "sources": [
+        "formal-economics/formal-economics",
+        "LeanEconomics/InternationalEconomics",
+        "gametheoryinlean/EconCSLib",
+        "nikhgarg/AppliedModelingLib",
+        "vaguiarl/wgarp-lean",
+        "kernelchecked/lean-economics",
+        "danlyng/Econlib",
+        "MixedMatched/formalizing-game-theory",
+        "elazarg/GameTheory"
+      ],
+      "aims": "Test implications of preference, market and decision models on observations.",
+      "goals": [
+        {
+          "id": "warp",
+          "title": "Strict revealed-preference cycles contradict rationalization",
+          "statement": "∀ (A : Type) (u : A → ℝ) (x y : A), u x > u y → ¬ u y ≥ u x"
+        },
+        {
+          "id": "choice",
+          "title": "A strict choice pins down a taste bound",
+          "statement": "∀ p q x y b : ℝ, y < x → b*x-p > b*y-q → (p-q)/(x-y) < b"
+        },
+        {
+          "id": "demand",
+          "title": "Linear demand elasticity at positive quantity",
+          "statement": "∀ a b p : ℝ, 0 < b → 0 < p → b*p < a → -(b*p)/(a-b*p) < 0"
+        },
+        {
+          "id": "markup",
+          "title": "Recover marginal cost from a markup condition",
+          "statement": "∀ p c e : ℝ, 0 < p → 1 < e → (p-c)/p = 1/e → c = p*(1-1/e)"
+        },
+        {
+          "id": "welfare",
+          "title": "Welfare weights respect dominance",
+          "statement": "∀ a b c d w : ℝ, 0 ≤ w → w ≤ 1 → a ≤ c → b ≤ d → w*a+(1-w)*b ≤ w*c+(1-w)*d"
+        },
+        {
+          "id": "gravity",
+          "title": "Gravity trade ratio cancels common costs",
+          "statement": "∀ a b c : ℝ, b ≠ 0 → c ≠ 0 → (a*c)/(b*c)=a/b"
+        }
+      ]
+    },
+    {
+      "title": "Empirical lab · Cabell County, WV",
+      "sources": [
+        "djachoc/hansen-books-lean",
+        "kajitetsuya/lean-econometrics"
+      ],
+      "aims": "Reproduce tract estimates from the 2020–2024 American Community Survey. Checks cover arithmetic on published estimates, without causal claims.",
+      "goals": [
+        {
+          "id": "civilian",
+          "title": "Tract 102 civilian labor force equals employed plus unemployed",
+          "statement": "(835 : ℝ) + 24 = 859"
+        },
+        {
+          "id": "jobless",
+          "title": "Tract 102 unemployment rate lies between 2.7% and 2.8%",
+          "statement": "(2.7 : ℝ) < 100*24/859 ∧ (100 : ℝ)*24/859 < 2.8"
+        },
+        {
+          "id": "pooled",
+          "title": "Pooled unemployment across tracts 101 and 102",
+          "statement": "(100 : ℝ)*(0+24)/(477+859) = 300/167"
+        },
+        {
+          "id": "vacancy",
+          "title": "Compare estimated vacancy rates in tracts 101 and 102",
+          "statement": "(87 : ℝ)/600 > (71 : ℝ)/944"
+        },
+        {
+          "id": "income",
+          "title": "Median household income estimate gap in dollars",
+          "statement": "(51763 : ℝ) - 47868 = 3895"
+        },
+        {
+          "id": "overlap",
+          "title": "The two reported household income intervals overlap",
+          "statement": "(51763 : ℝ)-14455 ≤ 47868+12999 ∧ (47868 : ℝ)-12999 ≤ 51763+14455"
+        }
+      ]
+    }
+  ],
+  "data": {
+    "url": "https://econsolve.com/atlas-data/county/54011.json",
+    "sha256": "89e55be66f215677ceaf2cedd955a762a325d894df322590d72d1e70b71c1fda",
+    "tracts": [
+      "54011000101",
+      "54011000102"
+    ],
+    "tables": [
+      "B23025",
+      "B25002",
+      "B19013"
+    ]
+  }
+}

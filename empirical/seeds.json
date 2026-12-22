@@ -1,0 +1,14 @@
+{
+  "diff": "intros\nlinarith",
+  "normal": "intro n x y b h\nsimp only [mul_sub, Finset.sum_sub_distrib, mul_left_comm (x _) b, ← sq, ← Finset.mul_sum, h, sub_self]",
+  "population": "intro Ω inst μ x y hx hy\nexact integral_sub hx hy",
+  "projection": "intro n P h\nrw [mul_sub, mul_one, h, sub_self]",
+  "fwl": "intro a b c d e u v ha hdet hd he\nhave hn : c - b^2/a ≠ 0 := by\n  intro h\n  apply hdet\n  field_simp at h\n  linarith\napply (eq_div_iff hn).2\nrw [hd, he]\nfield_simp\nring",
+  "slutsky": "intro x y a b hx hy hb\nexact hx.div hy hb",
+  "gmmMin": "intro a b x y t s w hw h\nnlinarith [mul_nonneg hw (sq_nonneg (b*(s-t))), sq_nonneg (a*(s-t)), congrArg (fun z : ℝ => 2*(s-t)*z) h]",
+  "did": "intros\nlinarith",
+  "late": "intro p a n ya yn y₁ y₀ hp\nrw [add_sub_cancel_left]\nfield_simp\nring",
+  "contrast": "intro t c a b ε ha hb\nrw [abs_le] at *\nconstructor <;> linarith",
+  "pooled": "norm_num",
+  "vacancy": "norm_num"
+}

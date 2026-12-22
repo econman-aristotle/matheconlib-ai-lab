@@ -1,0 +1,141 @@
+{
+  "version": "1.0",
+  "digest": "af109871a704f5e12a037e55806d89248ce1bc3d42146b01a2966f2089b5d7b5",
+  "model": "us.anthropic.claude-sonnet-4-6",
+  "updated": "2026-12-22T04:49:31+00:00",
+  "phase": "snapshot",
+  "verified": 12,
+  "total": 64,
+  "skills": 10,
+  "proofs": [
+    {
+      "id": "diff",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Bedrock pilot",
+      "proof": "intros\nlinarith"
+    },
+    {
+      "id": "normal",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Launch proof",
+      "proof": "intro n x y b h\nsimp only [mul_sub, Finset.sum_sub_distrib, mul_left_comm (x _) b, ← sq, ← Finset.mul_sum, h, sub_self]"
+    },
+    {
+      "id": "population",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Launch proof",
+      "proof": "intro Ω inst μ x y hx hy\nexact integral_sub hx hy"
+    },
+    {
+      "id": "projection",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Launch proof",
+      "proof": "intro n P h\nrw [mul_sub, mul_one, h, sub_self]"
+    },
+    {
+      "id": "fwl",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Launch proof",
+      "proof": "intro a b c d e u v ha hdet hd he\nhave hn : c - b^2/a ≠ 0 := by\n  intro h\n  apply hdet\n  field_simp at h\n  linarith\napply (eq_div_iff hn).2\nrw [hd, he]\nfield_simp\nring"
+    },
+    {
+      "id": "slutsky",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Launch proof",
+      "proof": "intro x y a b hx hy hb\nexact hx.div hy hb"
+    },
+    {
+      "id": "gmmMin",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Launch proof",
+      "proof": "intro a b x y t s w hw h\nnlinarith [mul_nonneg hw (sq_nonneg (b*(s-t))), sq_nonneg (a*(s-t)), congrArg (fun z : ℝ => 2*(s-t)*z) h]"
+    },
+    {
+      "id": "did",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Launch proof",
+      "proof": "intros\nlinarith"
+    },
+    {
+      "id": "late",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Launch proof",
+      "proof": "intro p a n ya yn y₁ y₀ hp\nrw [add_sub_cancel_left]\nfield_simp\nring"
+    },
+    {
+      "id": "contrast",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Launch proof",
+      "proof": "intro t c a b ε ha hb\nrw [abs_le] at *\nconstructor <;> linarith"
+    },
+    {
+      "id": "pooled",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Launch proof",
+      "proof": "norm_num"
+    },
+    {
+      "id": "vacancy",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "Launch proof",
+      "proof": "norm_num"
+    }
+  ],
+  "attempts": {},
+  "calls": 0,
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "started": "2026-12-22T04:49:24+00:00",
+  "lastProof": null,
+  "lastReplay": "2026-12-22T04:49:31+00:00",
+  "bundle": null,
+  "examplesRetrieved": 0
+}
