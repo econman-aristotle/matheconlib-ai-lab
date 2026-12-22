@@ -2,11 +2,11 @@
   "version": "2.0",
   "digest": "ed61779b998c716591bc6c3ef7d997d94c56969778468b4bc5e706a095c0cd8d",
   "model": "us.anthropic.claude-sonnet-4-6",
-  "updated": "2026-12-22T05:01:56+00:00",
+  "updated": "2026-12-22T18:41:41+00:00",
   "phase": "snapshot",
-  "verified": 64,
+  "verified": 91,
   "total": 100,
-  "skills": 59,
+  "skills": 86,
   "proofs": [
     {
       "id": "center",
@@ -647,15 +647,322 @@
       ],
       "origin": "us.anthropic.claude-sonnet-4-6",
       "proof": "constructor <;> norm_num"
+    },
+    {
+      "id": "populationVariance",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro Ω inst μ hμ X hX\nexact variance_eq_sub hX"
+    },
+    {
+      "id": "chebyshev",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro Ω inst μ hμ X c hX hc\nexact meas_ge_le_variance_div_sq hX hc"
+    },
+    {
+      "id": "varianceSum",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro Ω inst μ hμ X Y hX hY hIndep\nexact hIndep.variance_add hX hY"
+    },
+    {
+      "id": "clt",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro Ω inst μ hμ X Y hY hX hIndep hIdent\nexact tendstoInDistribution_inv_sqrt_mul_sum_sub hY hX hIndep hIdent"
+    },
+    {
+      "id": "sampleCov",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro Ω inst μ hμ X Y hX hY hIndep\nexact hIndep.integral_mul_eq_mul_integral hX.aestronglyMeasurable hY.aestronglyMeasurable"
+    },
+    {
+      "id": "weightedFit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n x y w b c hw hb\nhave key : ∑ i, w i * (y i - c * x i)^2 - ∑ i, w i * (y i - b * x i)^2 =\n    (c - b)^2 * ∑ i, w i * (x i)^2 - 2 * (c - b) * ∑ i, w i * x i * (y i - b * x i) := by\n  have step1 : ∑ i, w i * (y i - c * x i)^2 - ∑ i, w i * (y i - b * x i)^2 =\n      ∑ i, (w i * (y i - c * x i)^2 - w i * (y i - b * x i)^2) := by\n    rw [← Finset.sum_sub_distrib]\n  rw [step1]\n  have step2 : ∑ i, (w i * (y i - c * x i)^2 - w i * (y i - b * x i)^2) =\n      ∑ i, ((c - b)^2 * (w i * (x i)^2) - 2 * (c - b) * (w i * x i * (y i - b * x i))) := by\n    apply Finset.sum_congr rfl\n    intro i _\n    ring\n  rw [step2]\n  rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum]\nrw [hb, mul_zero, sub_zero] at key\nhave sq_nn : (c - b)^2 * ∑ i, w i * (x i)^2 ≥ 0 := by\n  apply mul_nonneg\n  · positivity\n  · apply Finset.sum_nonneg\n    intro i _\n    apply mul_nonneg\n    · exact hw i\n    · positivity\nlinarith"
+    },
+    {
+      "id": "ivConsistency",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro Ω inst μ hμ xy xx a b hb hxy hxx\nfilter_upwards [hxy, hxx] with ω hxyω hxxω\nexact hxyω.div hxxω hb"
+    },
+    {
+      "id": "argmin",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro A Q R x y ε hQR hRmin\nhave hx := hQR x\nhave hy := hQR y\nhave hRxy := hRmin y\nrw [abs_le] at hx hy\nlinarith [hx.1, hx.2, hy.1, hy.2]"
+    },
+    {
+      "id": "linearization",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro x y hx hy\nfield_simp\nring"
+    },
+    {
+      "id": "finiteATE",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n t c\nsimp [Finset.sum_sub_distrib]\nring"
+    },
+    {
+      "id": "manski",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p m y hp0 hp1 hlo hhi\nrefine ⟨(y - p * m) / (1 - p), ?_, ?_, ?_⟩\n· have h1p : 0 < 1 - p := by linarith\n  apply div_nonneg\n  · linarith\n  · linarith\n· have h1p : 0 < 1 - p := by linarith\n  rw [div_le_one h1p]\n  linarith\n· have h1p : 1 - p ≠ 0 := by linarith\n  field_simp\n  ring"
+    },
+    {
+      "id": "aipw",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p q m u hq\nfield_simp\nring"
+    },
+    {
+      "id": "fuzzyRD",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro y d a b c e hbe hy hd\nhave hnum : Tendsto (fun n => y n - c) atTop (𝓝 (a - c)) := hy.sub tendsto_const_nhds\nhave hdenom : Tendsto (fun n => d n - e) atTop (𝓝 (b - e)) := hd.sub tendsto_const_nhds\nhave hbe' : b - e ≠ 0 := sub_ne_zero.mpr hbe\nexact hnum.div hdenom hbe'"
+    },
+    {
+      "id": "itt",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n w d t B hw hd ht\nhave key : |∑ i, w i * d i * t i| ≤ ∑ i, |w i * d i * t i| :=\n  (Finset.abs_sum_le_sum_abs _ _)\nhave bound : ∑ i, |w i * d i * t i| ≤ B * ∑ i, w i * d i := by\n  rw [Finset.mul_sum]\n  apply Finset.sum_le_sum\n  intro i _\n  rw [abs_mul, abs_mul]\n  rw [abs_of_nonneg (hw i), abs_of_nonneg (hd i)]\n  have hB : 0 ≤ B := by\n    have := (ht i)\n    have := abs_nonneg (t i)\n    linarith\n  calc w i * d i * |t i| ≤ w i * d i * B := by\n        apply mul_le_mul_of_nonneg_left (ht i)\n        exact mul_nonneg (hw i) (hd i)\n    _ = B * (w i * d i) := by ring\nlinarith"
+    },
+    {
+      "id": "ridgeLimit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro x y r a b ha hx hy hr\nhave hxr : Tendsto (fun n => x n + r n) atTop (𝓝 (a + 0)) := hx.add hr\nsimp only [add_zero] at hxr\nexact hy.div hxr ha"
+    },
+    {
+      "id": "auc",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n x y\nhave h : ∀ i j : Fin n, (if x i ≤ y j then (1 : ℝ) else 0) ≤ 1 := by\n  intro i j\n  split_ifs with h\n  · linarith\n  · linarith\ncalc ∑ i, ∑ j, (if x i ≤ y j then (1 : ℝ) else 0)\n    ≤ ∑ i : Fin n, ∑ _j : Fin n, (1 : ℝ) := by\n      apply Finset.sum_le_sum\n      intro i _\n      apply Finset.sum_le_sum\n      intro j _\n      exact h i j\n  _ = (n : ℝ) ^ 2 := by\n      simp [Finset.sum_const, Finset.card_fin]\n      ring"
+    },
+    {
+      "id": "lln",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro Ω inst μ hμ X hInt hIndep hIdent\nexact ProbabilityTheory.strong_law_ae_real X hInt hIndep hIdent"
+    },
+    {
+      "id": "standardize",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n w t l u hsum hw hbounds\nconstructor\n· have key : l * (∑ i, w i) ≤ ∑ i, w i * t i := by\n    rw [Finset.mul_sum]\n    apply Finset.sum_le_sum\n    intro i _\n    have hi := hw i\n    have hti := (hbounds i).1\n    nlinarith\n  rw [hsum, mul_one] at key\n  exact key\n· have key : ∑ i, w i * t i ≤ u * (∑ i, w i) := by\n    rw [Finset.mul_sum]\n    apply Finset.sum_le_sum\n    intro i _\n    have hi := hw i\n    have hti := (hbounds i).2\n    nlinarith\n  rw [hsum, mul_one] at key\n  exact key"
+    },
+    {
+      "id": "bonferroni",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro Ω inst μ hμ n A α hn hα hA\ncalc μ (⋃ i, A i) ≤ ∑' i, μ (A i) := measure_iUnion_le A\n  _ = ∑ i : Fin n, μ (A i) := tsum_fintype _\n  _ ≤ ∑ _i : Fin n, ENNReal.ofReal (α / n) := Finset.sum_le_sum (fun i _ => hA i)\n  _ = n * ENNReal.ofReal (α / n) := by simp [Finset.sum_const, Finset.card_univ]\n  _ = ENNReal.ofReal α := by\n      rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg n)]\n      congr 1\n      have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hn)\n      field_simp"
+    },
+    {
+      "id": "contraction",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro f r x y hr0 hr1 hf hx hy\nhave h := hf x y\nrw [hx, hy] at h\nhave habs : 0 ≤ |x - y| := abs_nonneg _\nhave h1r : 0 < 1 - r := by linarith\nhave hle : (1 - r) * |x - y| ≤ 0 := by nlinarith\nhave hxy : |x - y| = 0 := by\n  nlinarith [mul_nonneg (le_of_lt h1r) habs]\nlinarith [abs_eq_zero.mp hxy]"
+    },
+    {
+      "id": "twfe",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro m n a b i j\nby_cases hn0 : n = 0\n· subst hn0; exact Fin.elim0 j\nby_cases hm0 : m = 0\n· subst hm0; exact Fin.elim0 i\nhave hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn0\nhave hm' : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hm0\nhave hmn' : (m : ℝ) * n ≠ 0 := mul_ne_zero hm' hn'\nsimp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul]\nfield_simp\npush_cast\nring_nf\nsimp only [Finset.sum_const, Finset.card_fin, nsmul_eq_mul, Finset.mul_sum, Finset.sum_mul]\nring"
+    },
+    {
+      "id": "arLimit",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro x a b hb hrec\nhave hb1 : b ≠ 1 := by\n  intro h; rw [h] at hb; norm_num at hb\nhave hdenom : (1 - b) ≠ 0 := sub_ne_zero.mpr (Ne.symm hb1)\nhave hexplicit : ∀ n : ℕ, x n = a / (1 - b) + b ^ n * (x 0 - a / (1 - b)) := by\n  intro n\n  induction n with\n  | zero => simp\n  | succ n ih =>\n    rw [hrec n, ih]\n    field_simp\n    ring\nhave hb_abs : |b| < 1 := hb\nhave hpow : Tendsto (fun n : ℕ => b ^ n) atTop (𝓝 0) :=\n  tendsto_pow_atTop_nhds_zero_of_abs_lt_one hb_abs\nhave hmul : Tendsto (fun n : ℕ => b ^ n * (x 0 - a / (1 - b))) atTop (𝓝 0) := by\n  have := hpow.mul_const (x 0 - a / (1 - b))\n  simp at this\n  exact this\nhave htend : Tendsto (fun n : ℕ => a / (1 - b) + b ^ n * (x 0 - a / (1 - b))) atTop (𝓝 (a / (1 - b))) := by\n  have := tendsto_const_nhds (x := a / (1 - b)) (f := atTop) |>.add hmul\n  simp at this\n  exact this\nhave heq : x = fun n => a / (1 - b) + b ^ n * (x 0 - a / (1 - b)) := by\n  funext n\n  exact hexplicit n\nrw [heq]\nexact htend"
+    },
+    {
+      "id": "curvature",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro Q R x y ε c hc hQR hRmin hQuad\nhave h1 : c * (x - y)^2 ≤ Q x - Q y := hQuad x\nhave h2 : R x ≤ R y := hRmin y\nhave hQRx := hQR x\nhave hQRy := hQR y\nrw [abs_le] at hQRx hQRy\nhave hQxRx : Q x - R x ≤ ε := hQRx.2\nhave hQyRy : Q y - R y ≤ ε := hQRy.2\nhave hRyQy : -(Q y - R y) ≤ ε := by linarith [hQRy.1]\nhave hQxQy : Q x ≤ Q y + 2 * ε := by linarith\nhave hcxy : c * (x - y)^2 ≤ 2 * ε := by linarith\nhave hxy2 : (x - y)^2 ≤ 2 * ε / c := by\n  rw [le_div_iff₀ hc]\n  linarith\nexact hxy2"
+    },
+    {
+      "id": "balance",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n p q x a b hsum hxsum\nhave lhs : ∑ i, p i * (a + b * x i) = a * ∑ i, p i + b * ∑ i, p i * x i := by\n  have : ∑ i, p i * (a + b * x i) = ∑ i, (a * p i + b * (p i * x i)) := by\n    congr 1; ext i; ring\n  rw [this, Finset.sum_add_distrib]\n  rw [← Finset.mul_sum, ← Finset.mul_sum]\nhave rhs : ∑ i, q i * (a + b * x i) = a * ∑ i, q i + b * ∑ i, q i * x i := by\n  have : ∑ i, q i * (a + b * x i) = ∑ i, (a * q i + b * (q i * x i)) := by\n    congr 1; ext i; ring\n  rw [this, Finset.sum_add_distrib]\n  rw [← Finset.mul_sum, ← Finset.mul_sum]\nrw [lhs, rhs, hsum, hxsum]"
+    },
+    {
+      "id": "forecastRisk",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro Ω inst μ hμ X a hX\nhave hvar : variance X μ = (∫ ω, X ω ^ 2 ∂μ) - (∫ ω, X ω ∂μ)^2 := variance_eq_sub hX\nrw [hvar]\nhave hL1 : Integrable X μ := hX.integrable (by norm_num)\nhave hL2 : Integrable (fun i => X i ^ 2) μ := hX.integrable_sq\nhave hint : ∫ i, (X i - a) ^ 2 ∂μ = ∫ i, (X i ^ 2 - 2 * a * X i + a ^ 2) ∂μ := by\n  congr 1; ext i; ring\nrw [hint]\nrw [integral_add, integral_sub]\n· have hconst : ∫ (_i : Ω), a ^ 2 ∂μ = a ^ 2 := by\n    simp [integral_const, measure_univ]\n  have hmul : ∫ i, 2 * a * X i ∂μ = 2 * a * ∫ i, X i ∂μ := by\n    rw [show (fun i => 2 * a * X i) = (fun i => (2 * a) * X i) from rfl]\n    rw [integral_const_mul]\n  rw [hmul, hconst]\n  ring\n· exact hL2\n· exact hL1.const_mul (2 * a)\n· exact hL2.sub (hL1.const_mul (2 * a))\n· exact integrable_const (a ^ 2)"
+    },
+    {
+      "id": "hac",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro m r hr\napply Finset.sum_nonneg\nintro i hi\napply mul_nonneg\n· have him : i < m + 1 := Finset.mem_range.mp hi\n  have hm1 : (0 : ℝ) < m + 1 := by positivity\n  rw [sub_nonneg]\n  apply div_le_one hm1 |>.mpr\n  have : i ≤ m := Nat.lt_succ_iff.mp him\n  exact_mod_cast Nat.le_succ_of_le this\n· exact hr i"
+    },
+    {
+      "id": "varianceMean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro Ω inst μ hμ X n v hn hMemLp hVar hIndep\nhave hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hn)\nhave hpw : ∀ i ∈ Finset.range n, ∀ j ∈ Finset.range n, i ≠ j → IndepFun (X i) (X j) μ := by\n  intro i _ j _ hij\n  exact hIndep hij\nhave heq_sum : (fun ω => ∑ i ∈ Finset.range n, X i ω) = (∑ i ∈ Finset.range n, X i) := by\n  ext ω; simp [Finset.sum_apply]\nhave key : variance (fun ω => ∑ i ∈ Finset.range n, X i ω) μ = n * v := by\n  rw [heq_sum]\n  rw [IndepFun.variance_sum (μ := μ) (fun i _ => hMemLp i) hpw]\n  simp only [hVar]\n  rw [Finset.sum_const, Finset.card_range]\n  simp [nsmul_eq_mul]\nhave expand : (fun ω => (∑ i ∈ Finset.range n, X i ω) / n) =\n              (fun ω => (1 / n) * (∑ i ∈ Finset.range n, X i ω)) := by\n  ext ω; ring\nrw [expand]\nrw [variance_const_mul]\nrw [key]\nfield_simp"
     }
   ],
-  "attempts": {},
-  "calls": 0,
-  "inputTokens": 0,
-  "outputTokens": 0,
-  "started": "2026-12-22T05:01:33+00:00",
-  "lastProof": null,
-  "lastReplay": "2026-12-22T05:01:56+00:00",
-  "bundle": null,
-  "examplesRetrieved": 0
+  "attempts": {
+    "populationVariance": 1,
+    "chebyshev": 1,
+    "varianceSum": 1,
+    "varianceMean": 14,
+    "lln": 2,
+    "clt": 1,
+    "squareRisk": 15,
+    "sampleCov": 1,
+    "markov": 15,
+    "hat": 14,
+    "matrixNormal": 14,
+    "residual": 14,
+    "weightedFit": 1,
+    "ivConsistency": 1,
+    "gmmConsistency": 14,
+    "argmin": 1,
+    "curvature": 4,
+    "linearization": 1,
+    "finiteATE": 1,
+    "standardize": 2,
+    "balance": 5,
+    "manski": 1,
+    "aipw": 1,
+    "trimming": 14,
+    "fuzzyRD": 1,
+    "twfe": 3,
+    "itt": 1,
+    "deltaMethod": 14,
+    "ridgeLimit": 1,
+    "forecastRisk": 5,
+    "bonferroni": 2,
+    "auc": 1,
+    "crossFit": 14,
+    "arLimit": 3,
+    "hac": 5,
+    "contraction": 2
+  },
+  "calls": 191,
+  "inputTokens": 499979,
+  "outputTokens": 54740,
+  "started": "2026-12-22T05:07:44+00:00",
+  "lastProof": "2026-12-22T15:56:03+00:00",
+  "lastReplay": "2026-12-22T15:10:52+00:00",
+  "bundle": "proofs/7bf679001b7870ca74892ad6099e4540989fa6a32f9ad753635b995ab862d111.lean",
+  "examplesRetrieved": 573
 }

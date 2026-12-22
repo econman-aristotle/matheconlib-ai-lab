@@ -1,4 +1,6 @@
 """Bedrock proposes tactic bodies. Only Lean with an audited axiom set accepts them."""
+from frontier import FRONTIER
+from observatory import key as fingerprint
 import hashlib
 import shutil
 import json
@@ -18,6 +20,9 @@ SYLLABUS = json.loads((WEB/'syllabus.json').read_text())
 SOURCES = {r['repo']: r for r in json.loads((WEB/'sources.json').read_text())}
 GOALS = {g['id']:dict(g, topic=t['title'],refs=t['sources'])
          for t in SYLLABUS['topics'] for g in t['goals']}
+ALL = GOALS | FRONTIER
+FRONTIER_DIGEST = hashlib.sha256(json.dumps(FRONTIER,sort_keys=True).encode()).hexdigest()
+EXTRA = 'import Mathlib.Probability.Moments.SubGaussian\n'
 MODEL = 'us.anthropic.claude-sonnet-4-6'
 AXIOMS = {'propext','Classical.choice','Quot.sound'}
 DIGEST = hashlib.sha256((WEB/'syllabus.json').read_bytes()).hexdigest()
@@ -39,10 +44,10 @@ def validate(proof):
     return proof
 
 def source(proofs):
-    chunks = [PREAMBLE]
+    chunks = [(EXTRA if FRONTIER.keys() & proofs.keys() else '') + PREAMBLE]
     for key, proof in proofs.items():
         body = '\n'.join('  '+line for line in validate(proof).splitlines())
-        chunks.append(f"theorem econ_{key} : {GOALS[key]['statement']} := by\n{body}\n#print axioms econ_{key}\n")
+        chunks.append(f"theorem econ_{key} : {ALL[key]['statement']} := by\n{body}\n#print axioms econ_{key}\n")
     return '\n'.join(chunks)
 
 def audit(proofs, output):
@@ -83,26 +88,35 @@ def validate_catalog():
     assert all(re.fullmatch('[a-z][a-zA-Z0-9]*',k) for k in GOALS)
     assert all(r in SOURCES for g in GOALS.values() for r in g['refs'])
     lean(PREAMBLE+'\n'.join(f"example : Prop := {g['statement']}\n" for g in GOALS.values()))
+    assert not GOALS.keys() & FRONTIER.keys()
+    assert len({fingerprint(g['statement']) for g in ALL.values()})==len(ALL)
+    lean(EXTRA+PREAMBLE+'\n'.join(f"example : Prop := {g['statement']}\n" for g in FRONTIER.values()))
     proofs=fresh()['proofs']
     print(json.dumps(check(proofs)))
 
 
 def select_skills(key, proofs):
     def score(k):
-        bonus = 10 if GOALS[key]['topic']==GOALS[k]['topic'] else 0
-        return bonus+len(set(GOALS[key]['statement'].split()) & set(GOALS[k]['statement'].split()))
+        bonus = 10 if ALL[key]['topic']==ALL[k]['topic'] else 0
+        return bonus+len(set(ALL[key]['statement'].split()) & set(ALL[k]['statement'].split()))
     return sorted(proofs, key=score, reverse=True)[:3]
 
-def request(key, state):
-    g = GOALS[key]
-    skills = select_skills(key,state['proofs'])
-    examples = [dict(statement=GOALS[k]['statement'],proof=state['proofs'][k]) for k in skills]
+def request(key, state, memory=None):
+    g = ALL[key]
+    memory = memory or state['proofs']
+    skills = select_skills(key,memory)
+    examples = [dict(statement=ALL[k]['statement'],proof=memory[k]) for k in skills]
     references = [dict(project=SOURCES[r]['name'],scope=SOURCES[r]['scope'],modules=SOURCES[r]['examples'])
                   for r in g['refs'][:5]]
     context = dict(topic=g['topic'], claim=g['title'], theorem=g['statement'],
-                   imports=PREAMBLE,verified_examples=examples,related_sources=references,
+                   imports=(EXTRA if key in FRONTIER else "")+PREAMBLE,verified_examples=examples,related_sources=references,
                    previous=state['feedback'].get(key),round=state['attempts'].get(key,0)+1)
     context['mathlib_hints'] = {
+      'squareRisk':'variance_eq_integral with MemLp.aemeasurable, then rewrite mean',
+      'markov':'mul_meas_ge_le_integral_of_nonneg, measureReal_def',
+      'hoeffdingIID':'Use Mathlib ProbabilityTheory.HasSubgaussianMGF.measure_sum_range_ge_le_of_iIndepFun and ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero. Convert measureReal back to ENNReal.',
+      'residual':'Matrix.transpose_sub, Matrix.transpose_one, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one, sub_self',
+      'gmmConsistency':'Tendsto.const_mul, Tendsto.add, Tendsto.div_const, field_simp, ring',
       'populationVariance':'variance_eq_sub', 'chebyshev':'meas_ge_le_variance_div_sq',
       'lln':'strong_law_ae_real', 'clt':'tendstoInDistribution_inv_sqrt_mul_sum_sub',
       'varianceMean':'IndepFun.variance_sum, variance_const_mul, Finset.sum_apply',
@@ -129,8 +143,10 @@ def pending(state):
     return sorted((k for k in GOALS if k not in state['proofs']),
                   key=lambda k: state['attempts'].get(k,0))
 
-def record(state,key,body):
+def record(state,key,body,accept=lambda: True):
     verified = check({key:body})
+    if not accept():
+        raise ValueError('Latest project index no longer authorizes this goal')
     state['proofs'][key] = body
     state['axioms'].update(verified)
     state['origins'][key] = MODEL
@@ -157,6 +173,27 @@ def report(state, phase):
                 **{k:state[k] for k in ('attempts','calls','inputTokens','outputTokens',
                     'started','lastProof','lastReplay','bundle','examplesRetrieved')})
 
+def authorized(guard,key,now=None):
+    if not guard:
+        return False
+    age = (now or datetime.now(timezone.utc))-datetime.fromisoformat(guard['updated'])
+    return 0 <= age.total_seconds() < 6*3600 and guard['verdicts'].get(key,{}).get('status')=='ready'
+
+def choose(states,guard):
+    eligible=[k for k in ALL if k not in states[k]['proofs'] and authorized(guard,k)]
+    return min(eligible,key=lambda k:states[k]['attempts'].get(k,0),default=None)
+
+def gap_report(other,guard,phase):
+    goals=[]
+    for k,g in FRONTIER.items():
+        verdict=(guard or {}).get('verdicts',{}).get(k,{})
+        goals.append(dict(id=k,title=g['title'],statement=g['statement'],kind='target' if k=='hoeffdingIID' else 'subgoal',
+            status=verdict.get('status','waiting'),source=verdict.get('source'),match=verdict.get('match'),
+            attempts=other['attempts'].get(k,0),proof=other['proofs'].get(k),axioms=other['axioms'].get(k)))
+    return dict(updated=utc(),phase=phase,revision=FRONTIER_DIGEST,scan=(guard or {}).get('updated'),
+                goals=goals,verified=len(other['proofs']),model=MODEL,
+                **{k:other[k] for k in ('calls','lastReplay','bundle','inputTokens','outputTokens','examplesRetrieved')})
+
 def run():
     os.environ["LEAN_PATH"]=(ROOT/"leanpath").read_text().strip()
     import boto3
@@ -169,53 +206,70 @@ def run():
     def save(key,obj):
         s3.put_object(Bucket=bucket,Key=key,Body=json.dumps(obj,ensure_ascii=False).encode(),
                       ContentType='application/json',CacheControl='max-age=30, must-revalidate')
+    def load(path,default):
+        found=s3.list_objects_v2(Bucket=bucket,Prefix=path)
+        if any(x['Key']==path for x in found.get('Contents',[])):
+            return json.loads(s3.get_object(Bucket=bucket,Key=path)['Body'].read())
+        return default
+    def guard_now():
+        return load('state/observatory-guard.json',None)
+    gap_state=f'state/frontier-{FRONTIER_DIGEST}.json'
+    state=load(STATE,fresh())
+    other=load(gap_state,dict(fresh(),proofs={},origins={}))
+    if not state['proofs'].keys()<=GOALS.keys() or not other['proofs'].keys()<=FRONTIER.keys():
+        raise ValueError('Mismatched checkpoint')
+    states={k:state if k in GOALS else other for k in ALL}
+
     def publish(phase):
         save(STATE,state)
-        save('public/progress.json',report(state,phase))
-    def replay():
-        state['axioms'] = check(state['proofs'])
-        state['lastReplay'] = utc()
-        src = source(state['proofs']).encode()
-        name = 'public/proofs/'+hashlib.sha256(src).hexdigest()+'.lean'
+        save(gap_state,other)
+        save('public/progress.json',report(state,'complete' if not pending(state) else phase))
+        save('public/observatory/work.json',gap_report(other,guard,phase))
+    def replay(s):
+        s['axioms']=check(s['proofs'])
+        s['lastReplay']=utc()
+        src=source(s['proofs']).encode()
+        name='public/proofs/'+hashlib.sha256(src).hexdigest()+'.lean'
         s3.put_object(Bucket=bucket,Key=name,Body=src,ContentType='text/plain; charset=utf-8')
-        state['bundle']=name.removeprefix('public/')
-    found = s3.list_objects_v2(Bucket=bucket,Prefix=STATE)
-    if any(x['Key']==STATE for x in found.get('Contents',[])):
-        state = json.loads(s3.get_object(Bucket=bucket,Key=STATE)['Body'].read())
-    else:
-        state = fresh()
-    replay()
-    next_replay = time.monotonic()+5*3600
-    publish('searching')
-    while pending(state):
-        key = pending(state)[0]
+        s['bundle']=name.removeprefix('public/')
+    next_replay=0
+    while True:
+        if time.monotonic()>=next_replay:
+            replay(state)
+            replay(other)
+            next_replay=time.monotonic()+5*3600
+        guard=guard_now()
+        key=choose(states,guard)
+        if not key:
+            publish('monitoring' if guard else 'waiting for index')
+            time.sleep(300)
+            continue
+        s=states[key]
+        memory=state['proofs']|other['proofs']
+        publish('searching')
         try:
-            result = bedrock.converse(**request(key,state))
+            result=bedrock.converse(**request(key,s,memory))
         except ClientError as exc:
-            code = exc.response['Error']['Code']
+            code=exc.response['Error']['Code']
             publish('Bedrock unavailable' if code!='ThrottlingException' else 'throttled')
             print(utc(),code,flush=True)
             time.sleep(300)
             continue
-        state['calls']+=1
-        state['examplesRetrieved']+=len(select_skills(key,state['proofs']))
+        s['calls']+=1
+        s['examplesRetrieved']+=len(select_skills(key,memory))
         for field in ('inputTokens','outputTokens'):
-            state[field]+=result['usage'][field]
-        state['attempts'][key] = state['attempts'].get(key,0)+1
-        body = ''
+            s[field]+=result['usage'][field]
+        s['attempts'][key]=s['attempts'].get(key,0)+1
+        body=''
         try:
-            body = parse_response(result)
-            record(state,key,body)
+            body=parse_response(result)
+            record(s,key,body,lambda:authorized(guard_now(),key))
         except (ValueError,subprocess.TimeoutExpired) as exc:
-            state['feedback'][key] = dict(body=body[:2000],diagnostic=str(exc)[-1400:])
-        if time.monotonic()>=next_replay:
-            replay()
-            next_replay = time.monotonic()+5*3600
-        publish('searching' if pending(state) else 'rechecking')
-        # Rotate evenly. Reduce repeated charges for resistant goals.
-        time.sleep(min(900, 2 ** min(10, min((state['attempts'].get(k,0) for k in pending(state)),default=0))))
-    replay()
-    publish('complete')
+            s['feedback'][key]=dict(body=body[:2000],diagnostic=str(exc)[-1400:])
+        if key in s['proofs']:
+            replay(s)
+        publish('searching')
+        time.sleep(min(900,2**min(10,s['attempts'][key])))
 
 if __name__=='__main__' and sys.argv[1]=='run':
     run()

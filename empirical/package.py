@@ -9,3 +9,7 @@ with zipfile.ZipFile(root/'out/worker.zip','w',zipfile.ZIP_DEFLATED) as z:
         z.write(root/'web'/name,name)
     for name in ('lean-toolchain','lakefile.toml','lake-manifest.json'):
         z.write(root/'lean'/name,'lean/'+name)
+    for name in ('discover.py','frontier.py','observatory.py','indexer.py','registry.json','excluded.json'):
+        z.write(root/'empirical'/name,name)
+    for name in ('seed.gz','baseline.json'):
+        z.write(root/'out/seed'/name,name)

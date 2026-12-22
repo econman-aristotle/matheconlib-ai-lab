@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Continuous empirical economics Lean checker with private versioned state and a read-only CloudFront proof feed.
+Description: Continuous Lean economics observatory and Bedrock proof checker with private versioned state and a read-only CloudFront proof feed.
 Metadata:
   AWSToolsMetrics:
     AWSAgentToolkit: aws-cloudformation@3
@@ -125,7 +125,7 @@ Resources:
     Type: AWS::IAM::Role
     Metadata:
       com.aws.cloudformation.Context:
-        why: Grant the worker one inference profile and its own data
+        why: Grant one inference profile and versioned scanner, proof and checkpoint access
         must: Never grant release writes or site administration
     Properties:
       AssumeRolePolicyDocument:
@@ -154,12 +154,14 @@ Resources:
               - Effect: Allow
                 Action: s3:GetObject
                 Resource:
+                  - !Sub '${Store.Arn}/public/observatory/*'
                   - !Sub '${Store.Arn}/releases/${Release}.zip'
                   - !Sub '${Store.Arn}/state/*'
               - Effect: Allow
                 Action: s3:PutObject
                 Resource:
                   - !Sub '${Store.Arn}/state/*'
+                  - !Sub '${Store.Arn}/public/observatory/*'
                   - !Sub '${Store.Arn}/public/progress.json'
                   - !Sub '${Store.Arn}/public/proofs/*'
   Profile:
@@ -182,11 +184,11 @@ Resources:
       SecurityGroupEgress:
         - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
         - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
-  WorkerV2:
+  ObservatoryWorker:
     Type: AWS::EC2::Instance
     Metadata:
       com.aws.cloudformation.Context:
-        why: Run a single persistent Lean cache and proof search loop
+        why: Run one proof writer with an independent five-hour GitHub inventory timer
         must: Block inbound connections and isolate Lean from credentials
     Properties:
       InstanceInitiatedShutdownBehavior: stop
@@ -219,10 +221,40 @@ Resources:
           Environment=RELEASE=${Release}
           WorkingDirectory=/opt/econsolve
           ExecStart=/bin/bash /opt/econsolve/start
-          Restart=on-failure
+          Restart=always
           RestartSec=90
           [Install]
           WantedBy=multi-user.target
+          UNIT
+          cat >/etc/systemd/system/econ-index.service <<'UNIT'
+          [Unit]
+          Description=Survey public Lean economics repositories
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          Type=exec
+          Environment=AWS_DEFAULT_REGION=us-east-1
+          Environment=BUCKET=${Store}
+          WorkingDirectory=/opt/econsolve
+          ExecStart=/opt/econsolve/.venv/bin/python -B indexer.py
+          Restart=on-failure
+          RestartSec=300
+          RuntimeMaxSec=14400
+          DynamicUser=yes
+          NoNewPrivileges=true
+          ProtectSystem=strict
+          PrivateTmp=true
+          MemoryMax=6G
+          UNIT
+          cat >/etc/systemd/system/econ-index.timer <<'UNIT'
+          [Unit]
+          Description=Refresh the Lean project inventory every five hours
+          [Timer]
+          OnActiveSec=5s
+          OnUnitActiveSec=5h
+          AccuracySec=10s
+          [Install]
+          WantedBy=timers.target
           UNIT
           cat >start <<'START'
           set -euo pipefail
@@ -234,12 +266,12 @@ Resources:
             touch ready
           fi
           export PATH=/opt/lean/bin:$PATH
-          .venv/bin/python worker.py run
-          systemctl --no-block poweroff
+          systemctl enable --now econ-index.timer
+          exec .venv/bin/python -B worker.py run
           START
           systemctl daemon-reload
           systemctl enable --now econsolve
 Outputs:
   Bucket: {Value: !Ref Store}
   PublicFeed: {Value: !Sub 'https://${Feed.DomainName}'}
-  Instance: {Value: !Ref WorkerV2}
+  Instance: {Value: !Ref ObservatoryWorker}

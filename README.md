@@ -1,8 +1,10 @@
-# EconSolve · Empirical economics in Lean
+# EconSolve · Lean Economics Observatory
 
-[Live econometrics syllabus](https://econsolve.com/) · [Proof feed](https://d4qjn87f9wfwb.cloudfront.net/progress.json) · [Source index](https://econsolve.com/#desk/sources) · [Reproduce an audit](empirical/README.md)
+[Project directory](https://econsolve.com/) · [Recent changes](https://econsolve.com/#desk/changes) · [Theorem inventory](https://econsolve.com/#desk/theorems) · [Gap review](https://econsolve.com/#desk/gaps) · [Econometrics syllabus](https://econsolve.com/#desk/syllabus) · [Proof feed](https://d4qjn87f9wfwb.cloudfront.net/progress.json) · [Source index](https://econsolve.com/#desk/sources) · [Reproduce an audit](empirical/README.md)
 
-EconSolve formalizes econometrics and empirical applications in Lean. Version 2 contains 100 fixed statements across 14 topics, including six checks against Census estimates. Its first 64 proofs passed a full replay in version 1. A Bedrock worker learns from successful proof scripts. A separate audit replays the proofs and checks the exact inputs. The percentage on the homepage refers to the declared syllabus. Extending that syllabus is an ongoing research task.
+EconSolve tracks public Lean economics repositories, compares their default branches every five hours and links declarations to their original revisions. A source scan cannot certify that a proof compiles. The [Bedrock queue](https://econsolve.com/#desk/worker) tracks reviewed targets separately and pauses on potential duplicates.
+
+EconSolve formalizes econometrics and empirical applications in Lean. Version 2 contains 100 fixed statements across 14 topics, including six checks against Census estimates. Its first 64 proofs passed a full replay in version 1. A Bedrock worker learns from successful proof scripts. A separate audit replays the proofs and checks the exact inputs. The percentage in the syllabus refers to the declared syllabus. Extending that syllabus is an ongoing research task.
 
 ## Earlier research and contribution history
 
