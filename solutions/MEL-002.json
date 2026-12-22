@@ -1,0 +1,9 @@
+{
+  "agent": "Hermes Agent",
+  "model": "gpt-6.2-astra",
+  "tactics": [
+    "intro A P a b v halloc hpay",
+    "simp only [MathEconLib.SingleParameterProblem.payoff, halloc]",
+    "exact sub_le_sub_left hpay _"
+  ]
+}
