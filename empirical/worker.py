@@ -86,8 +86,6 @@ def validate_catalog():
     proofs=fresh()['proofs']
     print(json.dumps(check(proofs)))
 
-if __name__ == '__main__' and sys.argv[1]=='test':
-    validate_catalog()
 
 def select_skills(key, proofs):
     def score(k):
@@ -221,3 +219,6 @@ def run():
 
 if __name__=='__main__' and sys.argv[1]=='run':
     run()
+
+if __name__ == '__main__' and sys.argv[1]=='test':
+    validate_catalog()
