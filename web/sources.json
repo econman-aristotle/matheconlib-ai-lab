@@ -1,0 +1,789 @@
+[
+  {
+    "name": "MetricsLib",
+    "repo": "mostlyharmfuleconometrics/lean-hansen-econometrics",
+    "scope": "Hansen chapters 2–13, regression and GMM",
+    "search": "Frisch GMM Regression",
+    "paper": "https://arxiv.org/abs/2612.25815",
+    "rev": "4d4f883d5cb2f21f1803cf961d7867d2f4369f76",
+    "leanFiles": 85,
+    "examples": [
+      {
+        "path": "HansenEconometrics/Chapter13GMM.lean",
+        "declarations": [
+          "gmmMoment_eq_linear",
+          "sampleCrossMoment_sub_mulVec",
+          "gmmGram_eq_formula",
+          "gmmCross_eq_formula",
+          "gmmCriterion_eq_moment",
+          "gmmBetaStar_eq_gmmBeta"
+        ]
+      },
+      {
+        "path": "HansenEconometrics/Chapter13GMM/Asymptotics.lean",
+        "declarations": [
+          "gmmBetaStar_eq_normalized",
+          "gmmNormalizedBetaStar_sub_eq_linearizedScore_of_isUnit",
+          "gmmPopulationGram_aestronglyMeasurable",
+          "gmmLinearizationMatrixStar_aestronglyMeasurable",
+          "gmmBetaOrZero_aestronglyMeasurable_of_rows",
+          "gmmBetaOrZero_scaled_centered_aemeasurable_of_rows"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Formal Economics",
+    "repo": "formal-economics/formal-economics",
+    "scope": "Preferences and explicit assumption records",
+    "search": "Preferences Choice",
+    "rev": "0747db1a64949b3b1d744fa76eb46898fca7d518",
+    "leanFiles": 190,
+    "examples": [
+      {
+        "path": "book/lean/Rubinstein/Lecture01/Preferences.lean",
+        "declarations": [
+          "Preferences",
+          "Preferences.strict_trans_indiff",
+          "following",
+          "Preferences.indiff_trans_strict",
+          "for",
+          "WeakPreference"
+        ]
+      },
+      {
+        "path": "book/lean/Rubinstein/Lecture06/BudgetSetPreferences.lean",
+        "declarations": [
+          "budgetIndirectPreference",
+          "budgetIndirectPreference_scale_indiff",
+          "budgetIndirectPreference_of_price_le",
+          "aux_wealth_perturb",
+          "strict_budgetIndirectPreference_of_wealth_lt",
+          "strict_budgetIndirectPreference_locallyPreserved"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "MathEconLib",
+    "repo": "matheconlib/matheconlib",
+    "scope": "Econometrics and economic modeling",
+    "search": "Econometrics Treatment",
+    "rev": "17389e90e971abf3dc911beb279a9c1ae089b5bf",
+    "leanFiles": 484,
+    "examples": [
+      {
+        "path": "MathEconLibExamples/Econometrics/BoundedExclusion.lean",
+        "declarations": [
+          "BinaryInstrumentData",
+          "groupMean_affine",
+          "contrast_affine",
+          "instrumentIndicator",
+          "contrast_instrumentIndicator",
+          "IsLinearModel"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "LeanEconometrics",
+    "repo": "LeanEconomics/LeanEconometrics",
+    "scope": "Hansen and Hayashi, including asymptotic theory",
+    "search": "Asymptotics GMM",
+    "rev": "add3c5525ccec9f0c140209510cce2e29a31853d",
+    "leanFiles": 611,
+    "examples": [
+      {
+        "path": "Hansen/GMM/HANGMM/Asymptotics.lean",
+        "declarations": [
+          "eq_13_7",
+          "gdist_transpose_eq",
+          "gdist_QWQ_posDef",
+          "gdist_vbeta_posDef",
+          "theorem_13_3",
+          "gdist_fixed_weight"
+        ]
+      },
+      {
+        "path": "Hayashi/MultipleEquationGMM/HAYMultipleEquationGMM/Asymptotics.lean",
+        "declarations": [
+          "on",
+          "mgmm_consistent",
+          "mgmm_normal",
+          "mgmm_avar",
+          "mgmm_t",
+          "mgmm_wald"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Econometrics Lean Utilities",
+    "repo": "DavidRitzwoller/EconometricsLeanUtilities",
+    "scope": "Partial regression, probability and limits",
+    "search": "FWL Consistency",
+    "rev": "63309b8c9b7b944137a11bae3ac6cb81d1d1d677",
+    "leanFiles": 713,
+    "examples": [
+      {
+        "path": "ELU/Algebra/FWL.lean",
+        "declarations": [
+          "sum_residualize_mul_residualize",
+          "fwl_residual_eq",
+          "fwl_normal_sum",
+          "fwl_normal_treatment",
+          "fwl_normal_exposure",
+          "regression_coefficients_eq_zero"
+        ]
+      },
+      {
+        "path": "ELU/Algebra/Centering.lean",
+        "declarations": [
+          "sampleMean_eq_expect",
+          "center_eq_balance",
+          "sum_center",
+          "sampleMean_center",
+          "center_idempotent",
+          "sampleMean_add"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "LeanEconomics",
+    "repo": "LeanEconomics/LeanEconomics",
+    "scope": "Economic theory and dynamic models",
+    "search": "PolicyEvaluation Policy",
+    "rev": "d349b23e5a3aa7c1c5b578d9f9e02c420aa05523",
+    "leanFiles": 293,
+    "examples": [
+      {
+        "path": "LeanEconomics/DynamicProgramming/PolicyEvaluation.lean",
+        "declarations": [
+          "policyOp_apply",
+          "blackwell_policyOp",
+          "policyValue_eq",
+          "policyValue_eq_valueFunction",
+          "bellman_eq_objective_policy"
+        ]
+      },
+      {
+        "path": "LeanEconomics/KrusellSmith/Policy.lean",
+        "declarations": [
+          "clampAssets_of_mem",
+          "cash_clampAssets",
+          "mem_Icc_of_mem_feasible",
+          "objective_eq",
+          "concaveOn_bellman",
+          "concaveOn_valueFunction"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "International Economics",
+    "repo": "LeanEconomics/InternationalEconomics",
+    "scope": "Trade and fiscal policy",
+    "search": "FiscalPolicy Trade",
+    "rev": "8dd8e672a5823910a34dcfa8e8893d7e8a4d06ad",
+    "leanFiles": 150,
+    "examples": [
+      {
+        "path": "LifeCycleFiscalPolicy/LifeCycleFiscalPolicy/OLGGainsFromTrade.lean",
+        "declarations": [
+          "hasDerivAt_lifetimeUtility",
+          "hasDerivAt_lifetimeUtility_frontier",
+          "hasDerivAt_lifetimeUtility_autarky",
+          "autarky_utility_slope_neg",
+          "old_income_hasDerivAt",
+          "income_equivalent_autarky"
+        ]
+      },
+      {
+        "path": "LifeCycleFiscalPolicy/LifeCycleFiscalPolicy/DeficitTransfer.lean",
+        "declarations": [
+          "youngWealthChange_eq",
+          "laterWealthChange_eq",
+          "young0_consumption_change",
+          "consumption0_change",
+          "consumption0_change_lt",
+          "old1_consumption_change"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Monetary Economics",
+    "repo": "LeanEconomics/MonetaryEconomics",
+    "scope": "Demand, money and shocks",
+    "search": "BondDemand Shocks",
+    "rev": "53837cfc8028a243ab1fa4c94854f4746df11e19",
+    "leanFiles": 1674,
+    "examples": [
+      {
+        "path": "Bilbiie/Liquidity/BLBLiquidity/BondDemand.lean",
+        "declarations": [
+          "bd_bond_flows",
+          "bd_budgets",
+          "bd_ss_budgets",
+          "bd_resource",
+          "bd_euler_log",
+          "bd_euler_subst"
+        ]
+      },
+      {
+        "path": "Bilbiie/RANKCross/BLBRANKCross/SupplyShocks.lean",
+        "declarations": [
+          "ss_flex_labour",
+          "ss_flex_labour_indep",
+          "ss_flex_labour_exists",
+          "ss_fixed_price_eqm",
+          "ss_hours_strictAntiOn",
+          "ss_gap_strictAnti"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Hansen Books Lean",
+    "repo": "djachoc/hansen-books-lean",
+    "scope": "Statistical inference and moment bounds",
+    "search": "MomentInequalities Regression",
+    "rev": "732989cb9dc1ef798a9b128abedb1f642a40d511",
+    "leanFiles": 1165,
+    "examples": [
+      {
+        "path": "lean/Hansen_METRICS/AppB/AlgebraicAndMomentInequalities.lean",
+        "declarations": [
+          "result_triangle_inequality_b_1",
+          "result_triangle_inequality_b_1_eq_iff",
+          "result_triangle_inequality_b_1_eq_iff_mul_nonneg",
+          "result_jensen_s_inequality_b_convex",
+          "result_jensen_s_inequality_b_concave",
+          "result_jensen_s_inequality_b_avg"
+        ]
+      },
+      {
+        "path": "lean/Hansen_METRICS/Ch10/BootstrapRegressionMoments.lean",
+        "declarations": [
+          "ch10b2_Xmat",
+          "ch10b2_bootXmat",
+          "inverse_smul_regression",
+          "regression_moment_model",
+          "regression_boot_root_eq",
+          "pairs_boot_ols_delta"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "EconCSLib",
+    "repo": "gametheoryinlean/EconCSLib",
+    "scope": "Preferences and strategic behavior",
+    "search": "Preference Utility",
+    "rev": "343df1d29c8339bb51f633c035992c53131f04cf",
+    "leanFiles": 270,
+    "examples": [
+      {
+        "path": "EconCSLib/Foundation/Preference.lean",
+        "declarations": [
+          "Reflexive",
+          "Transitive",
+          "strict",
+          "indiff",
+          "strict_transitive",
+          "Indifferent"
+        ]
+      },
+      {
+        "path": "EconCSLib/Foundation/Utility/AffineTransform.lean",
+        "declarations": [
+          "IsPositiveAffineOf",
+          "IsPositiveAffineOf.refl",
+          "IsPositiveAffineOf.trans",
+          "IsPositiveAffineOf.preserves_le",
+          "IsPositiveAffineOf.preserves_representation",
+          "IsPositiveAffineOf.symm"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "AppliedModelingLib",
+    "repo": "nikhgarg/AppliedModelingLib",
+    "scope": "Applied models and welfare",
+    "search": "Welfare Demand",
+    "rev": "f9b47f656921c06305b8d61ca1b076e20e18ed4c",
+    "leanFiles": 2232,
+    "examples": [
+      {
+        "path": "AppliedModelingLib/Alignment/Welfare/AverageUtility.lean",
+        "declarations": [
+          "populationAverageUtility_nonneg",
+          "populationAverageUtility_le_one",
+          "policyAverageUtility_nonneg",
+          "policyAverageUtility_le_one"
+        ]
+      },
+      {
+        "path": "AppliedModelingLib/Alignment/Welfare/Borda.lean",
+        "declarations": [
+          "pmfPairExp_swap",
+          "pmfExp_pairwiseBordaScore",
+          "pairwiseBordaScore_linearization_source",
+          "pairwiseBordaScore_welfare_square_bound_of_maximizer",
+          "pairwiseBordaScore_welfare_square_bound_of_additive_nearMaximizer",
+          "pairwiseBordaScore_welfare_lower_bound_of_maximizer"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "CausalSmith",
+    "repo": "Jiyuan-Tan/CausalSmith",
+    "scope": "Causal identification",
+    "search": "Identification Adjustment",
+    "rev": "cf971ab5b76aa4202073c54a22a20c810a886aff",
+    "leanFiles": 6632,
+    "examples": [
+      {
+        "path": "CausalSmith/CausalSmith/Experimentation/EXP_NoisygraphTtePrecision_Research/Helpers/Identification.lean",
+        "declarations": [
+          "halfBernoulli_assignment_mass",
+          "recordLaw_assignment_mass",
+          "recordLaw_assignment_integral",
+          "recordLaw_assignment_mean"
+        ]
+      },
+      {
+        "path": "CausalSmith/CausalSmith/PartialID/PID_SlateBenefitPartialtransport_Research/TCapacityIdentification.lean",
+        "declarations": [
+          "observedDatum_measurable_for_identification",
+          "observedLawDomain",
+          "p_eq_observedCellWeights",
+          "arm_cell_positive_of_overlap",
+          "DirectionObservationallyAdmissible",
+          "capacity_identification"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Causal Inference Lean",
+    "repo": "adamrsophie/Causal-Inference-Lean",
+    "scope": "Potential outcomes and treatment effects",
+    "search": "PotentialOutcome Treatment",
+    "rev": "c2bfe4bea5b209549d66799b1292e118b3d00558",
+    "leanFiles": 1142,
+    "examples": [
+      {
+        "path": "CausalInference/InstrumentalVariables/MarginalTreatmentEffect.lean",
+        "declarations": [
+          "LatentIndexModel",
+          "gain",
+          "latent",
+          "UniformResistance",
+          "InstrumentIndependence",
+          "IsMTE"
+        ]
+      },
+      {
+        "path": "CausalInference/InstrumentalVariables/MarginalTreatmentEffectExamples.lean",
+        "declarations": [
+          "mte",
+          "measurable_mte",
+          "map_fst",
+          "map_snd",
+          "uniformResistance",
+          "instrumentIndependence"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Lean Regression",
+    "repo": "ethanxli/lean-regression",
+    "scope": "Least squares",
+    "search": "Regression OLS",
+    "rev": "698c290bb6a7d2241db21fc5cfe70ae0a80dabc6",
+    "leanFiles": 9,
+    "examples": [
+      {
+        "path": "LeanRegression/ConditionalPrediction.lean",
+        "declarations": [
+          "meanSquaredError_nonneg",
+          "meanSquaredError_self",
+          "meanSquaredError_eq_integral",
+          "conditionalPredictor_aestronglyMeasurable",
+          "residual_inner_eq_zero",
+          "meanSquaredError_decomposition"
+        ]
+      },
+      {
+        "path": "LeanRegression/Covariance.lean",
+        "declarations": [
+          "pullbackCovariance",
+          "pullbackCovariance_apply",
+          "estimatorCovariance",
+          "estimatorCovariance_apply",
+          "estimatorCovariance_comm",
+          "estimatorCovariance_sub_isSymm"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Multiway Mundlak",
+    "repo": "djachoc/multiway-mundlak-lean",
+    "scope": "Panel models with irregular support",
+    "search": "Mundlak Multiway",
+    "rev": "6af277173e8aac15a98a9dfc1863df97f7314fa8",
+    "leanFiles": 88,
+    "examples": [
+      {
+        "path": "Multiway/Absorbed.lean",
+        "declarations": [
+          "dims_nonempty_of_link",
+          "condMean_sub_target_eq",
+          "condMean_sub_target_eq_of_link",
+          "condExp_meatCGM_sub_target",
+          "blockPart_hat_opNorm_le",
+          "bias_opNorm_le"
+        ]
+      },
+      {
+        "path": "Multiway/AlgebraWitness.lean",
+        "declarations": [
+          "parB",
+          "parA",
+          "parA_apply",
+          "parB_apply",
+          "par_hyp",
+          "parA_ne_zero"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Empirical Process",
+    "repo": "kajitetsuya/lean-empirical-process",
+    "scope": "Bootstrap and uniform convergence",
+    "search": "Bootstrap Empirical",
+    "rev": "4e877e526d31a52bf60042dcdfa171d808966210",
+    "leanFiles": 1366,
+    "examples": [
+      {
+        "path": "EmpiricalProcess/Bootstrap/AlmostSure.lean",
+        "declarations": [
+          "radSup_eq_radSupMean",
+          "unifAvg_supAbs_filter_eq",
+          "permRadAvg_eq_unifAvg",
+          "permRadAvg_eq_ofReal",
+          "radSupMean_le_sum",
+          "inv_mul_sum_eq_ofReal"
+        ]
+      },
+      {
+        "path": "EmpiricalProcess/Bootstrap/AlmostSureConverse.lean",
+        "declarations": [
+          "unifLaw_lt_bootSupSum_le_bootLawLInf",
+          "forall_envSup_le_of_bootLawLInf_lt",
+          "lintegral_envSup_sq_ne_top_of_ae_tendsto_dBL_bootLawLInf",
+          "lintegral_centredSup_sq_ne_top_of_memLp_two_envelope",
+          "exists_memLp_two_envelope_of_ae_tendsto_dBL_bootLawLInf",
+          "lintegral_centredSup_sq_ne_top_of_prodCondWeakConvOuterAS_bootProcLInf"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "LATE Design",
+    "repo": "kajitetsuya/lean-late-design",
+    "scope": "Multi-arm experiments and local effects",
+    "search": "LATE Design",
+    "rev": "404c7a139bff322065e2dc2c284982ce2ffbd6f7",
+    "leanFiles": 15,
+    "examples": [
+      {
+        "path": "LATEDesign/Defs.lean",
+        "declarations": [
+          "basin",
+          "IsOrderedMonotone",
+          "IsStable",
+          "IsStrictlyStable",
+          "IsAcyclic",
+          "UnorderedMonotone"
+        ]
+      },
+      {
+        "path": "LATEDesign/Examples.lean",
+        "declarations": [
+          "forall_compliance3",
+          "tab_identity",
+          "tab_233",
+          "tab_323",
+          "tab_1133",
+          "not_um_223_122"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Econometrics in Lean",
+    "repo": "kajitetsuya/lean-econometrics",
+    "scope": "Identification and estimation",
+    "search": "Identification Estimation",
+    "rev": "ff140bc174646dd47bf62856df7d165b6984e841",
+    "leanFiles": 324,
+    "examples": [
+      {
+        "path": "Econometrics/Causal/MeanIdentification.lean",
+        "declarations": [
+          "propensity_version",
+          "numerator_version",
+          "versions_on_record",
+          "versions_agree",
+          "standardized_eq",
+          "standardized_of_version"
+        ]
+      },
+      {
+        "path": "Econometrics/Identification/Composition.lean",
+        "declarations": [
+          "identifiedSet_subset_of_realize",
+          "identifiedSet_eq_of_realize",
+          "identifiedSet_eq_image_of_factor",
+          "identifiedSet_div_of_constant"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "FormalProbability",
+    "repo": "mlinegar/FormalProbability",
+    "scope": "Central limit theory",
+    "search": "CLT Limit",
+    "rev": "78a33a20ae15dc1fdbc9b8957c4aa4d56e6581d2",
+    "leanFiles": 65,
+    "examples": [
+      {
+        "path": "FormalProbability/CLT/CLT.lean",
+        "declarations": [
+          "charFunRV",
+          "sumRV",
+          "charFun_sum_two",
+          "charFun_sum_finset",
+          "sumRVRange",
+          "normalizedSum"
+        ]
+      },
+      {
+        "path": "FormalProbability/CLT/Core.lean",
+        "declarations": [
+          "expectation",
+          "expectationVec",
+          "expectationVec_add",
+          "expectationVec_smul",
+          "IID",
+          "sampleMean"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "WGARP Lean",
+    "repo": "vaguiarl/wgarp-lean",
+    "scope": "Finite revealed preference",
+    "search": "CompensatedDemand WGARP",
+    "rev": "c6a7661d1173d369ba7413bd92f6064642ccc65d",
+    "leanFiles": 25,
+    "examples": [
+      {
+        "path": "WGARP/CompensatedDemand.lean",
+        "declarations": [
+          "demand_cross_expenditure",
+          "compensated_law_of_demand",
+          "compensated_law_fails_of_cross_affordability"
+        ]
+      },
+      {
+        "path": "WGARP/AcyclicExample.lean",
+        "declarations": [
+          "fourObservationChoices",
+          "fourObservation_expenditure_table",
+          "fourObservation_directRevealed_iff",
+          "fourObservation_strictDirectRevealed_iff",
+          "fourObservation_revealed_cycle",
+          "fourObservation_has_four_cycle"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Kernelchecked Lean Economics",
+    "repo": "kernelchecked/lean-economics",
+    "scope": "Economic models",
+    "search": "Utility Demand",
+    "rev": "6fea49331b4db56800e0bc8f34720f162d4bdc25",
+    "leanFiles": 16,
+    "examples": [
+      {
+        "path": "LeanEconomics/Basic.lean",
+        "declarations": [
+          "hello"
+        ]
+      },
+      {
+        "path": "LeanEconomics/BeckerDeterrence.lean",
+        "declarations": [
+          "becker_gain_strictAnti_probability",
+          "becker_gain_strictAnti_sanction",
+          "becker_commit_iff",
+          "becker_offenders_card_anti_probability",
+          "becker_offenders_card_anti_sanction"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Econlib",
+    "repo": "danlyng/Econlib",
+    "scope": "Demand and equilibrium",
+    "search": "CobbDouglas Demand",
+    "rev": "d7bd9477476cade1c6695c8891746048ceddc52f",
+    "leanFiles": 661,
+    "examples": [
+      {
+        "path": "Econlib/Equilibrium/CobbDouglasDemand.lean",
+        "declarations": [
+          "argmaxRel_budgetSetAt",
+          "Economy.demand_eq_singleton_of_cobbDouglas"
+        ]
+      },
+      {
+        "path": "Econlib/Preferences/Utility/CobbDouglas.lean",
+        "declarations": [
+          "CobbDouglasUtility",
+          "log_u_eq_sum_mul_log",
+          "u_homogeneous",
+          "uTotal_nonneg",
+          "uTotal_eq_zero_of_nonpos",
+          "uTotal_eq_prod_of_pos"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Dynamic Programming",
+    "repo": "LeanEconomics/DynamicProgramming",
+    "scope": "Policy evaluation and structural models",
+    "search": "Policy Estimation",
+    "rev": "2dc6bbba74dbd8c8b83ec7cad995684fa285d47a",
+    "leanFiles": 4877,
+    "examples": [
+      {
+        "path": "AKMM/DynamicOptimization/AKMMDynamicOptimization/PolicySlope.lean",
+        "declarations": [
+          "eq_4_29",
+          "eq_4_29_quadratic",
+          "slopeRoot_disc_nonneg",
+          "slopeRoot_isRoot",
+          "slopeRoot_sqrt_pos",
+          "slopeRoot_eq"
+        ]
+      },
+      {
+        "path": "AKMM/FiscalPolicy/AKMMFiscalPolicy/DebtDynamics.lean",
+        "declarations": [
+          "dd_nominal_debt",
+          "dd_ratio_nominal",
+          "dd_ratio_real",
+          "dd_ratio_const",
+          "dd_zero_deficit_rises_iff",
+          "eq_15_2"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Statlean",
+    "repo": "statopia/statlean4",
+    "scope": "Statistical theory and causal inference",
+    "search": "Causal Regression",
+    "rev": "dd2c4bbc72b7c643e62985d77c84755b31aec9f5",
+    "leanFiles": 227,
+    "examples": [
+      {
+        "path": "Statlean/Causal/Basic.lean",
+        "declarations": [
+          "CausalModel",
+          "sigmaX",
+          "sigmaX_le",
+          "Ignorability",
+          "Positivity",
+          "Positivity.propensityScore_pos"
+        ]
+      },
+      {
+        "path": "Statlean/Causal/DoCalculus.lean",
+        "declarations": [
+          "CausalDAG",
+          "parents",
+          "descendants",
+          "ancestors",
+          "no_self_edge",
+          "not_self_descendant"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Formalizing Game Theory",
+    "repo": "MixedMatched/formalizing-game-theory",
+    "scope": "Behavior in strategic models",
+    "search": "Equilibrium Strategy",
+    "rev": "bc91b616b185eb41afd3d23bf9ecad1e44b0ed88",
+    "leanFiles": 2,
+    "examples": [
+      {
+        "path": "FormalizingGameTheory/Basic.lean",
+        "declarations": [
+          "PureStrategy",
+          "PureStrategy.cast",
+          "MixedStrategy",
+          "PureStrategy.asMixed",
+          "MixedStrategy.isPure",
+          "MixedStrategy.asPure"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "GameTheory",
+    "repo": "elazarg/GameTheory",
+    "scope": "Expected utility and decisions",
+    "search": "ExpectedUtility Equilibrium",
+    "rev": "a17db70717f7dfa31b3152221b34fa4baa34ef96",
+    "leanFiles": 1245,
+    "examples": [
+      {
+        "path": "GameTheory/Analysis/ExpectedUtility.lean",
+        "declarations": [
+          "expectedUtility_mixed_tendsto",
+          "expectedUtility_update_pure_tendsto"
+        ]
+      },
+      {
+        "path": "GameTheory/Core/ExpectedUtility.lean",
+        "declarations": [
+          "expectedUtility",
+          "expectedUtility_congr_law",
+          "expectedUtility_pure",
+          "expectedUtility_bind",
+          "expectedUtility_map",
+          "expectedUtility_mix"
+        ]
+      }
+    ]
+  }
+]

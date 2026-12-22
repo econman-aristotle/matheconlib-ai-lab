@@ -1,0 +1,647 @@
+{
+  "version": "1.0",
+  "digest": "af109871a704f5e12a037e55806d89248ce1bc3d42146b01a2966f2089b5d7b5",
+  "checked": "2026-12-22T04:58:11+00:00",
+  "proofs": [
+    {
+      "id": "center",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n x m h\nsimp [Finset.sum_sub_distrib, Finset.sum_const, Nat.smul_one_eq_cast]\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "translate",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n x a\nsimp [Finset.sum_add_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul]",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "anova",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n x m a h\nhave key : ∑ i : Fin n, (x i - a)^2 = ∑ i : Fin n, ((x i - m) + (m - a))^2 := by\n  congr 1; ext i; ring\nrw [key]\nsimp only [add_sq]\nsimp only [Finset.sum_add_distrib]\nhave h2 : ∑ i : Fin n, 2 * (x i - m) * (m - a) = 2 * (m - a) * ∑ i : Fin n, (x i - m) := by\n  rw [Finset.mul_sum]\n  congr 1; ext i; ring\nhave h3 : ∑ i : Fin n, (m - a) ^ 2 = n * (m - a) ^ 2 := by\n  simp [Finset.sum_const, nsmul_eq_mul]\nrw [h2, h3, h]\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "moment",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n x m h\nsimp only [sub_sq]\nsimp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]\nsimp only [Finset.sum_const, Finset.card_fin]\nsimp only [← Finset.mul_sum, ← Finset.sum_mul]\nrw [h]\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "mixture",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p a b v w\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "population",
+      "origin": "Launch proof",
+      "proof": "intro Ω inst μ x y hx hy\nexact integral_sub hx hy",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "normal",
+      "origin": "Launch proof",
+      "proof": "intro n x y b h\nsimp only [mul_sub, Finset.sum_sub_distrib, mul_left_comm (x _) b, ← sq, ← Finset.mul_sum, h, sub_self]",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "ols",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n x y b c h\nhave key : ∑ i, (y i - c * x i)^2 - ∑ i, (y i - b * x i)^2 =\n  (c - b)^2 * ∑ i, (x i)^2 - 2 * (c - b) * ∑ i, (x i * (y i - b * x i)) := by\n  have : ∑ i, (y i - c * x i)^2 - ∑ i, (y i - b * x i)^2 =\n    ∑ i, ((y i - c * x i)^2 - (y i - b * x i)^2) := by\n    rw [← Finset.sum_sub_distrib]\n  rw [this]\n  have : ∑ i, ((y i - c * x i)^2 - (y i - b * x i)^2) =\n    ∑ i, ((c - b)^2 * (x i)^2 - 2 * (c - b) * (x i * (y i - b * x i))) := by\n    apply Finset.sum_congr rfl\n    intro i _\n    ring\n  rw [this]\n  rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum]\nrw [h, mul_zero, sub_zero] at key\nhave sq_nn : (c - b)^2 * ∑ i, (x i)^2 ≥ 0 := by\n  apply mul_nonneg\n  · positivity\n  · apply Finset.sum_nonneg\n    intro i _\n    positivity\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "rank",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n A b c hdet h\nhave hA : IsUnit A := by\n  rwa [Matrix.isUnit_iff_isUnit_det]\nexact (Matrix.mulVec_injective_of_isUnit hA).eq_iff.mp h",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "projection",
+      "origin": "Launch proof",
+      "proof": "intro n P h\nrw [mul_sub, mul_one, h, sub_self]",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "fwl",
+      "origin": "Launch proof",
+      "proof": "intro a b c d e u v ha hdet hd he\nhave hn : c - b^2/a ≠ 0 := by\n  intro h\n  apply hdet\n  field_simp at h\n  linarith\napply (eq_div_iff hn).2\nrw [hd, he]\nfield_simp\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "ovb",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro xx xy xz b c hxx hxy\nfield_simp\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "attenuation",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro b v w hb hv hw\nconstructor\n· apply div_nonneg\n  · exact mul_nonneg hb (le_of_lt hv)\n  · linarith\n· rw [div_le_iff₀ (by linarith : v + w > 0)]\n  nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "iv",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro zy zx b hzx h\nfield_simp\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "exclusion",
+      "origin": "Codex",
+      "proof": "intro zy zx b ε hx h\nrw [show zy/zx-b=(zy-b*zx)/zx by field_simp, abs_div, abs_of_pos hx]\nexact div_le_div_of_nonneg_right h hx.le",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "weak",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro a b ε ha hab hε\napply div_le_div_of_nonneg_left hε ha hab",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "late",
+      "origin": "Launch proof",
+      "proof": "intro p a n ya yn y₁ y₀ hp\nrw [add_sub_cancel_left]\nfield_simp\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "defiers",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p q t d hq hpq hdt\nhave hpq' : p - q > 0 := by linarith\nrw [lt_div_iff₀ hpq']\nnlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "bounds",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p m u hp0 hp1 hu0 hu1\nconstructor\n· nlinarith\n· nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "selection",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro t c u\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "ate",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p a b c d\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "ipw",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p t c hp hlt\nhave hp' : p ≠ 0 := ne_of_gt hp\nhave h1p : (1 - p) ≠ 0 := by linarith\nfield_simp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "doubleRobust",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p q m u hq hor\nrcases hor with rfl | rfl\n· field_simp; ring\n· ring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "contrast",
+      "origin": "Launch proof",
+      "proof": "intro t c a b ε ha hb\nrw [abs_le] at *\nconstructor <;> linarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "contamination",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro w t u a b\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "rerank",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro t u v w huv htv hwv\nhave htu : t - u > 0 := by linarith\nhave h : v - u < w * (t - u) := by\n  rwa [div_lt_iff₀ htu] at hwv\nlinarith [mul_comm w (t - u)]",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "diff",
+      "origin": "Bedrock pilot",
+      "proof": "intros\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "within",
+      "origin": "Codex",
+      "proof": "intro n x a i\nhave hn : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt (Nat.zero_lt_of_lt i.isLt))\nrw [Finset.sum_add_distrib]\nsimp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]\nfield_simp\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "did",
+      "origin": "Launch proof",
+      "proof": "intros\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "pretrend",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro t₀ t₁ u₁ c₀ c₁ δ h\nhave : ((t₁ - t₀) - (c₁ - c₀)) - (t₁ - u₁) = (u₁ - t₀) - (c₁ - c₀) := by ring\nrw [this]\nexact h",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "staggered",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro a b g early late now\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "synth",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intros x y z a b w h\nsubst h\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "rd",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro r l d u h1 h2\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "gmm",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro a b x y t w hne h\nfield_simp\nnlinarith [mul_comm a (x - a * t), mul_comm (w * b) (y - b * t)]",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "gmmMin",
+      "origin": "Launch proof",
+      "proof": "intro a b x y t s w hw h\nnlinarith [mul_nonneg hw (sq_nonneg (b*(s-t))), sq_nonneg (a*(s-t)), congrArg (fun z : ℝ => 2*(s-t)*z) h]",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "sandwich",
+      "origin": "Codex",
+      "proof": "intro d v a ha hd\nfield_simp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "score",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro k n p hn hp hp1 h\nhave hp' : p ≠ 0 := ne_of_gt hp\nhave hp1' : 1 - p ≠ 0 := by linarith\nhave hn' : n ≠ 0 := ne_of_gt hn\nhave h' : k / p - (n - k) / (1 - p) = 0 := h\nhave h1 : k * (1 - p) - (n - k) * p = 0 := by\n  have := mul_ne_zero hp' hp1'\n  field_simp at h'\n  nlinarith [h', mul_pos hp (by linarith : (0 : ℝ) < 1 - p)]\nhave hkp : k = n * p := by nlinarith\nfield_simp\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "ridge",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro x y r hx hy hr\napply div_le_div_of_nonneg_left hy hx\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "quantile",
+      "origin": "Codex",
+      "proof": "intro a b m x ha hb\nrw [abs_of_nonpos (sub_nonpos.mpr ha), abs_of_nonneg (sub_nonneg.mpr hb)]\nlinarith [neg_le_abs (a-x), le_abs_self (b-x)]",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "slutsky",
+      "origin": "Launch proof",
+      "proof": "intro x y a b hx hy hb\nexact hx.div hy hb",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "delta",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro t h\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "remainder",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro a b c ha hb\nhave h := ha.mul hb\nsimp only [mul_zero] at h\nexact h",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "concentration",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p v ε hε hpv\nhave hε2 : 0 < ε^2 := by positivity\nrw [le_div_iff₀ hε2]\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "ci",
+      "origin": "Codex",
+      "proof": "intro x m s z hs\nrw [abs_le, le_div_iff₀ hs, div_le_iff₀ hs]\nconstructor\n· rintro ⟨h, g⟩\n  constructor <;> linarith\n· rintro ⟨h, g⟩\n  constructor <;> linarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "cluster",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro a b\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "jackknife",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro n x m hn\nhave hn1 : n - 1 ≠ 0 := by linarith\nfield_simp\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "ar",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro r y u v\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "stationary",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro m a r hr hm\nfield_simp\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "impulse",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro r hr\nexact tendsto_pow_atTop_nhds_zero_of_abs_lt_one hr",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "forecast",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro e v d he hv\nsubst he\nnlinarith [sq_nonneg d]",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "revision",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p r y x hp hr hxy\nconstructor\n· have hpr : p + r > 0 := by linarith\n  have hpr' : p / (p + r) ≥ 0 := by positivity\n  nlinarith\n· have hpr : p + r > 0 := by linarith\n  have key : p / (p + r) ≤ 1 := by\n    rw [div_le_one hpr]\n    linarith\n  nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "growth",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro a b c ha hb\nfield_simp\nring",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "warp",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro A u x y h\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "choice",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p q x y b hyx hbxy\nhave hd : x - y > 0 := by linarith\nrw [div_lt_iff₀ hd]\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "demand",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro a b p hb hp hbp\napply div_neg_of_neg_of_pos\n· linarith [mul_pos hb hp]\n· linarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "markup",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro p c e hp he h\nhave hpe : p ≠ 0 := ne_of_gt hp\nhave hee : e ≠ 0 := by linarith\nfield_simp at h ⊢\nlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "welfare",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro a b c d w hw0 hw1 hac hbd\nnlinarith",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "gravity",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "intro a b c hb hc\nfield_simp",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "civilian",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "norm_num",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "jobless",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "constructor <;> norm_num",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "pooled",
+      "origin": "Launch proof",
+      "proof": "norm_num",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "vacancy",
+      "origin": "Launch proof",
+      "proof": "norm_num",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "income",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "norm_num",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "overlap",
+      "origin": "us.anthropic.claude-sonnet-4-6",
+      "proof": "constructor <;> norm_num",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  ]
+}

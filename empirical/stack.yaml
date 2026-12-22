@@ -1,0 +1,245 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Continuous empirical economics Lean checker with private versioned state and a read-only CloudFront proof feed.
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+Parameters:
+  Vpc:
+    Type: AWS::EC2::VPC::Id
+  Subnet:
+    Type: AWS::EC2::Subnet::Id
+  Image:
+    Type: AWS::EC2::Image::Id
+  Release:
+    Type: String
+    AllowedPattern: '[a-z0-9-]+'
+    Description: Immutable release key uploaded by the operator
+Resources:
+  Store:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Keep proof history across worker replacements
+        must: Keep all direct public access blocked
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration: {Status: Enabled}
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldHeartbeats
+            Status: Enabled
+            Prefix: public/progress.json
+            NoncurrentVersionExpiration: {NoncurrentDays: 14}
+  Origin:
+    Type: AWS::CloudFront::OriginAccessControl
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Sign distribution reads without public bucket permissions
+        must: Use SigV4
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-proofs'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  Cors:
+    Type: AWS::CloudFront::Function
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Keep the public response readable even when a proxy omits Origin
+        must: Only apply to the public proof distribution
+    Properties:
+      Name: !Sub '${AWS::StackName}-cors'
+      AutoPublish: true
+      FunctionConfig:
+        Comment: CORS for anonymous public proof data
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var response = event.response;
+          response.headers['access-control-allow-origin'] = { value: '*' };
+          response.headers['x-content-type-options'] = { value: 'nosniff' };
+          return response;
+        }
+  Feed:
+    Type: AWS::CloudFront::Distribution
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Serve public proof evidence to the Amplify browser application
+        must: Allow reads only
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: proofs
+            DomainName: !GetAtt Store.RegionalDomainName
+            OriginAccessControlId: !GetAtt Origin.Id
+            OriginPath: /public
+            S3OriginConfig: {OriginAccessIdentity: ''}
+        DefaultCacheBehavior:
+          TargetOriginId: proofs
+          ViewerProtocolPolicy: https-only
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          FunctionAssociations:
+            - EventType: viewer-response
+              FunctionARN: !GetAtt Cors.FunctionARN
+  StorePolicy:
+    Type: AWS::S3::BucketPolicy
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Restrict anonymous publication to curated summaries and proofs
+        must: Keep releases and checkpoints private
+    Properties:
+      Bucket: !Ref Store
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Action: 's3:*'
+            Principal: '*'
+            Resource: [!GetAtt Store.Arn, !Sub '${Store.Arn}/*']
+            Condition: {Bool: {'aws:SecureTransport': 'false'}}
+          - Effect: Allow
+            Principal: {Service: cloudfront.amazonaws.com}
+            Action: s3:GetObject
+            Resource: !Sub '${Store.Arn}/public/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Feed}'
+  Role:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Grant the worker one inference profile and its own data
+        must: Never grant release writes or site administration
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: Worker
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub 'arn:aws:bedrock:us-east-1:${AWS::AccountId}:inference-profile/us.anthropic.claude-sonnet-4-6'
+                  - arn:aws:bedrock:us-east-1::foundation-model/anthropic.claude-sonnet-4-6
+                  - arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-sonnet-4-6
+                  - arn:aws:bedrock:us-west-2::foundation-model/anthropic.claude-sonnet-4-6
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Store.Arn
+                Condition:
+                  StringLike: {s3:prefix: "state/*"}
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource:
+                  - !Sub '${Store.Arn}/releases/${Release}.zip'
+                  - !Sub '${Store.Arn}/state/*'
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource:
+                  - !Sub '${Store.Arn}/state/*'
+                  - !Sub '${Store.Arn}/public/progress.json'
+                  - !Sub '${Store.Arn}/public/proofs/*'
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Supply temporary credentials to the supervisor
+        must: Use one role
+    Properties:
+      Roles: [!Ref Role]
+  OutboundOnly:
+    Type: AWS::EC2::SecurityGroup
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Download Lean and call regional APIs
+        must: No inbound ports
+    Properties:
+      GroupDescription: Allow outbound HTTPS for Lean and AWS
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+  WorkerV2:
+    Type: AWS::EC2::Instance
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Run a single persistent Lean cache and proof search loop
+        must: Block inbound connections and isolate Lean from credentials
+    Properties:
+      InstanceInitiatedShutdownBehavior: stop
+      InstanceType: m6i.xlarge
+      ImageId: !Ref Image
+      IamInstanceProfile: !Ref Profile
+      SubnetId: !Ref Subnet
+      SecurityGroupIds: [!Ref OutboundOnly]
+      MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 1}
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: {VolumeSize: 64, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true}
+      Tags:
+        - {Key: Name, Value: !Sub '${AWS::StackName}-worker'}
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -eu
+          mkdir -p /opt/econsolve
+          cd /opt/econsolve
+          cat >/etc/systemd/system/econsolve.service <<'UNIT'
+          [Unit]
+          Description=EconSolve proof supervisor
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          Type=simple
+          Environment=AWS_DEFAULT_REGION=us-east-1
+          Environment=BUCKET=${Store}
+          Environment=RELEASE=${Release}
+          WorkingDirectory=/opt/econsolve
+          ExecStart=/bin/bash /opt/econsolve/start
+          Restart=on-failure
+          RestartSec=90
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+          cat >start <<'START'
+          set -euo pipefail
+          if ! test -f ready; then
+            echo "Waiting for $RELEASE"
+            until aws s3 cp "s3://$BUCKET/releases/$RELEASE.zip" bundle.zip --only-show-errors; do sleep 45; done
+            python3 -m zipfile -e bundle.zip .
+            bash bootstrap.sh
+            touch ready
+          fi
+          export PATH=/opt/lean/bin:$PATH
+          .venv/bin/python worker.py run
+          systemctl --no-block poweroff
+          START
+          systemctl daemon-reload
+          systemctl enable --now econsolve
+Outputs:
+  Bucket: {Value: !Ref Store}
+  PublicFeed: {Value: !Sub 'https://${Feed.DomainName}'}
+  Instance: {Value: !Ref WorkerV2}
