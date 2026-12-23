@@ -6,6 +6,7 @@ import unittest
 from datetime import datetime, timezone, timedelta
 from unittest.mock import patch
 
+import discover
 import indexer
 from frontier import LASSO, screen, FRONTIER
 from observatory import key, scan, summarize
@@ -20,6 +21,17 @@ def fixture(src):
     return scan(file.getvalue(),'b'*40)
 
 class Observatory(unittest.TestCase):
+    def test_registry_and_saved_inventory_survive_empty_search(self):
+        registry=json.loads(discover.REGISTRY.read_text())
+        self.assertEqual(len(registry),len(set(r.lower() for r in registry)))
+        self.assertTrue(all(discover.valid(r) for r in registry))
+        self.assertFalse(indexer.REGISTERED & indexer.EXCLUDED)
+        saved='sample/previously-seen'
+        with patch.object(discover,'QUERIES',[]):
+            repos,failed=discover.discover({saved:{}})
+        self.assertEqual(failed,[])
+        self.assertEqual(set(repos),indexer.REGISTERED|{saved})
+
     def test_exact_overlap_and_source_locations(self):
         a=fixture('''/- /- theorem empty : False := by sorry -/ -/
 theorem foo (x : ℕ) : x = x := by
