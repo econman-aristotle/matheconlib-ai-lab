@@ -24,7 +24,7 @@ export HOME=/opt/econsolve
 export XDG_CACHE_HOME=/opt/econsolve/cache
 mkdir -p lean/Lab
 cd lean
-lake exe cache get $(awk '/^import / {print $2}' ../Preamble.lean)
+lake exe cache get Mathlib.Probability.Moments.SubGaussian $(awk '/^import / {print $2}' ../Preamble.lean)
 lake env printenv LEAN_PATH > ../leanpath
 cd ..
 chmod -R a+rX lean /opt/lean

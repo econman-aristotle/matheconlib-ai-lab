@@ -1,6 +1,20 @@
 # EconSolve empirical economics programme
 
-[Live syllabus](https://econsolve.com/) · [Current proofs](https://d4qjn87f9wfwb.cloudfront.net/progress.json) · [Latest independent audit](https://d4qjn87f9wfwb.cloudfront.net/audit.json)
+[Observatory](https://econsolve.com/) · [Live syllabus](https://econsolve.com/#desk/syllabus) · [Current proofs](https://d4qjn87f9wfwb.cloudfront.net/progress.json) · [Latest independent audit](https://d4qjn87f9wfwb.cloudfront.net/audit.json)
+
+## Project monitoring
+
+The [scan manifest](https://d4qjn87f9wfwb.cloudfront.net/observatory/index.json) lists exact revisions, inventory paths, counts, scan history, last observed changes, failures and screening decisions. Append paths to `https://d4qjn87f9wfwb.cloudfront.net/observatory/`. The [worker feed](https://d4qjn87f9wfwb.cloudfront.net/observatory/work.json) tracks a separate queue of fixed cross-project claims. The browser polls every two minutes when visible. A dated snapshot keeps the directory available during outages.
+
+[Discovery](discover.py) combines the [registry](registry.json), pinned reading list, past projects and public GitHub search. New candidates are labeled and [known irrelevant results](excluded.json) are filtered. Check the query set and registry when adding projects. Private repositories, forks, missing metadata, oversized archives and rate limits can leave projects out. Related foundations and exercises are in scope. The large Fernadoo/econcs-lab tree exceeded the source budget at the launch revision and remains listed as unavailable. Discovery never clones a working tree or executes any project code.
+
+[The scanner](observatory.py) reads Lean files inside revision-pinned archives without extracting them. It skips package caches, build files, vendor directories and lakefiles. The inventory records name, file index, line, classification and a statement fingerprint. Files include contextual Lean material such as exercises and tests. A body is a named theorem or lemma with an apparent proof and no lexical placeholder. Axioms and ambiguous forms are reported separately. The parser is heuristic and can misread commands, generated declarations, indirect dependencies or section variables. Fingerprints normalize tokens and some binder names. Equal fingerprints can represent distinct claims in different namespaces. Mathematically equivalent results can have different fingerprints. A possible gap is a placeholder occurrence with no matching body in the scan. Multiple occurrences may represent one group. Source counts do not define field-wide completeness.
+
+[The indexer](indexer.py) publishes compressed per-project and aggregate inventories, a compact list of gaps with example matches, and finally a manifest. It reuses unchanged revisions, retains old counts on failure and stores the most recent 34 summary observations. The first MathEconLib change compares with the prior reading-list revision. The timer starts after bootstrap and runs every five hours independently of the proof process. Look for `econ-index.timer`, `econ-index.service` and `econsolve.service` on the instance. The publication paths, S3 marker and access scope are in the stack. Preserve immutable objects while manifests refer to them.
+
+[The reviewed targets](frontier.py) bind local statements to upstream placeholder names and fingerprints. Only the full Hoeffding statement is an upstream target in the first queue. The remainder are related subgoals. No upstream repository is changed. Name collisions and exact matches are held for review. The worker rechecks eligibility after Lean runs. It waits if the index is stale, a registered scan fails or every eligible statement is solved. Review the gap list before adding new targets. Review specific alternatives and refutations even if fingerprint screening finds no match. Bennett and the parking fine example illustrate why this matters. Changes to the gap registry create a separate checkpoint digest.
+
+## Econometrics syllabus
 
 The unit of progress is a named, fixed Lean proposition. Version 2.0 contains 100 statements in 14 topics. [Version 1](Version1.lean) contributed 64 checked proofs in ten topics. The first completed replay combined 11 launch proofs, one Bedrock pilot, 47 worker proofs and five Codex proofs. The [origin record](verified.json) preserves the first passing set even when later searches found alternatives. Version 2 replays these bodies under its expanded imports before adding new goals. The acceptance test is a successful Lean replay against the reviewed statement with no axioms beyond propext, Classical.choice and Quot.sound. Statements range from calculations to general algebraic, finite-sample and convergence results. Each counts once. A short calculation and a difficult proof carry equal weight. Complete coverage of this version leaves substantial further research.
 
@@ -19,23 +33,27 @@ Use the reviewed repository revision and Lean 4.36.0 from lean/lean-toolchain. P
 
 ```sh
 mkdir -p out/audit
-(cd lean && lake exe cache get $(awk '/^import / {print $2}' ../empirical/Preamble.lean))
+(cd lean && lake exe cache get Mathlib.Probability.Moments.SubGaussian $(awk '/^import / {print $2}' ../empirical/Preamble.lean))
 export LEAN_PATH="$(cd lean && lake env printenv LEAN_PATH)"
-python3 -B empirical/test_worker.py
+python3 -B -m unittest discover -s empirical
 python3 -B empirical/worker.py test
 curl -fsSL https://d4qjn87f9wfwb.cloudfront.net/progress.json -o out/audit/progress.json
 curl -fsSL https://econsolve.com/atlas-data/county/54011.json -o out/audit/54011.json
 python3 -B empirical/audit.py out/audit/progress.json out/audit/54011.json out/audit
+curl -fsSL https://d4qjn87f9wfwb.cloudfront.net/observatory/work.json -o out/audit/work.json
+python3 -B empirical/audit_frontier.py out/audit/work.json out/audit
 ```
 
 1. Use the AWS Core connection for stack econsolve-empirical in us-east-1. Verify the stack outputs, instance health, recent checkpoints, worker phase and model calls. A stalled heartbeat while searching warrants investigation. Compare the public feed with the previous public audit and the site's syllabus digest. Read the prior audit before changing it.
 2. Check that all previously verified IDs remain present. Review new assumptions, especially denominators, support conditions and data definitions. Record new IDs, repeated failures and the actual number of stored scripts. Review tokens and costs separately. Do not infer billed cost directly from calls.
-3. A successful replay creates out/audit/Replay.lean and out/audit/audit.json. Add a plain-text `summary` field of at most 500 characters to that JSON with verified count, change from the prior audit and any blockers. Publish through AWS Core S3 PutObject with the stack Bucket output, key `public/audit.json`, JSON string Body, ContentType application/json and CacheControl max-age=30,must-revalidate. S3 versioning preserves previous audits. Never edit progress.json or checkpoint state as part of an audit. On failed replay or an integrity discrepancy, preserve the last good counts, digest, IDs and asOf. Publish an accurately dated warning using those counts and report the failure.
-4. Verify the updated audit via CloudFront and the [homepage](https://econsolve.com/). The browser refreshes every two minutes and labels the static fallback. No Amplify redeployment is necessary for a new audit. At completion confirm the final full replay, archive results and verify the automatic EC2 shutdown. Retain the versioned bucket and read-only feed.
+3. A successful replay creates out/audit/Replay.lean and out/audit/audit.json. Include the independent frontier.json result in a separate frontier field and keep the syllabus count unchanged by cross-project proofs. Add a plain-text `summary` field of at most 500 characters to that JSON with verified count, change from the prior audit and any blockers. Publish through AWS Core S3 PutObject with the stack Bucket output, key `public/audit.json`, JSON string Body, ContentType application/json and CacheControl max-age=30,must-revalidate. S3 versioning preserves previous audits. Never edit progress.json or checkpoint state as part of an audit. On failed replay or an integrity discrepancy, preserve the last good counts, digest, IDs and asOf. Publish an accurately dated warning using those counts and report the failure.
+4. Verify the updated audit via CloudFront and the [homepage](https://econsolve.com/). The browser refreshes every two minutes and labels the static fallback. No Amplify redeployment is necessary for a new audit. At syllabus completion confirm the full replay and archive results. EC2 stays online for project monitoring and gap work. Retain the versioned bucket and read-only feed.
 
 ## Operation and release
 
 The stack template is [stack.yaml](stack.yaml). The EC2 instance has no inbound ports. Only the supervisor can call the specified profile and write the proof and state prefixes. The deployment identity alone uploads release code and audit summaries. The bootstrap stage appears at state/bootstrap.json. The systemd service restarts after errors. There is no daily spending cap. To suspend, stop the instance identified by the stack Instance output. To resume, start it. EBS, storage and delivery charges can continue while stopped.
+
+For a new seed, run `python3 -B empirical/discover.py out/cache/trees` then `python3 -B empirical/prepare_seed.py out/cache out/seed`. These commands download public archives and build metadata. Check failures and fix incomplete registered scans first. Optional prior pinned archives in out/cache/base use the same owner~name~sha.zip format. Copy out/seed/baseline.json to web/baseline.json to update the browser fallback. A deployed worker with a saved manifest reads it before considering its seed. For a parser change, regenerate the inventory in a fresh versioned prefix.
 
 Run `python3 empirical/package.py` to package the exact worker inputs into out/worker.zip. Use a fresh, immutable releases/RELEASE.zip key for each release. For a new version, stop the previous worker, update the stack release parameter and replace the worker with a fresh boot volume. Use a new logical ID for the replacement instance and update the Instance output. Changing user data on an existing volume alone does not reinstall the code. Verify phase, digest and proof replay before publishing the corresponding site. Never run two writers for a digest.
 

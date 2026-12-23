@@ -1,3 +1,4 @@
+import {mountObservatory} from "./observatory.mjs";
 import {esc as e} from "./model.mjs";
 const feed = "https://d4qjn87f9wfwb.cloudfront.net/";
 const repo = "https://github.com/econman-aristotle/matheconlib-ai-lab";
@@ -46,7 +47,7 @@ function render(el, syllabus, sources, data, online, audit, keep) {
       <section><div class="em-eyebrow">EconSolve &nbsp; / &nbsp; Research programme &nbsp; 01</div>
       <h1>Empirical economics<br><em>in Lean.</em></h1>
       <p>Follow each econometric claim from its assumptions to a machine-checked proof. Explore identification, estimation and policy evaluation, then check results against Census estimates.</p>
-      <div class="em-jump"><a href="#desk/syllabus">Explore the syllabus ↓</a><a href="#desk/sources">${sources.length} Lean projects →</a></div></section>
+      <div class="em-jump"><a href="#desk/syllabus">Explore the syllabus ↓</a><a href="#desk/sources">${sources.length} pinned sources →</a></div></section>
       <aside aria-label="Syllabus progress">
         <div class="em-eyebrow">Verified proofs &nbsp; / &nbsp; v${e(syllabus.version)}</div>
         <div class="em-count">${count}<span> / ${total}</span> <b>${(count*100/total).toFixed(1)}%</b></div>
@@ -82,7 +83,7 @@ function render(el, syllabus, sources, data, online, audit, keep) {
         }).join("")}</div></details>`).join("")}</div>
         <p class="em-note"><a href="${repo}/blob/main/empirical/Version1.lean">Version 1 · 64 proofs</a> · Explore the <a href="#catalogue">original proof catalogue</a> and <a href="#research">broader research map</a>. Their credits are tracked separately.</p>
       </section>
-      <section id="em-sources"><div class="em-heading"><div><div class="em-eyebrow">02 / Related work</div><h2>Lean source index</h2></div>
+      <section id="em-sources"><div class="em-heading"><div><div class="em-eyebrow">02 / Related work</div><h2>Reading list at pinned revisions</h2></div>
       <a href="./sources.json">Download index ↓</a></div>
       <p>These pinned projects inform the syllabus and proof search. File counts describe their source trees. Only proofs checked here contribute to the total above.</p>
       <div class="em-list">${sourceList(sources)}</div></section>
@@ -98,10 +99,16 @@ function render(el, syllabus, sources, data, online, audit, keep) {
   select.onchange();
   if(keep){
     for(const d of el.querySelectorAll("details"))d.open=keep.open.includes(d.dataset.id);
-  }else if(["syllabus","sources"].includes(hash)) el.querySelector("#em-"+hash).scrollIntoView();
+  }else if(hash==="sources") el.querySelector("#em-"+hash).scrollIntoView();
 }
 
-export function mountEmpirical(el) {
+export function mountEmpirical(root) {
+  const tab=location.hash.split("/")[1];
+  const programme=["sources","syllabus"].includes(tab);
+  root.innerHTML='<div id="observatory"></div><div id="programme"></div>';
+  const leave=mountObservatory(root.firstElementChild,tab,programme);
+  if(!programme)return leave;
+  const el=root.lastElementChild;
   let stopped=false, busy=false, last;
   const base=Promise.all(["./syllabus.json","./sources.json","./launch.json"].map(read));
   async function update(){
@@ -130,5 +137,5 @@ export function mountEmpirical(el) {
   }
   void update();
   const timer=setInterval(()=>{if(!document.hidden)void update();},120000);
-  return ()=>{stopped=true;clearInterval(timer);};
+  return ()=>{stopped=true;clearInterval(timer);leave();};
 }

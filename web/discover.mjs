@@ -2,7 +2,11 @@ import { esc, generalAgentLink, targetAgentLink } from "./model.mjs";
 import { safeLogin } from "./identity.mjs";
 
 const pages = [
-  ["Econometrics", "#desk", "Research desk · empirical economics · Lean · verified proofs"],
+  ["Lean economics observatory", "#desk", "Projects · MetricsLib · Formal Economics · MathEconLib · LeanEconometrics"],
+  ["Theorem inventory", "#desk/theorems", "Search Lean statements and duplicates"],
+  ["Gap review", "#desk/gaps", "Unfinished proofs · placeholders · overlaps"],
+  ["Bedrock proof search", "#desk/worker", "Lean worker · Amazon Bedrock · gap targets"],
+  ["Econometrics", "#desk/syllabus", "Research desk · empirical economics · Lean · verified proofs"],
   ["Lean sources", "#desk/sources", "MetricsLib · Formal Economics · MathEconLib · Hansen · LeanEconometrics"],
   ["Submit a question", "#research/submit", "Research problems · suggest a task"],
   ["Research problems", "#research", "Formalization map · economics questions · progress · modules · declarations · dependencies · health economics · data collection · Lean formalization"],

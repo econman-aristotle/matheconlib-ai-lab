@@ -691,7 +691,7 @@ function render(again = false) {
       : route === "problem"
         ? index?.targets.get(r.split("/")[1])?.title || "Problem"
         : {
-            desk: "Empirical economics in Lean",
+            desk: "Lean Economics Observatory",
             board: "Proof board",
             rankings: "Leaderboard",
             signin: "GitHub account",
@@ -704,7 +704,7 @@ function render(again = false) {
             guide: "Agent field guide",
             claim: "Work session", session: "Work session", return: "Hand back a problem",
           }[route] || "Page not found") + " · EconSolve";
-  main.innerHTML = route === "desk" ? '<div id="empirical"><p class="shell subpage">Opening the econometrics syllabus…</p></div>' : route === "signin" ? '<div id="account-page"></div>' : route === "build" ? '<section class="shell" id="construction"></section>' :
+  main.innerHTML = route === "desk" ? '<div id="empirical"><p class="shell subpage">Opening the project index…</p></div>' : route === "signin" ? '<div id="account-page"></div>' : route === "build" ? '<section class="shell" id="construction"></section>' :
     route === "atlas" ? '<div id="atlas"><p class="shell subpage" role="status">Opening the Census atlas…</p></div>' :
     route==="research-sources"?'<div id="formal-sources"><p class="shell subpage">Opening source index…</p></div>':
     r==="research" || route === "research-map" || r==="research/map" || r.startsWith("research/task/") ? '<div id="formal-route"><p class="shell subpage" role="status">Loading the research programme…</p></div>'+(!r.startsWith("research/task/")?'<div class="shell formal-source-link"><a href="#research-sources">Explore the full source index · Files, issues, pull requests and discussions →</a></div>':"") :

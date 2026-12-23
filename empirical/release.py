@@ -6,7 +6,7 @@ import sys
 import json
 
 site=Path(__file__).resolve().parents[1]/'out/aws/site'
-changes='app.js index.html discover.js empirical.js empirical.css syllabus.json sources.json launch.json'.split()
+changes='observatory.js baseline.json app.js index.html discover.js empirical.js empirical.css syllabus.json sources.json launch.json'.split()
 dest=site.parent/'econsolve.zip'
 previous=Path(sys.argv[1])
 if previous.resolve()==dest.resolve():
