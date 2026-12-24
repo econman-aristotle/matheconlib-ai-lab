@@ -1,0 +1,166 @@
+{
+  "asOf": "2026-12-24",
+  "project": "RegionalEconLib",
+  "sourcePages": 304,
+  "briefs": 304,
+  "accepted": 75,
+  "declarations": 788,
+  "theorems": 562,
+  "modules": 48,
+  "plannedWorkItems": 45,
+  "chapters": [
+    {
+      "id": 0,
+      "title": "Front matter",
+      "accepted": 0,
+      "pages": 12,
+      "built": "Edition and PDF pagination indexed.",
+      "next": []
+    },
+    {
+      "id": 1,
+      "title": "Regions and regional economics",
+      "accepted": 1,
+      "pages": 4,
+      "built": "Regional composition, concentration, and partition accounting.",
+      "next": [
+        "Connect region definitions to consistent measures"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Location choice",
+      "accepted": 6,
+      "pages": 24,
+      "built": "Feasible sites, cost appraisal, input substitution, and linear and weighted location.",
+      "next": [
+        "Connect location objectives across product and input markets",
+        "Extend location comparisons to multiple inputs"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Transfer costs",
+      "accepted": 0,
+      "pages": 21,
+      "built": "Route endpoints, transfer charges, mode thresholds, and interchange conditions.",
+      "next": [
+        "Formalize route choice with transfer and terminal charges",
+        "Reconcile freight-rate comparisons with delivered prices"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Spatial markets",
+      "accepted": 0,
+      "pages": 23,
+      "built": "Market boundaries, spatial pricing, circular demand, and competing service areas.",
+      "next": [
+        "Extend market boundary results to asymmetric competitors",
+        "Compare transport-price and pricing regimes"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Agglomeration and linkages",
+      "accepted": 3,
+      "pages": 16,
+      "built": "Shared production costs, input access, and conditional agglomeration gains.",
+      "next": [
+        "Separate plant and cluster economies of scale",
+        "Connect vertical and horizontal linkages to growth models"
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Land use and rent",
+      "accepted": 6,
+      "pages": 23,
+      "built": "Bid rents, land-use intensity, lot size, conversion value, and obsolete structures.",
+      "next": [
+        "Formalize bid-rent envelopes and land-use boundaries",
+        "Reconcile rent capitalization and property-tax bases"
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Urban form",
+      "accepted": 16,
+      "pages": 26,
+      "built": "Urban accessibility, density, commuting, and production location.",
+      "next": [
+        "Connect density changes to accessibility and employment location",
+        "Extend central-access comparisons to urban subcenters"
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Central places and city systems",
+      "accepted": 18,
+      "pages": 27,
+      "built": "Thresholds, service menus, catchment areas, and hierarchy.",
+      "next": [
+        "Check hierarchy results with overlapping service areas",
+        "Reconcile population categories across settlement tables"
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Regional specialization and integration",
+      "accepted": 7,
+      "pages": 16,
+      "built": "Location quotients, attraction boundaries, trade integration, and specialization.",
+      "next": [
+        "Characterize aggregation of location quotients and flows",
+        "Check gravity and functional-region classification together"
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Regional labor and migration",
+      "accepted": 12,
+      "pages": 25,
+      "built": "Wage comparisons, migration choice, commute costs, and employment composition.",
+      "next": [
+        "Connect migration incentives to regional adjustment",
+        "Separate migration composition from individual outcomes"
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Regional growth",
+      "accepted": 3,
+      "pages": 31,
+      "built": "Demand propagation, input–output accounts, sector multipliers, and export measurement.",
+      "next": [
+        "Derive the closed household equilibrium from the open system",
+        "Compare demand, supply, and resource constraints in growth models",
+        "Reconcile open and closed input–output appendix accounts"
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Regional development policy",
+      "accepted": 3,
+      "pages": 34,
+      "built": "Growth-center mechanisms, resilience, shift-share, and policy feedback.",
+      "next": [
+        "Separate policy accounting from causal and welfare claims",
+        "Check shift-share conventions on changing industry mixes"
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Urban problems and policy",
+      "accepted": 0,
+      "pages": 22,
+      "built": "Congestion, urban finance, access, and income-distribution models.",
+      "next": [
+        "Connect congestion policy to finance and incidence",
+        "Check poverty measurement and regional job accessibility"
+      ]
+    }
+  ],
+  "repository": "https://github.com/econman-aristotle/RegionalEconLib",
+  "overview": "https://econsolve.com/#research"
+}

@@ -80,7 +80,7 @@ function render(el, syllabus, sources, data, online, audit, keep) {
             <pre>theorem econ_${g.id} : ${e(g.statement)}${p?" := by\n  "+e(p.proof).replaceAll("\n","\n  "):""}</pre>
             <small>${p?e(p.origin)+" · Axioms used — "+(p.axioms.map(e).join(", ")||"none"):(data.attempts[g.id]||0)+" attempts · Awaiting a checked proof"}</small></details>`;
         }).join("")}</div></details>`).join("")}</div>
-        <p class="em-note"><a href="${repo}/blob/main/empirical/Version1.lean">Version 1 · 64 proofs</a> · Explore the <a href="#catalogue">original proof catalogue</a> and <a href="#research">broader research map</a>. Their credits are tracked separately.</p>
+        <p class="em-note"><a href="${repo}/blob/main/empirical/Version1.lean">Version 1 · 64 proofs</a> · Explore the <a href="#catalogue">original proof catalogue</a> and <a href="#research/map">broader research map</a>. Their credits are tracked separately.</p>
       </section>
       <section id="em-sources"><div class="em-heading"><div><div class="em-eyebrow">02 / Related work</div><h2>Lean source index</h2></div>
       <a href="./sources.json">Download index ↓</a></div>

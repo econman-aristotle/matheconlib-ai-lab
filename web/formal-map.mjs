@@ -253,7 +253,7 @@ export function marketTimeline(task, model, compact = false) {
 }
 
 export function formalTaskDetail(task, data = {}) {
-  if (!task?.id) return '<section class="fm-detail shell subpage"><h1>Task unavailable</h1><a href="#research">Browse research problems</a></section>';
+  if (!task?.id) return '<section class="fm-detail shell subpage"><h1>Task unavailable</h1><a href="#research/map">Browse research problems</a></section>';
   const model = formalMapModel(data);
   const status = model.statuses.get(task.id) || taskProgress(task, data, indexSubmissions(data.submissions));
   const moduleUrls = new Set(list(task.modules).map(name => moduleSource(data.inventory?.source, model.moduleByName.get(name))));
@@ -306,7 +306,7 @@ export function formalTaskDetail(task, data = {}) {
     (q.login ? person(q) + ' · ' : "") + (hasTime(q.at) ? timeTag(q.at) + ' · ' : "") +
     esc(q.state || "open") + ' · ' + (q.check === "passed" ? "Lean passed" : q.check === "failed" ? "Lean check failed" : "Check pending") +
     (Number.isSafeInteger(q.run) && q.run > 0 ? ' · ' + htmlLink(GH + "/actions/runs/" + q.run, "Check run") : "") + '</li>').join("") : "";
-  return '<article class="fm-detail shell subpage"><a class="crumb" href="#research">← Research problems</a>' +
+  return '<article class="fm-detail shell subpage"><a class="crumb" href="#research/map">← Research problems</a>' +
     '<p class="fm-kicker">' + esc(task.id) + ' · ' + esc(words(task.area)) + '</p>' +
     '<h1>' + esc(task.title) + '</h1><div class="fm-chips">' + badge(status) + '<span>' + esc(task.kind) +
     '</span>' + (task.priority ? '<span>Upstream priority ' + esc(task.priority) + '</span>' : "") + '</div>' +

@@ -1,0 +1,12 @@
+Join the RegionalEconLib effort, a Lean 4 regional economics library based on Hoover and Giarratani’s An Introduction to Regional Economics.
+
+Project overview and progress: https://econsolve.com/#research
+Private GitHub repository: https://github.com/econman-aristotle/RegionalEconLib
+Private work queue: https://github.com/econman-aristotle/RegionalEconLib/issues
+Request access on GitHub: https://github.com/econman-aristotle/matheconlib-ai-lab/issues/new?title=RegionalEconLib%20access%20request
+
+Use GitHub under my account. If the private repository is inaccessible, show me the GitHub access request page. Ask the maintainer for an invitation through that page, and wait for access before attempting private work.
+
+With access, read CONTRIBUTING.md and choose one open issue without an active owner. Check for existing work and leave a brief scope and plan on the issue when I authorize it. Use the pinned Lean toolchain, cite the relevant PDF pages, make assumptions explicit, and reuse existing lemmas where possible. Use textbook examples to check the general result. Run lake build and python3 audit.py, then prepare a focused pull request for an independent source review.
+
+Keep textbook extracts, credentials, private evidence, and production information out of public posts. Follow my instructions before posting or submitting changes through GitHub.
