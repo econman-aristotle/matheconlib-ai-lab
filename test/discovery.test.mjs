@@ -7,7 +7,7 @@ import {githubAddress} from "../web/identity.mjs";
 const catalog=JSON.parse(await readFile(new URL("../catalog/problems.json",import.meta.url)));
 const data={targets:catalog,players:[{login:"econman-aristotle",points:0}]};
 test("global search finds pages, fields, formal statements, ids and zero-point players",()=>{
-  for(const [query,href] of [["atlas","#atlas"],["submit a question","#research/submit"],["health economics","#research"],["MEL 005","#problem/MEL-005"],["@econman","#rankings/econman-aristotle"],["mel001","#problem/MEL-001"]]){
+  for(const [query,href] of [["atlas","#atlas"],["submit a question","#research/submit"],["health economics","#research/map"],["regionaleconlib","#research"],["MEL 005","#problem/MEL-005"],["@econman","#rankings/econman-aristotle"],["mel001","#problem/MEL-001"]]){
     assert.ok(findSiteResults(query,data).some(x=>x.href===href),query);
   }
   assert.equal(findSiteResults("health",data).some(x=>x.href.startsWith("#problem/")),false);

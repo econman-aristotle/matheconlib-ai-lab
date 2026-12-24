@@ -354,7 +354,7 @@ export function mountIntake(root, mode, api, catalogueReady) {
     const owner=api.role==="owner";
     root.innerHTML='<div class="session-strip"><span class="session-label"><i></i>'+(owner?"Owner":"Contributor")+
       ' access</span><div class="links">'+(owner&&!executive?'<a href="#executive">Executive desk</a>':
-      executive?'<a href="#research">Research problems</a>':"")+
+      executive?'<a href="#research/map">Research problems</a>':"")+
       (executive&&owner?'<button type="button" class="button btn-soft" data-setup-github>Connect GitHub sign-in</button>':"")+
       action("lock","Lock workspace","btn-soft")+'</div></div>';
     $('[data-action="lock"]').onclick=()=>{api.lock();locked("",true);};

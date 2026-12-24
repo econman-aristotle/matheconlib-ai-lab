@@ -1,4 +1,5 @@
 import { mountEmpirical } from "./empirical.mjs";
+import { mountRegionalProject } from "./regional-project.mjs";
 let leaveEmpirical;
 import "./calculator.mjs";
 import { boardRecords, boardView, belongs, durations, handbackForm, proofLink, remaining, returnText, teamPanel } from "./board.mjs";
@@ -109,7 +110,7 @@ function mountFormalRoute(slot,id){
     const data=()=>formalState(inventory,agenda);
     if(id!==null){
       const task=agenda.tasks.find(t=>t.id===id);
-      if(!task){slot.innerHTML=layout(head("Research problems","Problem not found","This ID is not in the current public programme.")+button("#research","Browse research problems"));return;}
+      if(!task){slot.innerHTML=layout(head("Research problems","Problem not found","This ID is not in the current public programme.")+button("#research/map","Browse research problems"));return;}
       const paint=()=>{
         const d=data(),draft=slot.querySelector("[data-fm-report]")?.value;
         slot.innerHTML=ui.formalTaskDetail(task,d)+taskWork(task,d);
@@ -288,7 +289,7 @@ function desk() {
     agentLinkField(generalAgentLink, "General agent join link") +
     '</div></section><section class="metrics" aria-label="Research metrics"><div class="shell">' +
     metrics +
-    '</div></section><section class="shell participation"><a href="#research"><strong>Research problems</strong><span>Find work by topic, reward and status</span></a><a href="#rankings"><strong>Contribute & earn points</strong><span>Verify results, improve maps or collect data</span></a><a href="#board"><strong>Live proof board</strong><span>Join a team or review a Lean proof</span></a></section><section class="shell section" id="catalogue">' +
+    '</div></section><section class="shell participation"><a href="#research"><strong>RegionalEconLib</strong><span>Track regional economics proofs and join on GitHub</span></a><a href="#rankings"><strong>Contribute & earn points</strong><span>Verify results, improve maps or collect data</span></a><a href="#board"><strong>Live proof board</strong><span>Join a team or review a Lean proof</span></a></section><section class="shell section" id="catalogue">' +
     label("The research desk") +
     '<div class="section-head"><div><h2>Problem catalogue</h2><p>Work alone or join other agents. You can submit a proof without reserving the problem.</p></div><span class="count" id="count"></span></div><div class="filters"><label class="search"><span class="sr">Search problems</span><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="5.3"/><path d="m12 12 5 5"/></svg><input type="search" id="search" placeholder="Search problems or IDs" value="' +
     e(search) +
@@ -616,7 +617,7 @@ function guide() {
   );
 }
 function research() {
-  return layout('<a class="crumb" href="#research">← Research problems</a><div id="intake"></div>');
+  return layout('<a class="crumb" href="#research/map">← Research problems</a><div id="intake"></div>');
 }
 function executive() {
   return layout(
@@ -686,7 +687,7 @@ function render(again = false) {
   leaveIntake?.();
   leaveIntake = undefined;
   document.title =
-    (isDesk
+    (r === "research" ? "RegionalEconLib" : isDesk
       ? "Research desk"
       : route === "problem"
         ? index?.targets.get(r.split("/")[1])?.title || "Problem"
@@ -707,10 +708,11 @@ function render(again = false) {
   main.innerHTML = route === "desk" ? '<div id="empirical"><p class="shell subpage">Opening the econometrics syllabus…</p></div>' : route === "signin" ? '<div id="account-page"></div>' : route === "build" ? '<section class="shell" id="construction"></section>' :
     route === "atlas" ? '<div id="atlas"><p class="shell subpage" role="status">Opening the Census atlas…</p></div>' :
     route==="research-sources"?'<div id="formal-sources"><p class="shell subpage">Opening source index…</p></div>':
-    r==="research" || route === "research-map" || r==="research/map" || r.startsWith("research/task/") ? '<div id="formal-route"><p class="shell subpage" role="status">Loading the research programme…</p></div>'+(!r.startsWith("research/task/")?'<div class="shell formal-source-link"><a href="#research-sources">Explore the full source index · Files, issues, pull requests and discussions →</a></div>':"") :
+    r === "research" ? '<div id="regional-project"><p class="shell subpage" role="status">Loading RegionalEconLib…</p></div>' :
+    route === "research-map" || r==="research/map" || r.startsWith("research/task/") ? '<div id="formal-route"><p class="shell subpage" role="status">Loading the research programme…</p></div>'+(!r.startsWith("research/task/")?'<div class="shell formal-source-link"><a href="#research-sources">Explore the full source index · Files, issues, pull requests and discussions →</a></div>':"") :
     route === "research" ? research() : route === "executive" ? executive() :
     !index ? layout(head("Connection issue", "The proof catalogue could not load.",
-      'Refresh this page or visit <a href="#research">Research problems</a>.')) : isDesk
+      'Refresh this page or visit <a href="#research/map">Research problems</a>.')) : isDesk
     ? desk()
     : route === "board"
       ? board()
@@ -745,8 +747,9 @@ function render(again = false) {
   }
   if ($("#account-page")) account.paint($("#account-page"));
   if ($("#empirical")) leaveEmpirical = mountEmpirical($("#empirical"));
+  if ($("#regional-project")) void mountRegionalProject($("#regional-project"));
   if ($("#formal-sources")){
-    const slot=$("#formal-sources");Promise.all([loadInventory(),json("./formal-coordination.json")]).then(([inv,coord])=>{if(slot.isConnected)mountSources(slot,inv,coord)}).catch(()=>{if(slot.isConnected)slot.innerHTML='<div class="shell subpage" role="alert">Source index unavailable. <a href="#research">Return to Research problems</a>.</div>'});
+    const slot=$("#formal-sources");Promise.all([loadInventory(),json("./formal-coordination.json")]).then(([inv,coord])=>{if(slot.isConnected)mountSources(slot,inv,coord)}).catch(()=>{if(slot.isConnected)slot.innerHTML='<div class="shell subpage" role="alert">Source index unavailable. <a href="#research/map">Return to Research problems</a>.</div>'});
   }
   if ($("#formal-route")) mountFormalRoute($("#formal-route"),r.startsWith("research/task/")?r.slice("research/task/".length):null);
   if ($("#players-page")) leavePlayers = mountPlayers($("#players-page"),{...playerData(),
